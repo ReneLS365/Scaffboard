@@ -423,6 +423,12 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
 #selectionTools {position:fixed;bottom:5rem;left:50%;transform:translateX(-50%);z-index:25;background:white;border-radius:12px;box-shadow:0 2px 8px #0002;white-space:nowrap;max-width:100vw}
 #selectionTools button {margin:1px;padding:4px 7px}
 .phase-dialog button:disabled,#selectionTools button:disabled {opacity:.45}
+.phase-dialog [hidden] {display:none!important}
+body:has(#selectionTools:not([hidden])) #snapChip {visibility:hidden}
+@media (max-width:560px) {
+    #selectionTools {left:6px;right:58px;transform:none;width:max-content;max-width:calc(100vw - 64px);white-space:normal}
+}
+@media (max-height:500px) {#selectionTools {bottom:calc(122px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body inert class="relative overflow-hidden text-slate-800">
@@ -566,7 +572,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
     <dialog id="photoDialog" class="phase-dialog"><h2>Baggrundsfoto</h2>
       <button id="galleryButton">Vælg fra galleri</button><button id="cameraButton">Tag foto</button>
       <input id="galleryFile" type="file" accept="image/*" hidden><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden>
-      <fieldset id="photoControls"><label>Synlighed i procent<input id="photoOpacity" type="range" min="10" max="100"></label>
+      <p id="photoMessage" role="status"></p><fieldset id="photoControls"><label>Synlighed i procent<input id="photoOpacity" type="range" min="10" max="100"></label>
       <label><input id="photoVisible" type="checkbox"> Vis foto</label><label><input id="photoLocked" type="checkbox"> Lås placeringen</label>
       <label><input id="photoExport" type="checkbox"> Medtag ved eksport til PNG og PDF</label>
       <button id="photoMove">Placér foto</button><label>Afstand A–B i meter<input id="calMeters" type="number" step="any" min="0" value="2"></label>
@@ -577,7 +583,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         <label>Skriftstørrelse i mm<input type="number" id="noteSize" min="1" max="40" step="0.5" value="4"></label>
         <label>Farve<input id="noteColor" type="color" value="#172554"></label>
         <label><input id="notePlate" type="checkbox"> Hvid kontrastplade</label>
-        <button id="saveNote">Gem tekst</button><button data-close>Annuller</button>
+        <p id="noteMessage" role="status"></p><button id="saveNote">Gem tekst</button><button data-close>Annuller</button>
     </dialog>
     <dialog id="dimensionEdit" class="phase-dialog"><label>Måltekst<input id="dimensionValue" maxlength="96"></label><button id="saveDimension">Gem</button><button data-close>Annuller</button></dialog>
     <nav id="bottomBar" class="fixed bottom-2.5 left-2.5 right-2.5 max-w-lg mx-auto z-30 bg-white/94 backdrop-blur-2xl rounded-2xl shadow-xl border border-slate-200/90 p-1.5 flex items-center justify-between gap-1 transition-all duration-300">
@@ -979,253 +985,570 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             typeof paper.projectTitle === 'string' && paper.projectTitle.length <= 32;
 
         const el = id => document.getElementById(id);
-        let selectedId = null, selectionDrag = null;
+        let selectedId = null,
+            selectionDrag = null,
+            moveArmed = false;
+
         function topObjectAt(point) {
-            const radius = 19 / state.cam.zoom, sweep = strokeBounds([point], radius);
+            const radius = 19 / state.cam.zoom,
+                sweep = strokeBounds([point], radius);
             for (const [id, record] of [...currentDrawing.objects].reverse()) {
                 if (eraserHits(record, point, point, radius, sweep)) return id;
             }
             return null;
         }
+
         function translated(object, dx, dy) {
-            const shift = p => ({x:p.x + dx, y:p.y + dy});
-            if (object.kind==='text') return {...object,start:shift(object.start)};
-            if (object.points) return {...object, points:object.points.map(shift)};
-            return {...object, start:shift(object.start), end:shift(object.end)};
+            const shift = p => ({
+                x: p.x + dx,
+                y: p.y + dy
+            });
+            if (object.kind === 'text') return {
+                ...object,
+                start: shift(object.start)
+            };
+            if (object.points) return {
+                ...object,
+                points: object.points.map(shift)
+            };
+            return {
+                ...object,
+                start: shift(object.start),
+                end: shift(object.end)
+            };
         }
+
         function updateSelection(point) {
             if (!selectionDrag) return;
-            const {start, object} = selectionDrag;
+            const {
+                start,
+                object
+            } = selectionDrag;
             const anchor = object.start || object.points[0];
-            const delta = {x:point.x-start.x, y:point.y-start.y};
-            if (Math.hypot(delta.x, delta.y)*state.cam.zoom < 3) { selectionDrag.preview=null; return; }
-            const snap = resolveSnap({x:anchor.x+delta.x,y:anchor.y+delta.y},null,selectedId);
-            const moved = translated(object, snap.x-anchor.x, snap.y-anchor.y);
-            if (geometryOK(moved)) selectionDrag.preview=moved;
+            const delta = {
+                x: point.x - start.x,
+                y: point.y - start.y
+            };
+            if (Math.hypot(delta.x, delta.y) * state.cam.zoom < 3) {
+                selectionDrag.preview = null;
+                return;
+            }
+            const snap = resolveSnap({
+                x: anchor.x + delta.x,
+                y: anchor.y + delta.y
+            }, null, selectedId);
+            const moved = translated(object, snap.x - anchor.x, snap.y - anchor.y);
+            if (geometryOK(moved)) selectionDrag.preview = moved;
         }
+
+        const selectionFrames = new WeakMap();
+        function selectionBounds(record) {
+            if (!selectionFrames.has(record.object)) {
+                const b = {left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity};
+                for (const [a, end, radius] of hitPaths(record).lines) {
+                    b.left = Math.min(b.left, a.x - radius, end.x - radius);
+                    b.right = Math.max(b.right, a.x + radius, end.x + radius);
+                    b.top = Math.min(b.top, a.y - radius, end.y - radius);
+                    b.bottom = Math.max(b.bottom, a.y + radius, end.y + radius);
+                }
+                selectionFrames.set(record.object, Number.isFinite(b.left) ? b : record.bounds);
+            }
+            return selectionFrames.get(record.object);
+        }
+
         function drawSelection(ctx) {
-            const record=currentDrawing.objects.get(selectedId);
-            const shown=!!record && state.mode==='select' && !state.uiHidden && !state.activeDrawer;
-            el('selectionTools').hidden=!shown;
+            const record = currentDrawing.objects.get(selectedId);
+            const shown = !!record && state.mode === 'select' && !state.uiHidden && !state.activeDrawer;
+            el('selectionTools').hidden = !shown;
             if (!shown) return;
-            const masked=masksFor(record).length>0;
-            el('moveObject').disabled=el('copyObject').disabled=el('editObject').disabled=masked;
-            el('editObject').hidden=record.object.scaffoldTool!=='dimension' && record.object.kind!=='text';
-            el('editObject').textContent=record.object.kind==='text'?'Redigér tekst':'Redigér mål';
-            const b=geometryBounds(selectionDrag?.preview || record.object);
-            const origin=worldToScreen({x:b.left,y:b.top});
-            ctx.save(); ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
-            ctx.strokeStyle='#2563eb'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
-            ctx.strokeRect(origin.x-3,origin.y-3,(b.right-b.left)*state.cam.zoom+6,(b.bottom-b.top)*state.cam.zoom+6);
+            const masked = masksFor(record).length > 0;
+            el('moveObject').disabled = el('copyObject').disabled = el('editObject').disabled = masked;
+            el('selectionTools').title = masked ? 'Gammel pixelmaske begrænser redigering' : '';
+            el('editObject').hidden = record.object.scaffoldTool !== 'dimension' && record.object.kind !== 'text';
+            el('editObject').textContent = record.object.kind === 'text' ? 'Redigér tekst' : 'Redigér mål';
+            el('objectTools').textContent = 'Vælg';
+            const b = selectionBounds(record);
+            const anchor = record.object.start || record.object.points[0];
+            const preview = selectionDrag?.preview;
+            const moved = preview?.start || preview?.points?.[0] || anchor;
+            const origin = worldToScreen({
+                x: b.left + moved.x - anchor.x,
+                y: b.top + moved.y - anchor.y
+            });
+            ctx.save();
+            ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 4]);
+            ctx.strokeRect(origin.x - 3, origin.y - 3, (b.right - b.left) * state.cam.zoom + 6, (b.bottom - b.top) * state
+                .cam.zoom + 6);
             ctx.restore();
         }
+
         function chooseMode(mode) {
-            state.mode=mode; selectedId=null; closeDrawer(); el('objectMenu').close();
-            updateNavHighlights(); requestRender();
+            state.mode = mode;
+            selectedId = null;
+            moveArmed = false;
+            closeDrawer();
+            el('objectMenu').close();
+            updateNavHighlights();
+            requestRender();
         }
-        el('objectTools').onclick=()=>{closeDrawer();el('objectMenu').showModal();};
-        document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>button.closest('dialog').close());
-        el('selectMode').onclick=()=>chooseMode('select');
-        el('moveObject').onclick=()=>showToast('Træk det valgte objekt til den nye placering');
-        el('deleteObject').onclick=()=>commitStep({kind:'delete',ids:[selectedId]});
-        el('copyObject').onclick=()=>{
-            const object=translated(currentDrawing.objects.get(selectedId).object,12,12);
-            if (!geometryOK(object)) return;
-            selectedId=newObjectId(); commitStep({kind:'add',id:selectedId,object});
+        el('objectTools').onclick = () => {
+            moveArmed = false;
+            photoPointA = null;
+            closeDrawer();
+            el('objectMenu').showModal();
         };
-        el('editObject').onclick=()=>{
-            const object=currentDrawing.objects.get(selectedId).object;
-            if(object.kind==='text') return openNote(object.start,selectedId);
-            el('dimensionValue').value=currentDrawing.objects.get(selectedId).object.scaffoldOpts.customDimText;
+        document.querySelectorAll('[data-close]').forEach(button => button.onclick = () => button.closest('dialog')
+        .close());
+        el('selectMode').onclick = () => chooseMode('select');
+        el('moveObject').onclick = () => {
+            moveArmed = true;
+            showToast('Tryk på den nye placering for objektets startpunkt');
+        };
+        el('deleteObject').onclick = () => commitStep({
+            kind: 'delete',
+            ids: [selectedId]
+        });
+        el('copyObject').onclick = () => {
+            const object = translated(currentDrawing.objects.get(selectedId).object, 12, 12);
+            if (!geometryOK(object)) {
+                showToast('Kopien ligger uden for tegneområdet');
+                return;
+            }
+            moveArmed = false;
+            selectedId = newObjectId();
+            commitStep({
+                kind: 'add',
+                id: selectedId,
+                object
+            });
+        };
+        el('editObject').onclick = () => {
+            const object = currentDrawing.objects.get(selectedId).object;
+            if (object.kind === 'text') return openNote(object.start, selectedId);
+            el('dimensionValue').value = currentDrawing.objects.get(selectedId).object.scaffoldOpts.customDimText;
             el('dimensionEdit').showModal();
         };
-        el('saveDimension').onclick=()=>{
-            const object=currentDrawing.objects.get(selectedId).object;
-            commitStep({kind:'update',id:selectedId,object:{...object,scaffoldOpts:{...object.scaffoldOpts,customDimText:el('dimensionValue').value}}});
+        el('saveDimension').onclick = () => {
+            const object = currentDrawing.objects.get(selectedId).object;
+            commitStep({
+                kind: 'update',
+                id: selectedId,
+                object: {
+                    ...object,
+                    scaffoldOpts: {
+                        ...object.scaffoldOpts,
+                        customDimText: el('dimensionValue').value
+                    }
+                }
+            });
             el('dimensionEdit').close();
         };
 
         let notePosition, noteEditId;
-        function openNote(position,id) {
-            const note=currentDrawing.objects.get(id)?.object;
-            notePosition=position; noteEditId=id;
-            el('noteValue').value=note?.text || ''; el('noteSize').value=note?.mm ?? 4;
-            el('noteColor').value=note?.color || state.color; el('notePlate').checked=note?.plate ?? false;
-            el('textEdit').showModal(); el('noteValue').focus();
+
+        function openNote(position, id) {
+            const note = currentDrawing.objects.get(id)?.object;
+            notePosition = position;
+            noteEditId = id;
+            el('noteValue').value = note?.text || '';
+            el('noteSize').value = note?.mm ?? 4;
+            el('noteColor').value = note?.color || state.color;
+            el('notePlate').checked = note?.plate ?? false;
+            el('noteMessage').textContent = '';
+            el('textEdit').showModal();
+            el('noteValue').focus();
         }
-        el('textMode').onclick=()=>{chooseMode('text');showToast('Tryk på papiret for at placere teksten');};
-        el('saveNote').onclick=()=>{
-            const object={kind:'text',start:notePosition,text:el('noteValue').value,mm:el('noteSize').valueAsNumber,color:el('noteColor').value,plate:el('notePlate').checked};
-            if (!geometryOK(object)) {showToast('Skriv tekst og vælg en størrelse mellem 1 og 40 mm');return;}
-            selectedId=noteEditId || newObjectId();
-            commitStep({kind:noteEditId?'update':'add',id:selectedId,object});
-            state.mode='select'; el('textEdit').close(); requestRender();
+        el('textMode').onclick = () => {
+            chooseMode('text');
+            showToast('Tryk på papiret for at placere teksten');
         };
-        const measureNote=document.createElement('canvas').getContext('2d');
+        el('saveNote').onclick = () => {
+            const object = {
+                kind: 'text',
+                start: notePosition,
+                text: el('noteValue').value,
+                mm: el('noteSize').valueAsNumber,
+                color: el('noteColor').value,
+                plate: el('notePlate').checked
+            };
+            if (!geometryOK(object)) {
+                el('noteMessage').textContent = 'Skriv tekst og vælg en størrelse mellem 1 og 40 mm';
+                return;
+            }
+            selectedId = noteEditId || newObjectId();
+            commitStep({
+                kind: noteEditId ? 'update' : 'add',
+                id: selectedId,
+                object
+            });
+            state.mode = 'select';
+            el('textEdit').close();
+            requestRender();
+        };
+        const measureNote = document.createElement('canvas').getContext('2d');
+
         function noteLayout(note) {
-            const size=note.mm*PX_PER_MM, lineHeight=size*1.25, font=size+'px Arial, sans-serif';
-            measureNote.font=font;
-            const lines=note.text.split('\n'), widths=lines.map(line=>measureNote.measureText(line).width);
-            const {x,y}=note.start;
-            return {lines,widths,font,size,lineHeight,x,y,width:Math.max(...widths),height:lineHeight*lines.length};
+            const size = note.mm * PX_PER_MM,
+                lineHeight = size * 1.25,
+                font = size + 'px Arial, sans-serif';
+            measureNote.font = font;
+            const lines = note.text.split('\n'),
+                widths = lines.map(line => measureNote.measureText(line).width);
+            const {
+                x,
+                y
+            } = note.start;
+            return {
+                lines,
+                widths,
+                font,
+                size,
+                lineHeight,
+                x,
+                y,
+                width: Math.max(...widths),
+                height: lineHeight * lines.length
+            };
         }
-        function paintNote(ctx,note) {
-            const n=noteLayout(note);
-            ctx.save();ctx.font=n.font;ctx.textBaseline='alphabetic';ctx.textAlign='left';
-            if (note.plate) {ctx.fillStyle='#ffffff';ctx.fillRect(n.x-2,n.y-2,n.width+4,n.height+4);}
-            ctx.fillStyle=note.color;
-            n.lines.forEach((line,i)=>ctx.fillText(line,n.x,n.y+n.size+n.lineHeight*i));
+
+        function paintNote(ctx, note) {
+            const n = noteLayout(note);
+            ctx.save();
+            ctx.font = n.font;
+            ctx.textBaseline = 'alphabetic';
+            ctx.textAlign = 'left';
+            if (note.plate) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(n.x - 2, n.y - 2, n.width + 4, n.height + 4);
+            }
+            ctx.fillStyle = note.color;
+            n.lines.forEach((line, i) => ctx.fillText(line, n.x, n.y + n.size + n.lineHeight * i));
             ctx.restore();
         }
-        function divisionCount(span,meters,scale) {
-            return Math.max(1,Math.round(span/Math.max(20,metersToWorldPx(meters,scale))));
+
+        function divisionCount(span, meters, scale) {
+            return Math.max(1, Math.round(span / Math.max(20, metersToWorldPx(meters, scale))));
         }
+
         function drawingSummary() {
-            const fmt=n=>n.toLocaleString('da-DK',{maximumFractionDigits:2});
-            const sections=[],stairs=[],buildings=[];
-            let windows=0,doors=0,bays=0,area=0;
-            for (const {object:o} of currentDrawing.objects.values()) {
-                if(o.kind!=='scaffold') continue;
-                const scale=o.scaleDenom, w=Math.abs(o.end.x-o.start.x), h=Math.abs(o.end.y-o.start.y);
-                const width=worldPxToMeters(w,scale),height=worldPxToMeters(h,scale);
-                const rows=divisionCount(h,o.scaffoldOpts.liftMeters,scale);
-                const source=' · 1:'+scale;
-                switch(o.scaffoldTool) {
+            const fmt = n => n.toLocaleString('da-DK', {
+                maximumFractionDigits: 2
+            });
+            const sections = [],
+                stairs = [],
+                buildings = [];
+            let windows = 0,
+                doors = 0,
+                bays = 0,
+                area = 0;
+            for (const {
+                    object: o
+                }
+                of currentDrawing.objects.values()) {
+                if (o.kind !== 'scaffold') continue;
+                const scale = o.scaleDenom,
+                    w = Math.abs(o.end.x - o.start.x),
+                    h = Math.abs(o.end.y - o.start.y);
+                const width = worldPxToMeters(w, scale),
+                    height = worldPxToMeters(h, scale);
+                const rows = divisionCount(h, o.scaffoldOpts.liftMeters, scale);
+                const source = ' · 1:' + scale;
+                switch (o.scaffoldTool) {
                     case 'facade': {
-                        const cols=divisionCount(w,o.scaffoldOpts.bayMeters,scale);
-                        bays+=cols; area+=width*height;
-                        sections.push('Sektion '+(sections.length+1)+': '+cols+' fag à '+fmt(width/cols)+' m, '+rows+' dæklag, '+fmt(width)+' × '+fmt(height)+' m'+source);
+                        const cols = divisionCount(w, o.scaffoldOpts.bayMeters, scale);
+                        bays += cols;
+                        area += width * height;
+                        sections.push('Sektion ' + (sections.length + 1) + ': ' + cols + ' fag à ' + fmt(width / cols) +
+                            ' m, ' + rows + ' dæklag, ' + fmt(width) + ' × ' + fmt(height) + ' m' + source);
                         break;
                     }
-                    case 'stairs': stairs.push(rows+' løb, højde '+fmt(height)+' m'+source); break;
+                    case 'stairs':
+                        stairs.push(rows + ' løb, højde ' + fmt(height) + ' m' + source);
+                        break;
                     case 'building': {
-                        const roof=o.scaffoldOpts.roofType==='flat'?0:Math.min(h*.35,w*.38);
-                        buildings.push(fmt(width*worldPxToMeters(h-roof,scale))+' m² bruttofacade (rektangulær væg under tag)'+source); break;
+                        const roof = o.scaffoldOpts.roofType === 'flat' ? 0 : Math.min(h * .35, w * .38);
+                        buildings.push(fmt(width * worldPxToMeters(h - roof, scale)) +
+                            ' m² bruttofacade (rektangulær væg under tag)' + source);
+                        break;
                     }
-                    case 'window': windows++;break;
-                    case 'door': doors++;break;
+                    case 'window':
+                        windows++;
+                        break;
+                    case 'door':
+                        doors++;
+                        break;
                 }
             }
-            return ['Datakilde: aktive objekter i tegningen · Papir 1:'+state.scaleDenom,
-                '',sections.length+' facadesektioner · '+bays+' fag i alt · '+fmt(area)+' m² samlet facadeareal',...sections,
-                '',stairs.length+' trappetårne',...stairs,'',buildings.length+' bygninger',...buildings,
-                windows+' vinduer · '+doors+' døre · Åbninger er medregnet i bruttoarealet.'].join('\n');
+            return ['Datakilde: aktive objekter i tegningen · Papir 1:' + state.scaleDenom,
+                '', sections.length + (sections.length === 1 ? ' facadesektion · ' : ' facadesektioner · ') + bays + ' fag i alt · ' + fmt(area) +
+                ' m² samlet facadeareal', ...sections,
+                '', stairs.length + (stairs.length === 1 ? ' trappetårn' : ' trappetårne'), ...stairs, '', buildings.length + (buildings.length === 1 ? ' bygning' : ' bygninger'), ...buildings,
+                windows + (windows === 1 ? ' vindue' : ' vinduer') + ' · ' + doors + (doors === 1 ? ' dør' :
+                ' døre') + ' · Åbninger er medregnet i bruttoarealet.'
+            ].join('\n');
         }
-        el('summaryMode').onclick=()=>{el('objectMenu').close();el('summaryBody').textContent=drawingSummary();el('summaryDialog').showModal();};
-        el('copySummary').onclick=async()=>{
-            try {await navigator.clipboard.writeText(el('summaryBody').textContent);showToast('Oversigten er kopieret');}
-            catch {const range=document.createRange();range.selectNodeContents(el('summaryBody'));getSelection().removeAllRanges();getSelection().addRange(range);showToast('Oversigten er markeret til kopiering');}
+        el('summaryMode').onclick = () => {
+            el('objectMenu').close();
+            el('summaryBody').textContent = drawingSummary();
+            el('summaryDialog').showModal();
         };
-        const photoAssets=new Map();
-        let photoPointA=null, calibrationMeters=0;
+        el('copySummary').onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(el('summaryBody').textContent);
+                showToast('Oversigten er kopieret');
+            } catch {
+                const range = document.createRange();
+                range.selectNodeContents(el('summaryBody'));
+                getSelection().removeAllRanges();
+                getSelection().addRange(range);
+                showToast('Oversigten er markeret til kopiering');
+            }
+        };
+        const photoAssets = new Map();
+        let photoPointA = null,
+            calibrationMeters = 0;
+
         function blobData(blob) {
-            return new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>fail(reader.error);reader.readAsDataURL(blob);});
+            return new Promise((ok, fail) => {
+                const reader = new FileReader();
+                reader.onload = () => ok(reader.result);
+                reader.onerror = () => fail(reader.error);
+                reader.readAsDataURL(blob);
+            });
         }
         async function decodePhoto(blob) {
-            const image=await createImageBitmap(blob);
-            if(image.width>2048 || image.height>2048){image.close();throw new Error('Fotoet er for stort');}
-            return {blob,image,data:await blobData(blob)};
+            const image = await createImageBitmap(blob);
+            if (image.width > 2048 || image.height > 2048) {
+                image.close();
+                throw new Error('Fotoet er for stort');
+            }
+            return {
+                blob,
+                image,
+                data: await blobData(blob)
+            };
         }
         async function compressPhoto(file) {
-            const original=await createImageBitmap(file);
-            const factor=Math.min(1,2048/Math.max(original.width,original.height));
-            const canvas=document.createElement('canvas');
-            canvas.width=Math.max(1,Math.round(original.width*factor)); canvas.height=Math.max(1,Math.round(original.height*factor));
-            const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-            ctx.drawImage(original,0,0,canvas.width,canvas.height);original.close();
-            const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.84));
-            if(!blob) throw new Error('Fotoet kunne ikke komprimeres');
+            const original = await createImageBitmap(file);
+            const factor = Math.min(1, 2048 / Math.max(original.width, original.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(original.width * factor));
+            canvas.height = Math.max(1, Math.round(original.height * factor));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(original, 0, 0, canvas.width, canvas.height);
+            original.close();
+            const blob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', .84));
+            if (!blob) throw new Error('Fotoet kunne ikke komprimeres');
             return decodePhoto(blob);
         }
-        function referencedPhotos(steps) {return [...new Set(steps.filter(s=>s.kind==='photo' && s.photo).map(s=>s.photo.id))];}
+
+        function referencedPhotos(steps) {
+            return [...new Set(steps.filter(s => s.kind === 'photo' && s.photo).map(s => s.photo.id))];
+        }
         async function decodeSeedAssets(seed) {
-            const assets=new Map();
-            for(const [id,data] of Object.entries(seed.photos || {})) {
-                if(!drawingId(id) || !referencedPhotos(seed.steps).includes(id) || typeof data!=='string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(data)) throw new Error('Ugyldige fotodata');
-                const bytes=Uint8Array.from(atob(data.slice(data.indexOf(',')+1)),c=>c.charCodeAt(0));
-                if(bytes[0]!==255 || bytes[1]!==216) throw new Error('Ugyldigt JPEG');
-                assets.set(id,await decodePhoto(new Blob([bytes],{type:'image/jpeg'})));
+            const assets = new Map();
+            const required = referencedPhotos(seed.steps);
+            if (seed.photos !== undefined && (!seed.photos || Array.isArray(seed.photos) || typeof seed.photos !==
+                    'object' ||
+                    required.some(id => !Object.hasOwn(seed.photos, id)))) throw new Error('Fotodata mangler');
+            for (const [id, data] of Object.entries(seed.photos || {})) {
+                if (!drawingId(id) || !required.includes(id)) throw new Error('Ugyldig fotoreference');
+                if (data === null) continue; // Metadata-only references from phase 2.
+                if (typeof data !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(data))
+                throw new Error('Ugyldige fotodata');
+                const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), c => c.charCodeAt(0));
+                if (bytes[0] !== 255 || bytes[1] !== 216) throw new Error('Ugyldigt JPEG');
+                assets.set(id, await decodePhoto(new Blob([bytes], {
+                    type: 'image/jpeg'
+                })));
             }
             return assets;
         }
-        function drawPhoto(ctx, exporting=false) {
-            const p=currentDrawing.photo, asset=p && photoAssets.get(p.id);
-            if(!asset || !p.visible || (exporting && !p.includeInExport))return;
-            ctx.save();ctx.globalAlpha=p.opacity;ctx.drawImage(asset.image,p.x,p.y,p.width,p.height);ctx.restore();
-        }
-        function changePhoto(changes) {
-            const photo={...currentDrawing.photo,...changes};
-            if(!photoOK(photo)){showToast('Fotoets placering eller størrelse er ugyldig');return false;}
-            commitStep({kind:'photo',photo});return true;
-        }
-        function openPhotoPanel() {
-            const p=currentDrawing.photo;
-            el('photoControls').disabled=!p;
-            if(p) {
-                el('photoOpacity').value=Math.round(p.opacity*100);el('photoVisible').checked=p.visible;
-                el('photoLocked').checked=p.locked;el('photoExport').checked=p.includeInExport;
-                el('photoMove').disabled=el('photoCal').disabled=p.locked || !p.visible;
+
+        function drawPhoto(ctx, exporting = false) {
+            const p = currentDrawing.photo,
+                asset = p && photoAssets.get(p.id);
+            if (!p?.visible || (exporting && !p.includeInExport)) return;
+            if (!asset) {
+                if (exporting) throw new Error('Fotodata mangler');
+                return;
             }
-            if(!el('photoDialog').open) el('photoDialog').showModal();
+            ctx.save();
+            ctx.globalAlpha = p.opacity;
+            ctx.drawImage(asset.image, p.x, p.y, p.width, p.height);
+            ctx.restore();
         }
-        el('photoMode').onclick=()=>{el('objectMenu').close();openPhotoPanel();};
-        for(const [input,button] of [['galleryFile','galleryButton'],['cameraFile','cameraButton']]) {
-            el(button).onclick=()=>el(input).click();
-            el(input).onchange=async()=>{
-                const file=el(input).files[0];el(input).value='';
-                if(!file || isImporting)return;
-                isImporting=true;document.body.inert=true;
+
+        function changePhoto(changes) {
+            const photo = {
+                ...currentDrawing.photo,
+                ...changes
+            };
+            if (!photoOK(photo)) {
+                showToast('Fotoets placering eller størrelse er ugyldig');
+                return false;
+            }
+            commitStep({
+                kind: 'photo',
+                photo
+            });
+            return true;
+        }
+
+        function openPhotoPanel() {
+            const p = currentDrawing.photo;
+            el('photoMessage').textContent = '';
+            el('photoControls').disabled = !p;
+            if (p) {
+                el('photoOpacity').value = Math.round(p.opacity * 100);
+                el('photoVisible').checked = p.visible;
+                el('photoLocked').checked = p.locked;
+                el('photoExport').checked = p.includeInExport;
+                el('photoMove').disabled = el('photoCal').disabled = p.locked || !p.visible;
+            }
+            if (!el('photoDialog').open) el('photoDialog').showModal();
+        }
+        el('photoMode').onclick = () => {
+            el('objectMenu').close();
+            openPhotoPanel();
+        };
+        for (const [input, button] of [
+                ['galleryFile', 'galleryButton'],
+                ['cameraFile', 'cameraButton']
+            ]) {
+            el(button).onclick = () => el(input).click();
+            el(input).onchange = async () => {
+                const file = el(input).files[0];
+                el(input).value = '';
+                if (!file || isImporting) return;
+                isImporting = true;
+                document.body.inert = true;
+                el('photoDialog').inert = true;
+                el('photoMessage').textContent = 'Gemmer foto …';
                 try {
-                    const asset=await compressPhoto(file);
+                    const asset = await compressPhoto(file);
                     await writeQueue;
-                    if(!draftDB || draftFailed)throw new Error();
-                    const id=newObjectId(), fit=Math.min(state.docW/asset.image.width,state.docH/asset.image.height);
-                    const width=asset.image.width*fit,height=asset.image.height*fit;
-                    const step={kind:'photo',photo:{id,x:(state.docW-width)/2,y:(state.docH-height)/2,width,height,opacity:1,locked:false,visible:true,includeInExport:true}};
-                    const index=historyIndex+1;
-                    await new Promise((ok,fail)=>{
-                        const tx=draftDB.transaction(['meta','steps'],'readwrite');
-                        const meta=tx.objectStore('meta'),steps=tx.objectStore('steps'),check=meta.get('draft');
-                        check.onsuccess=()=>{
-                            if((check.result?.revision ?? 0)!==draftRevision){tx.abort();return;}
-                            meta.put(asset.blob,'photo:'+id);steps.delete(IDBKeyRange.lowerBound(index));steps.put(step,index);
-                            meta.put({cursor:index,revision:draftRevision+1,version:drawingVersion},'draft');
-                        };
-                        tx.oncomplete=ok;tx.onabort=()=>fail(tx.error);
-                    });
-                    draftRevision++;photoAssets.set(id,asset);
-                    history.splice(index,Infinity,step);historyIndex=index;reduceDrawing(currentDrawing,step,index);
-                    syncPaper();updateUndoRedoButtons();requestRender();setStatus('Gemt på enheden');openPhotoPanel();
-                } catch {showToast('Fotoet kunne ikke gemmes. Kladden er bevaret.');}
-                finally {isImporting=false;document.body.inert=false;}
+                    if (!draftDB || draftFailed) throw new Error();
+                    const id = newObjectId(),
+                        fit = Math.min(state.docW / asset.image.width, state.docH / asset.image.height);
+                    const width = asset.image.width * fit,
+                        height = asset.image.height * fit;
+                    const step = {
+                        kind: 'photo',
+                        photo: {
+                            id,
+                            x: (state.docW - width) / 2,
+                            y: (state.docH - height) / 2,
+                            width,
+                            height,
+                            opacity: 1,
+                            locked: false,
+                            visible: true,
+                            includeInExport: true
+                        }
+                    };
+                    const index = historyIndex + 1;
+                    await writeDraftStep(index, step, asset);
+                    photoAssets.set(id, asset);
+                    history.splice(index, Infinity, step);
+                    historyIndex = index;
+                    reduceDrawing(currentDrawing, step, index);
+                    syncPaper();
+                    updateUndoRedoButtons();
+                    requestRender();
+                    setStatus('Gemt på enheden');
+                    openPhotoPanel();
+                } catch {
+                    el('photoMessage').textContent = 'Fotoet kunne ikke gemmes. Kladden er bevaret.';
+                } finally {
+                    isImporting = false;
+                    document.body.inert = false;
+                    el('photoDialog').inert = false;
+                }
             };
         }
-        el('photoOpacity').onchange=()=>changePhoto({opacity:Number(el('photoOpacity').value)/100});
-        for(const [id,key] of [['photoLocked','locked'],['photoVisible','visible'],['photoExport','includeInExport']]) {
-            el(id).onchange=()=>{changePhoto({[key]:el(id).checked});openPhotoPanel();};
+        el('photoOpacity').onchange = () => changePhoto({
+            opacity: Number(el('photoOpacity').value) / 100
+        });
+        for (const [id, key] of [
+                ['photoLocked', 'locked'],
+                ['photoVisible', 'visible'],
+                ['photoExport', 'includeInExport']
+            ]) {
+            el(id).onchange = () => {
+                changePhoto({
+                    [key]: el(id).checked
+                });
+                openPhotoPanel();
+            };
         }
-        el('photoRemove').onclick=()=>{commitStep({kind:'photo',photo:null});el('photoDialog').close();};
+        el('photoRemove').onclick = () => {
+            commitStep({
+                kind: 'photo',
+                photo: null
+            });
+            el('photoDialog').close();
+        };
+
         function photoPlacement(mode) {
-            calibrationMeters=el('calMeters').valueAsNumber;
-            if(mode==='calibrate' && !(Number.isFinite(calibrationMeters) && calibrationMeters>0)){showToast('Angiv en positiv afstand i meter');return;}
-            photoPointA=null;state.mode=mode;el('photoDialog').close();
-            showToast(mode==='calibrate'?'Tryk på punkt A på fotoet':'Tryk ved fotoets nye øverste venstre hjørne');
+            calibrationMeters = el('calMeters').valueAsNumber;
+            if (mode === 'calibrate' && !(Number.isFinite(calibrationMeters) && calibrationMeters > 0)) {
+                el('photoMessage').textContent = 'Angiv en positiv afstand i meter';
+                return;
+            }
+            photoPointA = null;
+            state.mode = mode;
+            updateNavHighlights();
+            el('photoDialog').close();
+            showToast(mode === 'calibrate' ? 'Tryk på punkt A på fotoet' : 'Tryk ved fotoets nye øverste venstre hjørne');
         }
-        el('photoMove').onclick=()=>photoPlacement('placePhoto');
-        el('photoCal').onclick=()=>photoPlacement('calibrate');
+        el('photoMove').onclick = () => photoPlacement('placePhoto');
+        el('photoCal').onclick = () => photoPlacement('calibrate');
+
         function placePhotoPoint(point) {
-            const p=currentDrawing.photo;
-            if(!p || p.locked || !p.visible) return;
-            if(state.mode==='placePhoto'){if(changePhoto(point))state.mode='select';return;}
-            if(point.x<p.x || point.y<p.y || point.x>p.x+p.width || point.y>p.y+p.height){showToast('Vælg et punkt på fotoet');return;}
-            if(!photoPointA){photoPointA=point;showToast('Tryk på punkt B på fotoet');return;}
-            const a=photoPointA, distance=Math.sqrt(distance2(a,point));
-            if(distance<.001){showToast('Vælg to forskellige punkter');return;}
-            const k=metersToWorldPx(calibrationMeters,state.scaleDenom)/distance;
-            if(changePhoto({x:a.x+(p.x-a.x)*k,y:a.y+(p.y-a.y)*k,width:p.width*k,height:p.height*k})){
-                photoPointA=null;state.mode='select';showToast('Fotoet er kalibreret');
+            const p = currentDrawing.photo;
+            if (!p || p.locked || !p.visible) return;
+            if (state.mode === 'placePhoto') {
+                if (changePhoto(point)) {
+                    state.mode = 'select';
+                    updateNavHighlights();
+                }
+                return;
+            }
+            if (point.x < p.x || point.y < p.y || point.x > p.x + p.width || point.y > p.y + p.height) {
+                showToast('Vælg et punkt på fotoet');
+                return;
+            }
+            if (!photoPointA) {
+                photoPointA = point;
+                showToast('Tryk på punkt B på fotoet');
+                return;
+            }
+            const a = photoPointA,
+                distance = Math.sqrt(distance2(a, point));
+            if (distance < .001) {
+                showToast('Vælg to forskellige punkter');
+                return;
+            }
+            const k = metersToWorldPx(calibrationMeters, state.scaleDenom) / distance;
+            if (changePhoto({
+                    x: a.x + (p.x - a.x) * k,
+                    y: a.y + (p.y - a.y) * k,
+                    width: p.width * k,
+                    height: p.height * k
+                })) {
+                photoPointA = null;
+                state.mode = 'select';
+                updateNavHighlights();
+                showToast('Fotoet er kalibreret');
             }
         }
+
         function geometryOK(object, legacy = false) {
             if (object?.kind==='text') return !legacy && pointOK(object.start) && typeof object.text==='string' && object.text.length<=4000 && !!object.text.trim() &&
                 finiteIn(object.mm,1,40) && /^#[0-9a-f]{6}$/i.test(object.color) && typeof object.plate==='boolean';
@@ -1517,6 +1840,31 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             });
         }
 
+        function writeDraftStep(index, step, asset) {
+            return new Promise((resolve, reject) => {
+                const tx = draftDB.transaction(['meta', 'steps'], 'readwrite');
+                const meta = tx.objectStore('meta');
+                const steps = tx.objectStore('steps');
+                const check = meta.get('draft');
+                let conflict = false;
+                check.onsuccess = () => {
+                    if ((check.result?.revision ?? 0) !== draftRevision) {
+                        conflict = true;
+                        tx.abort();
+                        return;
+                    }
+                    if (asset) meta.put(asset.blob, 'photo:' + step.photo.id);
+                    if (step) {
+                        steps.delete(IDBKeyRange.lowerBound(index));
+                        steps.put(step, index);
+                    }
+                    meta.put({cursor: index, revision: draftRevision + 1, version: drawingVersion}, 'draft');
+                };
+                tx.oncomplete = () => { draftRevision++; resolve(); };
+                tx.onabort = () => reject(new Error(conflict ? 'Ændret i anden fane · hent kopi' : 'Ikke gemt · hent kopi'));
+            });
+        }
+
         function persistStep(index, step) {
             unsavedChanges = true;
             hasRecoveryCopy = false;
@@ -1525,27 +1873,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             setStatus('Gemmer …');
             writeQueue = writeQueue.then(() => {
                 if (draftFailed) return;
-                return new Promise((resolve, reject) => {
-                    const tx = draftDB.transaction(['meta', 'steps'], 'readwrite');
-                    const meta = tx.objectStore('meta');
-                    const steps = tx.objectStore('steps');
-                    const check = meta.get('draft');
-                    let conflict = false;
-                    check.onsuccess = () => {
-                        if ((check.result?.revision ?? 0) !== draftRevision) {
-                            conflict = true;
-                            tx.abort();
-                            return;
-                        }
-                        if (step) {
-                            steps.delete(IDBKeyRange.lowerBound(index));
-                            steps.put(step, index);
-                        }
-                        meta.put({cursor: index, revision: draftRevision + 1, version: drawingVersion}, 'draft');
-                    };
-                    tx.oncomplete = () => { draftRevision++; resolve(); };
-                    tx.onabort = () => reject(new Error(conflict ? 'Ændret i anden fane · hent kopi' : 'Ikke gemt · hent kopi'));
-                });
+                return writeDraftStep(index, step);
             }).catch(error => {
                 draftFailed = true;
                 setStatus(error.message.includes('anden fane') ? error.message : 'Ikke gemt · hent kopi', true);
@@ -2481,8 +2809,6 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             ctx.lineJoin = 'round';
 
             // Fysisk fagbredde & etagehøjde omregnet direkte til valgte målestoksforhold!
-            const bayWorldPx = Math.max(20, toWorld(opts.bayMeters));
-            const liftWorldPx = Math.max(20, toWorld(opts.liftMeters));
 
             if (tool === 'facade') {
                 if (w < 10 || h < 10) { ctx.restore(); return false; }
@@ -3419,7 +3745,12 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             if (raw.x < 0 || raw.y < 0 || raw.x > state.docW || raw.y > state.docH) return;
             if (['text','placePhoto','calibrate'].includes(state.mode)) return;
             if (state.mode === 'select') {
-                selectedId=topObjectAt(raw);
+                if (moveArmed && currentDrawing.objects.has(selectedId)) {
+                    const object=currentDrawing.objects.get(selectedId).object;
+                    selectionDrag={start:object.start || object.points[0],object};
+                    moveArmed=false; updateSelection(raw);requestRender();return;
+                }
+                moveArmed=false;selectedId=topObjectAt(raw);
                 const record=currentDrawing.objects.get(selectedId);
                 if (record && !masksFor(record).length) selectionDrag={start:raw,object:record.object};
                 requestRender(); return;
@@ -3589,6 +3920,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
 
         function updateNavHighlights() {
             requestRender();
+            const modeLabels={select:'Vælg',text:'Tekst',placePhoto:'Foto',calibrate:'Kalibrér'};
+            el('objectTools').textContent=modeLabels[state.mode] || 'Objekt';
             navTabs.forEach(btn => {
                 const tab = btn.dataset.tab;
                 const isModeActive =
@@ -4261,127 +4594,224 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         const portableSource = '<!DOCTYPE html>\n' + portableDocument.outerHTML;
         const seedMarker = '<script id="skitseData" type="application/json">';
         // A Canvas-shaped writer lets the paper and object painters emit PDF paths directly.
-        const pdfNum = n => Number(n.toFixed(8)).toString();
+        // PDF numbers use decimal notation, including tiny values close to a curve endpoint.
+        const pdfNum = n => n.toFixed(8).replace(/\.?0+$/, '') || '0';
         const operands = (...values) => values.map(pdfNum).join(' ');
-        const winAnsi = new Map(Array.from({length:224}, (_,i)=>{
-            const byte=i+32;
-            return [new TextDecoder('windows-1252').decode(Uint8Array.of(byte)),byte];
+        const winAnsi = new Map(Array.from({
+            length: 224
+        }, (_, i) => {
+            const byte = i + 32;
+            return [new TextDecoder('windows-1252').decode(Uint8Array.of(byte)), byte];
         }));
         class PdfPainter {
             constructor() {
-                this.commands=[]; this.states=new Map(); this.stack=[]; this.path=[];
-                this.globalAlpha=1; this.fillStyle=this.strokeStyle='#000000';this.lineWidth=1;
-                this.font='12px Arial';this.textAlign='left';this.textBaseline='alphabetic';
+                this.commands = [];
+                this.states = new Map();
+                this.stack = [];
+                this.path = [];
+                this.globalAlpha = 1;
+                this.fillStyle = this.strokeStyle = '#000000';
+                this.lineWidth = 1;
+                this.font = '12px Arial';
+                this.textAlign = 'left';
+                this.textBaseline = 'alphabetic';
             }
             save() {
-                const props=['globalAlpha','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','lineCap','lineJoin'];
-                this.stack.push(Object.fromEntries(props.map(k=>[k,this[k]])));this.commands.push('q');
+                const props = ['globalAlpha', 'fillStyle', 'strokeStyle', 'lineWidth', 'font', 'textAlign',
+                    'textBaseline', 'lineCap', 'lineJoin'
+                ];
+                this.stack.push(Object.fromEntries(props.map(k => [k, this[k]])));
+                this.commands.push('q');
             }
-            restore() {Object.assign(this,this.stack.pop());this.commands.push('Q');}
-            translate(x,y){this.commands.push('1 0 0 1 '+operands(x,y)+' cm');}
-            rotate(a){this.commands.push(operands(Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0)+' cm');}
-            beginPath(){this.path=[];}
-            moveTo(x,y){this.path.push(operands(x,y)+' m');}
-            lineTo(x,y){this.path.push(operands(x,y)+' l');}
-            ellipse(x,y,rx,ry){
-                const k=.5522847498307936;
-                this.moveTo(x+rx,y);
-                for(const coords of [[1,k,k,1,0,1],[-k,1,-1,k,-1,0],[-1,-k,-k,-1,0,-1],[k,-1,1,-k,1,0]])
-                    this.path.push(operands(...coords.map((v,i)=>i%2?y+v*ry:x+v*rx))+' c');
+            restore() {
+                Object.assign(this, this.stack.pop());
+                this.commands.push('Q');
             }
-            arc(x,y,r){this.ellipse(x,y,r,r);}
-            brushCurve(points){
-                let a=points[0];const path=[operands(a.x,a.y)+' m'];
-                for(let i=1;i<points.length-1;i++){
-                    const p=points[i], b={x:(p.x+points[i+1].x)/2,y:(p.y+points[i+1].y)/2};
-                    path.push(operands((a.x+2*p.x)/3,(a.y+2*p.y)/3,(b.x+2*p.x)/3,(b.y+2*p.y)/3,b.x,b.y)+' c');a=b;
+            translate(x, y) {
+                this.commands.push('1 0 0 1 ' + operands(x, y) + ' cm');
+            }
+            rotate(a) {
+                this.commands.push(operands(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0) + ' cm');
+            }
+            beginPath() {
+                this.path = [];
+            }
+            moveTo(x, y) {
+                this.path.push(operands(x, y) + ' m');
+            }
+            lineTo(x, y) {
+                this.path.push(operands(x, y) + ' l');
+            }
+            ellipse(x, y, rx, ry) {
+                const k = .5522847498307936;
+                this.moveTo(x + rx, y);
+                for (const coords of [
+                        [1, k, k, 1, 0, 1],
+                        [-k, 1, -1, k, -1, 0],
+                        [-1, -k, -k, -1, 0, -1],
+                        [k, -1, 1, -k, 1, 0]
+                    ])
+                    this.path.push(operands(...coords.map((v, i) => i % 2 ? y + v * ry : x + v * rx)) + ' c');
+            }
+            arc(x, y, r) {
+                this.ellipse(x, y, r, r);
+            }
+            brushCurve(points) {
+                let a = points[0];
+                const path = [operands(a.x, a.y) + ' m'];
+                for (let i = 1; i < points.length - 1; i++) {
+                    const p = points[i],
+                        b = {
+                            x: (p.x + points[i + 1].x) / 2,
+                            y: (p.y + points[i + 1].y) / 2
+                        };
+                    path.push(operands((a.x + 2 * p.x) / 3, (a.y + 2 * p.y) / 3, (b.x + 2 * p.x) / 3, (b.y + 2 * p
+                        .y) / 3, b.x, b.y) + ' c');
+                    a = b;
                 }
-                path.push(operands(points.at(-1).x,points.at(-1).y)+' l');return path;
+                path.push(operands(points.at(-1).x, points.at(-1).y) + ' l');
+                return path;
             }
-            alpha(value){
-                const key=pdfNum(value);
-                if(!this.states.has(key))this.states.set(key,'G'+this.states.size);
-                return '/'+this.states.get(key)+' gs';
+            alpha(value) {
+                const key = pdfNum(value);
+                if (!this.states.has(key)) this.states.set(key, 'G' + this.states.size);
+                return '/' + this.states.get(key) + ' gs';
             }
-            style(stroke){
-                const color=stroke?this.strokeStyle:this.fillStyle;
+            style(stroke) {
+                const color = stroke ? this.strokeStyle : this.fillStyle;
                 let rgba;
-                if(color.startsWith('#')){
-                    const hex=color.length===4?[...color.slice(1)].map(c=>c+c).join(''):color.slice(1);
-                    rgba=hex.match(/../g).map(c=>parseInt(c,16));
-                }else rgba=color.match(/[\d.]+/g).map(Number);
-                const rgb=rgba.slice(0,3).map(v=>v/255);
-                return this.alpha(this.globalAlpha*(rgba[3]??1))+' '+operands(...rgb)+(stroke?' RG':' rg');
+                if (color.startsWith('#')) {
+                    const hex = color.length === 4 ? [...color.slice(1)].map(c => c + c).join('') : color.slice(1);
+                    rgba = hex.match(/../g).map(c => parseInt(c, 16));
+                } else rgba = color.match(/[\d.]+/g).map(Number);
+                const rgb = rgba.slice(0, 3).map(v => v / 255);
+                return this.alpha(this.globalAlpha * (rgba[3] ?? 1)) + ' ' + operands(...rgb) + (stroke ? ' RG' :
+                    ' rg');
             }
-            stroke(path=this.path){
-                this.commands.push(this.style(true),pdfNum(this.lineWidth)+' w',
-                    ({round:1,square:2}[this.lineCap]||0)+' J',(this.lineJoin==='round'?1:0)+' j',path.join('\n'),'S');
+            stroke(path = this.path) {
+                this.commands.push(this.style(true), pdfNum(this.lineWidth) + ' w',
+                    ({
+                        round: 1,
+                        square: 2
+                    } [this.lineCap] || 0) + ' J', (this.lineJoin === 'round' ? 1 : 0) + ' j', path.join('\n'),
+                    'S');
             }
-            fill(){this.commands.push(this.style(false),this.path.join('\n'),'f');}
-            fillRect(x,y,w,h){this.commands.push(this.style(false),operands(x,y,w,h)+' re f');}
-            strokeRect(x,y,w,h){this.stroke([operands(x,y,w,h)+' re']);}
-            measureText(text){measureNote.font=this.font;return measureNote.measureText(text);}
-            fillText(text,x,y,maxWidth=Infinity){
-                const bytes=[...text].map(c=>{
-                    if(!winAnsi.has(c))throw new Error('PDF kan ikke gengive tegnet '+c+' i WinAnsi');
-                    return winAnsi.get(c).toString(16).padStart(2,'0');
+            fill() {
+                this.commands.push(this.style(false), this.path.join('\n'), 'f');
+            }
+            fillRect(x, y, w, h) {
+                this.commands.push(this.style(false), operands(x, y, w, h) + ' re f');
+            }
+            strokeRect(x, y, w, h) {
+                this.stroke([operands(x, y, w, h) + ' re']);
+            }
+            measureText(text) {
+                measureNote.font = this.font;
+                return measureNote.measureText(text);
+            }
+            fillText(text, x, y, maxWidth = Infinity) {
+                const bytes = [...text].map(c => {
+                    if (!winAnsi.has(c)) throw new Error('PDF kan ikke gengive tegnet ' + c + ' i WinAnsi');
+                    return winAnsi.get(c).toString(16).padStart(2, '0');
                 }).join('');
-                const size=Number(this.font.match(/([\d.]+)px/)[1]);
-                const width=this.measureText(text).width,scale=Math.min(1,maxWidth/(width||1));
-                if(this.textAlign==='center')x-=width*scale/2;
-                if(this.textAlign==='right')x-=width*scale;
-                y+=({top:.8,middle:.3,bottom:-.2}[this.textBaseline]||0)*size;
-                const font=/^[67]00 /.test(this.font)?'Bold':'Regular';
-                this.commands.push(this.style(false),'BT /'+font+' '+pdfNum(size)+' Tf '+operands(scale,0,0,-1,x,y)+' Tm <'+bytes+'> Tj ET');
+                const size = Number(this.font.match(/([\d.]+)px/)[1]);
+                const width = this.measureText(text).width,
+                    scale = Math.min(1, maxWidth / (width || 1));
+                if (this.textAlign === 'center') x -= width * scale / 2;
+                if (this.textAlign === 'right') x -= width * scale;
+                y += ({
+                    top: .8,
+                    middle: .3,
+                    bottom: -.2
+                } [this.textBaseline] || 0) * size;
+                const font = /^[67]00 /.test(this.font) ? 'Bold' : 'Regular';
+                this.commands.push(this.style(false), 'BT /' + font + ' ' + pdfNum(size) + ' Tf ' + operands(scale, 0,
+                    0, -1, x, y) + ' Tm <' + bytes + '> Tj ET');
             }
         }
 
         function vectorPdf() {
-            if(currentDrawing.masks.length)throw new Error('Gamle pixelmasker på arket kræver PNG eller redigérbar HTML');
-            const ctx=new PdfPainter(),unit=72/(4*25.4),width=state.docW*unit,height=state.docH*unit;
-            const objects=[],add=body=>objects.push(new Blob(Array.isArray(body)?body:[body]));
-            const stream=(dict,bytes)=>['<< '+dict+' /Length '+bytes.size+' >>\nstream\n',bytes,'\nendstream'];
-            ctx.commands.push(operands(unit,0,0,-unit,0,height)+' cm');
-            drawPaperTemplate(ctx,true);
-            const p=currentDrawing.photo;
-            const asset=p?.visible && p.includeInExport && photoAssets.get(p.id);
-            if(p?.visible && p.includeInExport && !asset)throw new Error('Fotodata mangler');
-            if(asset)ctx.commands.push('q '+ctx.alpha(p.opacity)+' '+operands(p.width,0,0,-p.height,p.x,p.y+p.height)+' cm /Photo Do Q');
-            const mixed=[...currentDrawing.objects.values()].some(r=>r.object.scaleDenom && r.object.scaleDenom!==state.scaleDenom);
-            for(const r of currentDrawing.objects.values()){
-                ctx.save();ctx.commands.push(operands(0,0,r.clipWidth,r.clipHeight)+' re W n');
-                drawInkStep(ctx,r.object,r.paper.scaleDenom,r.paper.template);
-                if(mixed && r.object.scaleDenom){
-                    ctx.font='12px Arial';ctx.fillStyle='#192d48';
-                    ctx.fillText('1:'+r.object.scaleDenom,r.object.start.x,r.object.start.y+16);
+            if (currentDrawing.masks.length) throw new Error(
+                'Gamle pixelmasker på arket kræver PNG eller redigérbar HTML');
+            const ctx = new PdfPainter(),
+                unit = 72 / (4 * 25.4),
+                width = state.docW * unit,
+                height = state.docH * unit;
+            const objects = [],
+                add = body => objects.push(new Blob(Array.isArray(body) ? body : [body]));
+            const stream = (dict, bytes) => ['<< ' + dict + ' /Length ' + bytes.size + ' >>\nstream\n', bytes,
+                '\nendstream'
+            ];
+            ctx.commands.push(operands(unit, 0, 0, -unit, 0, height) + ' cm');
+            drawPaperTemplate(ctx, true);
+            const p = currentDrawing.photo;
+            const asset = p?.visible && p.includeInExport && photoAssets.get(p.id);
+            if (p?.visible && p.includeInExport && !asset) throw new Error('Fotodata mangler');
+            if (asset) ctx.commands.push('q ' + ctx.alpha(p.opacity) + ' ' + operands(p.width, 0, 0, -p.height, p.x, p.y +
+                p.height) + ' cm /Photo Do Q');
+            const mixed = [...currentDrawing.objects.values()].some(r => r.object.scaleDenom && r.object.scaleDenom !==
+                state.scaleDenom);
+            for (const r of currentDrawing.objects.values()) {
+                ctx.save();
+                ctx.commands.push(operands(0, 0, r.clipWidth, r.clipHeight) + ' re W n');
+                drawInkStep(ctx, r.object, r.paper.scaleDenom, r.paper.template);
+                if (mixed && r.object.scaleDenom) {
+                    ctx.font = '12px Arial';
+                    ctx.fillStyle = '#192d48';
+                    ctx.fillText('1:' + r.object.scaleDenom, r.object.start.x, r.object.start.y + 16);
                 }
                 ctx.restore();
             }
-            ctx.strokeStyle=ctx.fillStyle='#334155';ctx.lineWidth=1;
-            const y=state.docH-12;
-            ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(420,y);
-            for(const x of [20,420]){ctx.moveTo(x,y-3);ctx.lineTo(x,y+3);}ctx.stroke();
-            ctx.font='10px Arial';ctx.fillText('100 mm · Print i 100 % / faktisk størrelse',20,y-5);
+            ctx.strokeStyle = ctx.fillStyle = '#334155';
+            ctx.lineWidth = 1;
+            const y = state.docH - 12;
+            ctx.beginPath();
+            ctx.moveTo(20, y);
+            ctx.lineTo(420, y);
+            for (const x of [20, 420]) {
+                ctx.moveTo(x, y - 3);
+                ctx.lineTo(x, y + 3);
+            }
+            ctx.stroke();
+            ctx.font = '10px Arial';
+            ctx.fillText('100 mm · Print i 100 % / faktisk størrelse', 20, y - 5);
             add('<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>');
             add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-            const states=[...ctx.states].map(([value,name])=>'/'+name+' << /Type /ExtGState /ca '+value+' /CA '+value+' >>').join(' ');
-            add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+operands(width,height)+'] /Contents 4 0 R /Resources << /Font << /Regular 5 0 R /Bold 6 0 R >> /ExtGState << '+states+' >> '+(asset?'/XObject << /Photo 7 0 R >>':'')+' >> >>');
-            add(stream('',new Blob([ctx.commands.join('\n')])));
-            for(const font of ['Helvetica','Helvetica-Bold'])add('<< /Type /Font /Subtype /Type1 /BaseFont /'+font+' /Encoding /WinAnsiEncoding >>');
-            if(asset)add(stream('/Type /XObject /Subtype /Image /Width '+asset.image.width+' /Height '+asset.image.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',asset.blob));
-            const chunks=['%PDF-1.4\n'],offsets=[];let offset=9;
-            objects.forEach((body,i)=>{
-                offsets.push(offset);const obj=new Blob([(i+1)+' 0 obj\n',body,'\nendobj\n']);
-                chunks.push(obj);offset+=obj.size;
+            const states = [...ctx.states].map(([value, name]) => '/' + name + ' << /Type /ExtGState /ca ' + value +
+                ' /CA ' + value + ' >>').join(' ');
+            add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + operands(width, height) +
+                '] /Contents 4 0 R /Resources << /Font << /Regular 5 0 R /Bold 6 0 R >> /ExtGState << ' + states +
+                ' >> ' + (asset ? '/XObject << /Photo 7 0 R >>' : '') + ' >> >>');
+            add(stream('', new Blob([ctx.commands.join('\n')])));
+            for (const font of ['Helvetica', 'Helvetica-Bold']) add('<< /Type /Font /Subtype /Type1 /BaseFont /' + font +
+                ' /Encoding /WinAnsiEncoding >>');
+            if (asset) add(stream('/Type /XObject /Subtype /Image /Width ' + asset.image.width + ' /Height ' + asset.image
+                .height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', asset.blob));
+            const chunks = ['%PDF-1.4\n'],
+                offsets = [];
+            let offset = 9;
+            objects.forEach((body, i) => {
+                offsets.push(offset);
+                const obj = new Blob([(i + 1) + ' 0 obj\n', body, '\nendobj\n']);
+                chunks.push(obj);
+                offset += obj.size;
             });
-            chunks.push('xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n'+offsets.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+
-                'trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+offset+'\n%%EOF\n');
-            return new Blob(chunks,{type:'application/pdf'});
+            chunks.push('xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n' + offsets.map(n => String(n)
+                    .padStart(10, '0') + ' 00000 n \n').join('') +
+                'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + offset + '\n%%EOF\n');
+            return new Blob(chunks, {
+                type: 'application/pdf'
+            });
         }
-        el('exportPdf').onclick=()=>{
-            try {downloadBlob(vectorPdf(),downloadName()+'.pdf');closeExport();}
-            catch(error){el('pdfStatus').textContent=error.message;}
+        el('exportPdf').onclick = () => {
+            try {
+                downloadBlob(vectorPdf(), downloadName() + '.pdf');
+                closeExport();
+            } catch (error) {
+                el('pdfStatus').textContent = error.message;
+            }
         };
+
         function downloadBlob(blob, filename) {
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
@@ -4397,7 +4827,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         function saveEditableJournal() {
             const id = newObjectId();
             const encoded = JSON.stringify({version: drawingVersion, id, steps: history, cursor: historyIndex,
-                photos:Object.fromEntries(referencedPhotos(history).filter(id=>photoAssets.has(id)).map(id=>[id,photoAssets.get(id).data]))})
+                photos:Object.fromEntries(referencedPhotos(history).map(id=>[id,photoAssets.get(id)?.data ?? null]))})
                 .replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
             const position = portableSource.indexOf(seedMarker) + seedMarker.length;
             return new Blob([portableSource.slice(0, position), encoded, portableSource.slice(position)],
@@ -4469,7 +4899,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             importButton.disabled = true;
             try {
                 if (!await canLeaveDraft()) return;
-                if (file.size > maxDrawingBytes) throw new Error('Skitsefilen er for stor');
+                if (file.size > maxDrawingBytes + new Blob([portableSource]).size) throw new Error('Skitsefilen er for stor');
                 const seed = readImport(await file.text());
                 const assets=await decodeSeedAssets(seed);
                 const db = await openDraftDB(newDraftName(seed.id));
@@ -4519,7 +4949,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
 
         // --- TASTATUR-GENVEJE ---
         window.addEventListener('keydown', (e) => {
-            if (!ready || exportDialog.open || paperModal.open || clearModal.open || e.target.matches('input,textarea,select')) return;
+            if (!ready || isImporting || document.querySelector('dialog[open]') || e.target.matches('input,textarea,select')) return;
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
                 if (e.shiftKey) { if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1); }
@@ -4607,6 +5037,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
         window.skitsebraetCanReload = () => ready && !isImporting && !pendingWrites && !draftFailed
             && !activePointers.size && !state.isDrawing && !state.activeDrawer
+            && !(state.mode==='calibrate' && photoPointA)
             && !document.querySelector('dialog[open]')
             && state.scaffoldOpts.customDimText === committedDimensionText;
         start();
