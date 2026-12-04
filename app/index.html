@@ -1419,26 +1419,49 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
 
         // --- VIEWPORT RESIZE ---
-        function resizeViewport() {
+        function viewportFocus(width, height) {
+            const viewport = window.visualViewport;
+            if (viewport && Math.abs(viewport.scale - 1) < 0.001) {
+                return {
+                    x: viewport.offsetLeft + viewport.width / 2,
+                    y: viewport.offsetTop + viewport.height / 2
+                };
+            }
+            return { x: width / 2, y: height / 2 };
+        }
 
+        let lastViewportFocus = viewportFocus(state.vpW, state.vpH);
+        let lastOrientation = screen.orientation?.type;
+        function resizeViewport() {
             const prevW = state.vpW, prevH = state.vpH;
-            const prevFit = Math.min(Math.max(120,prevW - 48)/state.docW, Math.max(25,prevH - 152)/state.docH);
-            const wasFitted = Math.abs(state.cam.zoom-prevFit) < 0.00001
-                && Math.abs(state.cam.x - (prevW-state.docW*state.cam.zoom)/2)<1
-                && Math.abs(state.cam.y - (prevH-state.docH*state.cam.zoom)/2)<1;
+            const prevFit = Math.max(state.cam.minZoom, Math.min(state.cam.maxZoom,
+                Math.max(120, prevW - 48) / state.docW, Math.max(25, prevH - 152) / state.docH));
+            const wasFitted = Math.abs(state.cam.zoom - prevFit) < 0.00001
+                && Math.abs(state.cam.x - (prevW - state.docW * state.cam.zoom) / 2) < 1
+                && Math.abs(state.cam.y - (76 + (Math.max(25, prevH - 152) - state.docH * state.cam.zoom) / 2)) < 1;
+
             state.vpW = window.innerWidth;
             state.vpH = window.innerHeight;
             state.dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-            viewportCanvas.width = Math.floor(state.vpW * state.dpr);
-            viewportCanvas.height = Math.floor(state.vpH * state.dpr);
+            const width = Math.floor(state.vpW * state.dpr);
+            const height = Math.floor(state.vpH * state.dpr);
+            if (viewportCanvas.width !== width) viewportCanvas.width = width;
+            if (viewportCanvas.height !== height) viewportCanvas.height = height;
             viewportCanvas.style.width = state.vpW + 'px';
             viewportCanvas.style.height = state.vpH + 'px';
-            if (ready && !state.cameraLocked && wasFitted) fitDocumentToScreen();
-            else {
-                state.cam.x += (state.vpW-prevW)/2;
-                state.cam.y += (state.vpH-prevH)/2;
+
+            const orientation = screen.orientation?.type;
+            const newLayout = state.vpW !== prevW || orientation !== lastOrientation;
+            const focus = viewportFocus(state.vpW, state.vpH);
+            if (ready && !state.cameraLocked && wasFitted && newLayout) {
+                fitDocumentToScreen();
+            } else {
+                // Inset changes from browser chrome or keyboard keep the same world point in view.
+                state.cam.x += focus.x - lastViewportFocus.x;
+                state.cam.y += focus.y - lastViewportFocus.y;
             }
+            lastViewportFocus = focus;
+            lastOrientation = orientation;
             requestRender();
         }
 
@@ -3456,11 +3479,18 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         });
 
         // --- OPSTART ---
-        let resizeTimer = null;
-        window.addEventListener('resize', () => {
-            clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(resizeViewport, 100);
-        });
+        let resizeFrame = null;
+        function scheduleViewportResize() {
+            if (resizeFrame !== null) return;
+            resizeFrame = requestAnimationFrame(() => {
+                resizeFrame = null;
+                resizeViewport();
+            });
+        }
+        window.addEventListener('resize', scheduleViewportResize);
+        window.visualViewport?.addEventListener('resize', scheduleViewportResize);
+        window.visualViewport?.addEventListener('scroll', scheduleViewportResize);
+        screen.orientation?.addEventListener('change', scheduleViewportResize);
 
         function loadHistory(steps, index) {
             if (!Array.isArray(steps) || !Number.isInteger(index) || index < -1 || index >= steps.length)
