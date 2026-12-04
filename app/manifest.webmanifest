@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "SkitseBræt",
+  "short_name": "SkitseBræt",
+  "lang": "da",
+  "description": "Offline tegnebræt og stilladsskitser",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dbe3ec",
+  "theme_color": "#e2e8f0",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ]
+}
