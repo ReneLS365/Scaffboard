@@ -23,6 +23,7 @@ def engine_html():
     replace_once("const loaded=planner.restore(JSON.parse(await file.text()))", "const loaded=validateCaseProject(JSON.parse(await file.text()))")
     replace_once("SketchRelease.watch({portable:true,busy:()=>!!document.querySelector('dialog[open]')||desk.busy()||!!interaction||!!draft||!stored});",
                  "document.getElementById('buildState').textContent='00b112105119';")
+    replace_once("  function updateSave(){", "  function updateSave(){\n    if(parent.scaffboard?.status){$('saveState').textContent=parent.scaffboard.status();return;}")
     # Only this exact, build-time script can execute in the frame.
     code=re.search(r'<script id="sketchCode">(.*?)</script>',source,re.S)[1]
     digest=b64encode(sha256(code.encode()).digest()).decode()

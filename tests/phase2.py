@@ -319,7 +319,7 @@ def geometry_and_offline(browser, base):
     page.on("pageerror",lambda error:errors.append(str(error)))
     url = base+"/app/"
     page.goto(url,wait_until="domcontentloaded")
-    page.wait_for_function("() => sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-5') === '1'")
+    page.wait_for_function("() => sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-6') === '1'")
     ready(page)
     change_paper(page,template="white")
     tool(page,"shapes",'[data-shape="circle"]')
@@ -351,9 +351,9 @@ def geometry_and_offline(browser, base):
     open_board(offline,url)
     frame(offline)
     assert read(offline) == current and digest_canvas(offline,BOARD) == painted
-    assert offline.evaluate("async () => (await (await caches.open('skitsebraet-shell-5')).keys()).length") == 6
+    assert offline.evaluate("async () => (await (await caches.open('skitsebraet-shell-6')).keys()).length") == 6
     context.close()
-    record("F2-05","PASS","Touch ramte ellipsens kant, mens det tomme felt gav intet trin. Facadens geometri kunne slettes og gendannes. Shell-5 genåbnede koldt offline med identisk kladde og canvas.")
+    record("F2-05","PASS","Touch ramte ellipsens kant, mens det tomme felt gav intet trin. Facadens geometri kunne slettes og gendannes. Shell-6 genåbnede koldt offline med identisk kladde og canvas.")
 
 
 def legacy_resize(browser, base):
@@ -407,7 +407,7 @@ def main():
                     ctx.close()
         browser.close()
         server.shutdown()
-    file = "phase3-regression.json" if len(sys.argv)==1 else "phase2-partial.json"
+    file = "phase4-regression.json" if len(sys.argv)==1 else "phase2-partial.json"
     save_json(ROOT/"tests"/file,{"chromium":version,"headless":True,"tests":RESULTS})
     if any(entry["status"]=="TESTFEJL" for entry in RESULTS):
         raise SystemExit(1)

@@ -42,13 +42,90 @@ def parity(browser,url,scratch):
     record('F4-01','PASS','Identisk fagmodel, hjørner, fag, højdeprofiler, åbninger, noter og pakkeliste. Originalens og adapterens PNG-forhåndsvisning matchede pixel for pixel i plan, facade og 3D.')
     ctx.close()
 
+def combined(browser,url,scratch):
+    from phase2 import read, NEW, export_file, import_file
+    from baseline import draw
+    ctx=browser.new_context(viewport={'width':1000,'height':900},service_workers='block',reduced_motion='reduce')
+    page=ctx.new_page()
+    errors=[];remote=[]
+    page.on('pageerror',lambda error:errors.append(str(error)))
+    page.on('request',lambda r:remote.append(r.url) if 'untrusted.invalid' in r.url else None)
+    board=url+'/app/'
+    open_board(page,board)
+    expect(page.locator('#draftMessage')).to_have_text('Ny kladde')
+    draw(page,(260,350),(330,370))
+    read(page,cursor=0)
+    click(page,'#caseButton')
+    probe_html='<script>parent.executed=true</script><img src="https://untrusted.invalid/test"><script id="sketchSeed" type="application/json">'+json.dumps(PLAN)+'</script>'
+    file={'name':'native.html','mimeType':'text/html','buffer':probe_html.encode()}
+    page.locator('#casePlanFile').set_input_files(file)
+    page.wait_for_function("() => document.querySelector('#scaffoldFrame').contentWindow.caseEngine.snapshot()?.projects.length===1")
+    click(page,'#caseScaffold')
+    native=page.frames[1]
+    expected=model_summary(native,native.evaluate('caseEngine.active()'))
+    assert expected==model_summary(native,PLAN)
+    # Native wizard draft and revision-checked cross-view storage.
+    click(native,'[data-act="quickHouse"]')
+    native.locator('[data-allside="0"][data-k="h0"]').fill('3,67')
+    click(native,'[data-pcmd="savedraft"]')
+    click(native,'[data-view="front"]')
+    click(page,'#insertReference')
+    page.mouse.click(410,450)
+    steps=read(page,cursor=1)['steps']
+    ref=steps[-1]['object']
+    assert ref['kind']=='planRef' and ref['planId']==PLAN['id'] and ref['runId']==PLAN['selected']
+    click(page,'#moveObject');page.mouse.click(450,480)
+    moved=read(page,cursor=2)['steps'][-1]
+    assert moved['object']['start']!=ref['start'] and moved['object']['planId']==ref['planId']
+    click(page,'#copyObject');read(page,cursor=3)
+    click(page,'#objectTools');click(page,'#summaryMode')
+    expect(page.locator('#summaryBody')).to_contain_text('Referencer til Stillads (1)')
+    click(page,'#summaryDialog [data-close]')
+    page.reload();expect(page.locator('body')).not_to_have_attribute('inert','')
+    click(page,'#caseButton');click(page,'#caseScaffold');native=page.frames[1]
+    assert expected==model_summary(native,native.evaluate('caseEngine.active()'))
+    click(native,'[data-act="quickHouse"]')
+    assert native.locator('[data-allside="0"][data-k="h0"]').input_value()=='3,67'
+    click(native,'#dialog [data-act="close"]')
+    click(page,'#backToDrawing')
+    out=scratch/'case.html'
+    payload=export_file(page,out)
+    assert payload['scaffold']['projects'][0]['id']==PLAN['id'] and payload['scaffold']['drafts'] and len(payload['steps'])==4
+    offline=browser.new_context(viewport={'width':1000,'height':900},service_workers='block')
+    offline.set_offline(True)
+    reopened,calls,mode=open_portable(offline,out,'F4-fil')
+    expect(reopened.locator('#draftMessage')).to_have_text('Gemt på enheden')
+    click(reopened,'#caseButton');click(reopened,'#caseScaffold')
+    existing=reopened.frames[1]
+    assert model_summary(existing,existing.evaluate('caseEngine.active()'))==expected
+    assert not calls and not errors and not remote and not page.evaluate('window.executed || false'),(calls,errors,remote)
+    assert page.evaluate("Object.keys(window.localStorage).filter(k=>k.startsWith('stilladsskitse.'))")==[]
+    record('F4-02','PASS','Fritegning og fagplan genåbnet sammen fra IndexedDB og offline HTML. Målkladde og manuel pakkeliste bevaret. Flyttet og duplikeret facadereference talte én gang og ændrede ingen husmål.')
+    offline.close()
+    # Invalid native input cannot overwrite the drawing or run supplied HTML.
+    before=read(page)
+    click(page,'#caseButton')
+    page.locator('#casePlanFile').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':b'{"schema":1,"runs":[]}'})
+    expect(page.locator('#caseError')).to_contain_text('kunne ikke')
+    assert read(page)==before
+    click(page,'#caseDrawing')
+    import_file(page,'original.skitse.json',json.dumps(PLAN).encode())
+    page.wait_for_url(re.compile(r'.*\?skitse=plan-.*'))
+    expect(page.locator('body')).not_to_have_attribute('inert','')
+    native=page.frames[1]
+    assert model_summary(native,native.evaluate('caseEngine.active()'))==expected
+    assert read(page,NEW)==before
+    record('F4-03','PASS','Både native JSON og HTML-seed importeret som data. Ugyldig import bevarede kladden, og browseren udførte ingen scripts eller billedkald fra importfilen.')
+    ctx.close()
+
 def main():
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(LocalHandler,directory=str(ROOT)))
     with server,TemporaryDirectory() as dest,sync_playwright() as pw:
         Thread(target=server.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
         base=f'http://127.0.0.1:{server.server_port}'
-        parity(browser,base,Path(dest))
+        if "--combined" not in sys.argv: parity(browser,base,Path(dest))
+        combined(browser,base,Path(dest))
         save_json(ROOT/'tests/phase4-run.json',{'chromium':browser.version,'tests':RESULTS})
         browser.close();server.shutdown()
 

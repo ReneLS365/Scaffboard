@@ -1,7 +1,8 @@
 # Scaffboard · SkitseBræt + StilladsSkitse
 
-Arbejdskopien i `app/` indeholder SkitseBræt med objektredigering, tekst, skitseoversigt, baggrundsfoto og målfast PDF fra fase 3. StilladsSkitse ligger som kørbar reference i `baseline/`.
+Arbejdskopien i `app/` indeholder SkitseBræt med objektredigering, tekst, skitseoversigt, baggrundsfoto og målfast PDF samt integreret Stilladsvisning fra fase 4. StilladsSkitse ligger som kørbar reference i `baseline/`.
 
+- [Fase 4 og kravstatus](PHASE_4.md)
 - [Fase 3 og verifikation](PHASE_3.md)
 - [Fase 2 og verifikation](PHASE_2.md)
 - [Fase 1 og verifikation](PHASE_1.md)

@@ -5,6 +5,21 @@
       "test": "F4-01",
       "status": "PASS",
       "detail": "Identisk fagmodel, hjørner, fag, højdeprofiler, åbninger, noter og pakkeliste. Originalens og adapterens PNG-forhåndsvisning matchede pixel for pixel i plan, facade og 3D."
+    },
+    {
+      "test": "F4-fil",
+      "status": "BLOKERET",
+      "detail": "Cloud Chromium blokerer file://. Fallback leverer alene HTML-filen via Playwright-route i offline kontekst."
+    },
+    {
+      "test": "F4-02",
+      "status": "PASS",
+      "detail": "Fritegning og fagplan genåbnet sammen fra IndexedDB og offline HTML. Målkladde og manuel pakkeliste bevaret. Flyttet og duplikeret facadereference talte én gang og ændrede ingen husmål."
+    },
+    {
+      "test": "F4-03",
+      "status": "PASS",
+      "detail": "Både native JSON og HTML-seed importeret som data. Ugyldig import bevarede kladden, og browseren udførte ingen scripts eller billedkald fra importfilen."
     }
   ]
 }

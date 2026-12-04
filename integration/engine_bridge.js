@@ -40,8 +40,34 @@
     clearGesture();selectedMark=null;panel=p.buildings?.length?'house':'build';
     resetCamera();renderUI();
   }
+  // Coordinates use the native 2D projections. The host applies the paper scale once.
+  function sectionLines(plan, view, runId) {
+    const lines=[];
+    function path(points) {
+      for(let i=1;i<points.length;i++) lines.push([points[i-1],points[i]]);
+    }
+    const runs=view==='front'?plan.runs.filter(r=>r.id===runId):plan.runs;
+    for(const run of runs){
+      const q=(s,d=0,h=0)=>D.project(view,run,s,d,h);
+      let start=0;
+      for(const bay of run.bays){
+        const end=start+bay.length;
+        if(view==='plan') path([q(start),q(end),q(end,run.width),q(start,run.width),q(start)]);
+        else {
+          const base=run.plan?.base ?? 0;
+          const levels=bay.ys ?? run.stack?.ys ?? Array.from({length:run.levels},(_,i)=>(i+1)*run.rise);
+          const top=levels.at(-1) ?? base;
+          path([q(start,0,base),q(start,0,top)]);
+          path([q(end,0,base),q(end,0,top)]);
+          for(const y of levels) path([q(start,0,y),q(end,0,y)]);
+        }
+        start=end;
+      }
+    }
+    return lines;
+  }
   window.caseEngine={
-    validateCase, validateCaseProject, snapshot, loadCase,
+    validateCase, validateCaseProject, snapshot, loadCase, sectionLines,
     active:()=>M.copy(p),
     create(){ if(!caseRecords.has(prefix+p.id)) save(); },
     add(plan){
