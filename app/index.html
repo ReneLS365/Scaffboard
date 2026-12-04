@@ -560,9 +560,18 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         <button id="moveObject">Flyt</button><button id="copyObject">Duplikér</button><button id="deleteObject">Slet</button><button id="editObject" hidden>Redigér mål</button>
     </div>
     <dialog id="objectMenu" class="phase-dialog"><h2>Objektværktøjer</h2>
-        <button id="summaryMode">Skitseoversigt</button><button id="textMode">Placér tekst</button><button id="selectMode">Vælg objekt</button><button data-close>Luk</button>
+        <button id="photoMode">Baggrundsfoto</button><button id="summaryMode">Skitseoversigt</button><button id="textMode">Placér tekst</button><button id="selectMode">Vælg objekt</button><button data-close>Luk</button>
     </dialog>
     <dialog id="summaryDialog" class="phase-dialog"><h2>Skitseoversigt</h2><pre id="summaryBody" style="white-space:pre-wrap;font:inherit"></pre><button id="copySummary">Kopiér oversigt</button><button data-close>Luk</button></dialog>
+    <dialog id="photoDialog" class="phase-dialog"><h2>Baggrundsfoto</h2>
+      <button id="galleryButton">Vælg fra galleri</button><button id="cameraButton">Tag foto</button>
+      <input id="galleryFile" type="file" accept="image/*" hidden><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden>
+      <fieldset id="photoControls"><label>Synlighed i procent<input id="photoOpacity" type="range" min="10" max="100"></label>
+      <label><input id="photoVisible" type="checkbox"> Vis foto</label><label><input id="photoLocked" type="checkbox"> Lås placeringen</label>
+      <label><input id="photoExport" type="checkbox"> Medtag ved eksport til PNG og PDF</label>
+      <button id="photoMove">Placér foto</button><label>Afstand A–B i meter<input id="calMeters" type="number" step="any" min="0" value="2"></label>
+      <button id="photoCal">Kalibrér med to punkter</button><button id="photoRemove">Fjern foto</button></fieldset><button data-close>Luk</button>
+    </dialog>
     <dialog id="textEdit" class="phase-dialog"><h2>Tekst på papiret</h2>
         <label>Tekst<textarea id="noteValue" rows="4" maxlength="4000"></textarea></label>
         <label>Skriftstørrelse i mm<input type="number" id="noteSize" min="1" max="40" step="0.5" value="4"></label>
@@ -1106,6 +1115,116 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             try {await navigator.clipboard.writeText(el('summaryBody').textContent);showToast('Oversigten er kopieret');}
             catch {const range=document.createRange();range.selectNodeContents(el('summaryBody'));getSelection().removeAllRanges();getSelection().addRange(range);showToast('Oversigten er markeret til kopiering');}
         };
+        const photoAssets=new Map();
+        let photoPointA=null, calibrationMeters=0;
+        function blobData(blob) {
+            return new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>fail(reader.error);reader.readAsDataURL(blob);});
+        }
+        async function decodePhoto(blob) {
+            const image=await createImageBitmap(blob);
+            if(image.width>2048 || image.height>2048){image.close();throw new Error('Fotoet er for stort');}
+            return {blob,image,data:await blobData(blob)};
+        }
+        async function compressPhoto(file) {
+            const original=await createImageBitmap(file);
+            const factor=Math.min(1,2048/Math.max(original.width,original.height));
+            const canvas=document.createElement('canvas');
+            canvas.width=Math.max(1,Math.round(original.width*factor)); canvas.height=Math.max(1,Math.round(original.height*factor));
+            const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.drawImage(original,0,0,canvas.width,canvas.height);original.close();
+            const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.84));
+            if(!blob) throw new Error('Fotoet kunne ikke komprimeres');
+            return decodePhoto(blob);
+        }
+        function referencedPhotos(steps) {return [...new Set(steps.filter(s=>s.kind==='photo' && s.photo).map(s=>s.photo.id))];}
+        async function decodeSeedAssets(seed) {
+            const assets=new Map();
+            for(const [id,data] of Object.entries(seed.photos || {})) {
+                if(!drawingId(id) || !referencedPhotos(seed.steps).includes(id) || typeof data!=='string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(data)) throw new Error('Ugyldige fotodata');
+                const bytes=Uint8Array.from(atob(data.slice(data.indexOf(',')+1)),c=>c.charCodeAt(0));
+                if(bytes[0]!==255 || bytes[1]!==216) throw new Error('Ugyldigt JPEG');
+                assets.set(id,await decodePhoto(new Blob([bytes],{type:'image/jpeg'})));
+            }
+            return assets;
+        }
+        function drawPhoto(ctx, exporting=false) {
+            const p=currentDrawing.photo, asset=p && photoAssets.get(p.id);
+            if(!asset || !p.visible || (exporting && !p.includeInExport))return;
+            ctx.save();ctx.globalAlpha=p.opacity;ctx.drawImage(asset.image,p.x,p.y,p.width,p.height);ctx.restore();
+        }
+        function changePhoto(changes) {
+            const photo={...currentDrawing.photo,...changes};
+            if(!photoOK(photo)){showToast('Fotoets placering eller størrelse er ugyldig');return false;}
+            commitStep({kind:'photo',photo});return true;
+        }
+        function openPhotoPanel() {
+            const p=currentDrawing.photo;
+            el('photoControls').disabled=!p;
+            if(p) {
+                el('photoOpacity').value=Math.round(p.opacity*100);el('photoVisible').checked=p.visible;
+                el('photoLocked').checked=p.locked;el('photoExport').checked=p.includeInExport;
+                el('photoMove').disabled=el('photoCal').disabled=p.locked || !p.visible;
+            }
+            if(!el('photoDialog').open) el('photoDialog').showModal();
+        }
+        el('photoMode').onclick=()=>{el('objectMenu').close();openPhotoPanel();};
+        for(const [input,button] of [['galleryFile','galleryButton'],['cameraFile','cameraButton']]) {
+            el(button).onclick=()=>el(input).click();
+            el(input).onchange=async()=>{
+                const file=el(input).files[0];el(input).value='';
+                if(!file || isImporting)return;
+                isImporting=true;document.body.inert=true;
+                try {
+                    const asset=await compressPhoto(file);
+                    await writeQueue;
+                    if(!draftDB || draftFailed)throw new Error();
+                    const id=newObjectId(), fit=Math.min(state.docW/asset.image.width,state.docH/asset.image.height);
+                    const width=asset.image.width*fit,height=asset.image.height*fit;
+                    const step={kind:'photo',photo:{id,x:(state.docW-width)/2,y:(state.docH-height)/2,width,height,opacity:1,locked:false,visible:true,includeInExport:true}};
+                    const index=historyIndex+1;
+                    await new Promise((ok,fail)=>{
+                        const tx=draftDB.transaction(['meta','steps'],'readwrite');
+                        const meta=tx.objectStore('meta'),steps=tx.objectStore('steps'),check=meta.get('draft');
+                        check.onsuccess=()=>{
+                            if((check.result?.revision ?? 0)!==draftRevision){tx.abort();return;}
+                            meta.put(asset.blob,'photo:'+id);steps.delete(IDBKeyRange.lowerBound(index));steps.put(step,index);
+                            meta.put({cursor:index,revision:draftRevision+1,version:drawingVersion},'draft');
+                        };
+                        tx.oncomplete=ok;tx.onabort=()=>fail(tx.error);
+                    });
+                    draftRevision++;photoAssets.set(id,asset);
+                    history.splice(index,Infinity,step);historyIndex=index;reduceDrawing(currentDrawing,step,index);
+                    syncPaper();updateUndoRedoButtons();requestRender();setStatus('Gemt på enheden');openPhotoPanel();
+                } catch {showToast('Fotoet kunne ikke gemmes. Kladden er bevaret.');}
+                finally {isImporting=false;document.body.inert=false;}
+            };
+        }
+        el('photoOpacity').onchange=()=>changePhoto({opacity:Number(el('photoOpacity').value)/100});
+        for(const [id,key] of [['photoLocked','locked'],['photoVisible','visible'],['photoExport','includeInExport']]) {
+            el(id).onchange=()=>{changePhoto({[key]:el(id).checked});openPhotoPanel();};
+        }
+        el('photoRemove').onclick=()=>{commitStep({kind:'photo',photo:null});el('photoDialog').close();};
+        function photoPlacement(mode) {
+            calibrationMeters=el('calMeters').valueAsNumber;
+            if(mode==='calibrate' && !(Number.isFinite(calibrationMeters) && calibrationMeters>0)){showToast('Angiv en positiv afstand i meter');return;}
+            photoPointA=null;state.mode=mode;el('photoDialog').close();
+            showToast(mode==='calibrate'?'Tryk på punkt A på fotoet':'Tryk ved fotoets nye øverste venstre hjørne');
+        }
+        el('photoMove').onclick=()=>photoPlacement('placePhoto');
+        el('photoCal').onclick=()=>photoPlacement('calibrate');
+        function placePhotoPoint(point) {
+            const p=currentDrawing.photo;
+            if(!p || p.locked || !p.visible) return;
+            if(state.mode==='placePhoto'){if(changePhoto(point))state.mode='select';return;}
+            if(point.x<p.x || point.y<p.y || point.x>p.x+p.width || point.y>p.y+p.height){showToast('Vælg et punkt på fotoet');return;}
+            if(!photoPointA){photoPointA=point;showToast('Tryk på punkt B på fotoet');return;}
+            const a=photoPointA, distance=Math.sqrt(distance2(a,point));
+            if(distance<.001){showToast('Vælg to forskellige punkter');return;}
+            const k=metersToWorldPx(calibrationMeters,state.scaleDenom)/distance;
+            if(changePhoto({x:a.x+(p.x-a.x)*k,y:a.y+(p.y-a.y)*k,width:p.width*k,height:p.height*k})){
+                photoPointA=null;state.mode='select';showToast('Fotoet er kalibreret');
+            }
+        }
         function geometryOK(object, legacy = false) {
             if (object?.kind==='text') return !legacy && pointOK(object.start) && typeof object.text==='string' && object.text.length<=4000 && !!object.text.trim() &&
                 finiteIn(object.mm,1,40) && /^#[0-9a-f]{6}$/i.test(object.color) && typeof object.plate==='boolean';
@@ -1304,7 +1423,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             if (raw.length > maxDrawingBytes) throw new Error('Skitsefilen er for stor');
             const seed = JSON.parse(raw);
             if (!drawingId(seed?.id)) throw new Error('Ugyldigt tegnings-ID');
-            return { ...validatedDrawing(seed.steps, seed.cursor, seed.version), id: seed.id };
+            return { ...validatedDrawing(seed.steps, seed.cursor, seed.version), id: seed.id, photos:seed.photos };
         }
 
         function newObjectId() {
@@ -1379,7 +1498,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             }
         }
 
-        function initializeDraft(db, {steps, cursor}) {
+        function initializeDraft(db, {steps, cursor}, assets=new Map()) {
             return new Promise((resolve, reject) => {
                 const tx = db.transaction(['meta', 'steps'], 'readwrite');
                 const meta = tx.objectStore('meta');
@@ -1387,6 +1506,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 const check = meta.get('draft');
                 check.onsuccess = () => {
                     if (check.result) return;
+                    for(const [id,asset] of assets) meta.put(asset.blob,'photo:'+id);
                     records.clear();
                     steps.forEach((step, index) => records.put(step, index));
                     meta.put({cursor, revision: 1, version: drawingVersion}, 'draft');
@@ -2778,6 +2898,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             ctx.beginPath();
             ctx.rect(0, 0, state.docW, state.docH);
             ctx.clip();
+            drawPhoto(ctx);
             drawInk(ctx);
             if (state.isDrawing) drawScenePreview(ctx, showLabels);
             ctx.restore();
@@ -3295,7 +3416,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             }
             const raw = screenToWorld(e.clientX, e.clientY);
             if (raw.x < 0 || raw.y < 0 || raw.x > state.docW || raw.y > state.docH) return;
-            if (state.mode==='text') return;
+            if (['text','placePhoto','calibrate'].includes(state.mode)) return;
             if (state.mode === 'select') {
                 selectedId=topObjectAt(raw);
                 const record=currentDrawing.objects.get(selectedId);
@@ -3385,6 +3506,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             if (gestureOnly) {
                 if (activePointers.size >= 2) resetPinch();
                 if (activePointers.size === 0) gestureOnly = false;
+            } else if (['placePhoto','calibrate'].includes(state.mode) && e.type==='pointerup') {
+                placePhotoPoint(screenToWorld(e.clientX,e.clientY));
             } else if (state.mode==='text' && e.type==='pointerup') {
                 const p=screenToWorld(e.clientX,e.clientY);
                 if (p.x>=0 && p.y>=0 && p.x<=state.docW && p.y<=state.docH) openNote(p,null);
@@ -4150,7 +4273,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
         function saveEditableJournal() {
             const id = newObjectId();
-            const encoded = JSON.stringify({version: drawingVersion, id, steps: history, cursor: historyIndex})
+            const encoded = JSON.stringify({version: drawingVersion, id, steps: history, cursor: historyIndex,
+                photos:Object.fromEntries(referencedPhotos(history).filter(id=>photoAssets.has(id)).map(id=>[id,photoAssets.get(id).data]))})
                 .replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
             const position = portableSource.indexOf(seedMarker) + seedMarker.length;
             return new Blob([portableSource.slice(0, position), encoded, portableSource.slice(position)],
@@ -4224,9 +4348,10 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 if (!await canLeaveDraft()) return;
                 if (file.size > maxDrawingBytes) throw new Error('Skitsefilen er for stor');
                 const seed = readImport(await file.text());
+                const assets=await decodeSeedAssets(seed);
                 const db = await openDraftDB(newDraftName(seed.id));
                 try {
-                    await initializeDraft(db, seed);
+                    await initializeDraft(db, seed,assets);
                     const stored = await readDraft(db);
                     validatedDraft(stored, drawingVersion);
                 } finally {
@@ -4254,6 +4379,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 eCtx.save();
                 eCtx.scale(state.docScale, state.docScale);
                 drawPaperTemplate(eCtx, true);
+                drawPhoto(eCtx,true);
                 eCtx.restore();
                 eCtx.drawImage(docCanvas, 0, 0);
                 const filename = downloadName() + '.png';
@@ -4314,7 +4440,11 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             renderDocumentInk();
             try {
                 const source = !importedId && seedText.trim() ? parseDrawingSeed(seedText) : null;
-                if (source) fallback = source;
+                if (source) {
+                    const assets=await decodeSeedAssets(source);
+                    for(const [id,asset] of assets) photoAssets.set(id,asset);
+                    fallback=source;
+                }
                 const id = importedId || source?.id;
                 draftDB = await openDraftDB(newDraftName(id));
                 let draft = await readDraft(draftDB);
@@ -4322,12 +4452,16 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                     const legacy = await readLegacyDraft(source?.id);
                     if (legacy) fallback = legacy;
                     if (legacy || source) {
-                        await initializeDraft(draftDB, fallback);
+                        await initializeDraft(draftDB, fallback,photoAssets);
                         draft = await readDraft(draftDB);
                     }
                 }
                 if (draft.meta) {
                     const data = validatedDraft(draft, drawingVersion);
+                    for(const id of referencedPhotos(data.steps)) {
+                        const blob=await new Promise((ok,fail)=>{const req=draftDB.transaction('meta').objectStore('meta').get('photo:'+id);req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);});
+                        if(blob) photoAssets.set(id,await decodePhoto(blob));
+                    }
                     loadHistory(data);
                     draftRevision = draft.meta.revision;
                     setStatus('Gemt på enheden');
