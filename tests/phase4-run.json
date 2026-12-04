@@ -1,0 +1,10 @@
+{
+  "chromium": "156.0.8078.79",
+  "tests": [
+    {
+      "test": "F4-01",
+      "status": "PASS",
+      "detail": "Identisk fagmodel, hjørner, fag, højdeprofiler, åbninger, noter og pakkeliste. Originalens og adapterens PNG-forhåndsvisning matchede pixel for pixel i plan, facade og 3D."
+    }
+  ]
+}
