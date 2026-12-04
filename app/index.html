@@ -7,6 +7,7 @@
     <link data-pwa rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
     <link data-pwa rel="icon" href="./icon-192.png">
     <script data-pwa src="./install.js?v=2" defer></script>
+    <meta data-pwa name="skitsebraet-shell" content="skitsebraet-shell-3">
     <style data-pwa>
         #installApp {
             position:fixed; z-index:28;
@@ -902,6 +903,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         let writeQueue = Promise.resolve();
         let pendingWrites = 0;
         let draftFailed = false;
+        let committedDimensionText = '';
         const draftStatus = document.getElementById('draftStatus');
         const draftPaper = () => ({
             paperId: state.paperId, orientation: state.orientation, template: state.template,
@@ -1038,6 +1040,9 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             if (checkpointIndex > historyIndex) checkpointIndex = -1;
             history.splice(historyIndex + 1);
             history.push(step);
+            if (step.kind === 'scaffold' && step.scaffoldTool === 'dimension') {
+                committedDimensionText = step.scaffoldOpts.customDimText;
+            }
             historyIndex++;
             checkpoint(historyIndex);
             persistStep(historyIndex, step);
@@ -3640,6 +3645,10 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 requestRender();
             }
         }
+        window.skitsebraetCanReload = () => ready && !pendingWrites && !draftFailed
+            && !activePointers.size && !state.isDrawing && !state.activeDrawer
+            && !document.querySelector('dialog[open]')
+            && state.scaffoldOpts.customDimText === committedDimensionText;
         start();
     })();
     </script>

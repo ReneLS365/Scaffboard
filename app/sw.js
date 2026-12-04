@@ -1,16 +1,48 @@
-// Change the version when releasing a new application shell.
-const cacheName = 'skitsebraet-shell-2';
-const shell = new URL('./', self.registration.scope).href;
+const cacheName = 'skitsebraet-shell-3';
+const scope = new URL(self.registration.scope);
+const files = new Map([
+    ['./', /^(text\/html|application\/xhtml\+xml)$/i],
+    ['./install.js?v=2', /^(text|application)\/(javascript|ecmascript)$/i],
+    ['./manifest.webmanifest', /^application\/(manifest\+json|json)$/i],
+    ['./icon-192.png', /^image\/png$/i],
+    ['./icon-512.png', /^image\/png$/i],
+    ['./icon-512-maskable.png', /^image\/png$/i]
+].map(([path, type]) => [new URL(path, scope).href, type]));
+
+async function verified(url, response) {
+    const type = response.headers.get('Content-Type')?.split(';')[0].trim();
+    if (!response.ok || response.redirected || new URL(response.url, scope).origin !== scope.origin ||
+        response.url !== url || !files.get(url)?.test(type || '')) return false;
+
+    const path = new URL(url).pathname;
+    if (url === scope.href) {
+        const html = await response.clone().text();
+        return html.includes('id="viewportCanvas"') && html.includes('id="skitseData"') &&
+            html.includes('name="skitsebraet-shell" content="' + cacheName + '"');
+    }
+    if (path.endsWith('.webmanifest')) {
+        const manifest = await response.clone().json();
+        return manifest?.name === 'SkitseBræt' && manifest.start_url === './' && manifest.scope === './';
+    }
+    return true;
+}
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
-        const response = await fetch(shell, { cache: 'reload' });
-        if (!response.ok || response.url !== shell ||
-            !(await response.clone().text()).includes('id="viewportCanvas"')) {
-            throw new Error('SkitseBræt kunne ikke klargøres til offlinebrug');
-        }
+        // Fetch and validate the whole shell before creating its cache.
+        const responses = await Promise.all([...files.keys()].map(async url => {
+            const response = await fetch(url, { cache: 'reload' });
+            if (!await verified(url, response)) throw new Error('Ugyldig app-ressource: ' + new URL(url).pathname);
+            return [url, response];
+        }));
         const cache = await caches.open(cacheName);
-        await cache.put(shell, response);
+        try {
+            for (const [url, response] of responses) await cache.put(url, response);
+        } catch (error) {
+            await caches.delete(cacheName);
+            throw error;
+        }
+        await self.skipWaiting();
     })());
 });
 
@@ -23,27 +55,33 @@ self.addEventListener('activate', event => {
     })());
 });
 
-self.addEventListener('fetch', event => {
-    const url = new URL(event.request.url);
-    const home = new URL(shell);
-    if (event.request.method !== 'GET' || event.request.mode !== 'navigate' ||
-        url.origin !== home.origin || url.pathname !== home.pathname) return;
+self.addEventListener('message', event => {
+    if (event.data?.type === 'skitsebraet-shell-version') {
+        event.source?.postMessage({ type: 'skitsebraet-shell-version', version: cacheName });
+    }
+});
 
-    event.respondWith((async () => {
-        try {
-            const response = await fetch(event.request);
-            // Pass sign-in redirects and authorization errors through to Chrome.
-            if (response.status < 500) {
-                if (response.ok && response.url === shell &&
-                    (await response.clone().text()).includes('id="viewportCanvas"')) {
-                    const cache = await caches.open(cacheName);
-                    await cache.put(shell, response.clone()).catch(() => {});
-                }
-                return response;
+self.addEventListener('fetch', event => {
+    const { request } = event;
+    const url = new URL(request.url);
+    if (request.method !== 'GET' || url.origin !== scope.origin) return;
+
+    if (request.mode === 'navigate') {
+        if (url.pathname !== scope.pathname && url.pathname !== new URL('index.html', scope).pathname) return;
+        event.respondWith((async () => {
+            try {
+                const response = await fetch(request);
+                // Keep login, redirects and authorization visible to the browser.
+                if (response.status < 500) return response;
+            } catch {
+                // Use the last completely installed shell if the network is unavailable.
             }
-        } catch {
-            // The connection is unavailable. Use the last verified app shell.
-        }
-        return await (await caches.open(cacheName)).match(shell) || Response.error();
-    })());
+            return await (await caches.open(cacheName)).match(scope.href) || Response.error();
+        })());
+    } else if (files.has(url.href)) {
+        event.respondWith((async () => {
+            const cached = await (await caches.open(cacheName)).match(request);
+            return cached || fetch(request);
+        })());
+    }
 });
