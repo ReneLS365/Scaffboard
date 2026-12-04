@@ -1104,13 +1104,13 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             };
         }
 
-        function worldPxToMeters(px) {
+        function worldPxToMeters(px, scaleDenom = state.scaleDenom) {
             const mmOnPaper = px / PX_PER_MM;
-            return (mmOnPaper * state.scaleDenom) / 1000;
+            return (mmOnPaper * scaleDenom) / 1000;
         }
 
-        function metersToWorldPx(meters) {
-            const mmOnPaper = (meters * 1000) / state.scaleDenom;
+        function metersToWorldPx(meters, scaleDenom = state.scaleDenom) {
+            const mmOnPaper = (meters * 1000) / scaleDenom;
             return mmOnPaper * PX_PER_MM;
         }
 
@@ -1875,6 +1875,10 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         function drawScaffoldElement(ctx, x1, y1, x2, y2, isPreview = false, settings = state) {
             const tool = settings.scaffoldTool;
             const opts = settings.scaffoldOpts;
+            // Replay supplies the historical paper scale for steps created before scale pinning.
+            const scaleDenom = settings.scaleDenom ?? state.scaleDenom;
+            const toWorld = meters => metersToWorldPx(meters, scaleDenom);
+            const toMeters = px => worldPxToMeters(px, scaleDenom);
             const baseLine = Math.max(1.2, Math.min(settings.size, 8));
 
             const left = Math.min(x1, x2);
@@ -1890,8 +1894,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             ctx.lineJoin = 'round';
 
             // Fysisk fagbredde & etagehøjde omregnet direkte til valgte målestoksforhold!
-            const bayWorldPx = Math.max(20, metersToWorldPx(opts.bayMeters));
-            const liftWorldPx = Math.max(20, metersToWorldPx(opts.liftMeters));
+            const bayWorldPx = Math.max(20, toWorld(opts.bayMeters));
+            const liftWorldPx = Math.max(20, toWorld(opts.liftMeters));
 
             if (tool === 'facade') {
                 if (w < 10 || h < 10) { ctx.restore(); return false; }
@@ -1900,7 +1904,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 const actualBayW = w / cols;
                 const actualLiftH = h / rows;
 
-                const topGuardH = opts.guardrails ? Math.min(actualLiftH * 0.5, Math.max(16, metersToWorldPx(1.0))) : 0;
+                const topGuardH = opts.guardrails ? Math.min(actualLiftH * 0.5, Math.max(16, toWorld(1.0))) : 0;
 
                 // 1. Lodrette spir + fodspindler
                 ctx.lineWidth = baseLine * 1.1;
@@ -1978,8 +1982,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 }
 
                 // 4. Måltekst
-                const totalW = formatRealLength(worldPxToMeters(w));
-                const totalH = formatRealLength(worldPxToMeters(h));
+                const totalW = formatRealLength(toMeters(w));
+                const totalH = formatRealLength(toMeters(h));
                 if (opts.showDims && w > 40) {
                     const fontSize = Math.max(11, Math.min(22, baseLine * 4.5));
                     ctx.font = `700 ${fontSize}px Inter, sans-serif`;
@@ -1989,14 +1993,14 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 }
 
                 if (isPreview) {
-                    updateLiveHud(`Stillads: ${cols} fag × ${rows} dæklag  •  ${totalW} × ${totalH}  •  ${formatArea(worldPxToMeters(w) * worldPxToMeters(h))}`, true);
+                    updateLiveHud(`Stillads: ${cols} fag × ${rows} dæklag  •  ${totalW} × ${totalH}  •  ${formatArea(toMeters(w) * toMeters(h))}`, true);
                 }
             }
             else if (tool === 'stairs') {
                 if (w < 12 || h < 18) { ctx.restore(); return false; }
                 const rows = Math.max(1, Math.round(h / liftWorldPx));
                 const actualLiftH = h / rows;
-                const topGuard = Math.min(actualLiftH * 0.45, Math.max(14, metersToWorldPx(1.0)));
+                const topGuard = Math.min(actualLiftH * 0.45, Math.max(14, toWorld(1.0)));
 
                 ctx.lineWidth = baseLine * 1.2;
                 ctx.beginPath();
@@ -2054,7 +2058,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 ctx.stroke();
 
                 if (isPreview) {
-                    updateLiveHud(`Trappetårn: ${rows} løb  •  ${formatRealLength(worldPxToMeters(h))} høj`, true);
+                    updateLiveHud(`Trappetårn: ${rows} løb  •  ${formatRealLength(toMeters(h))} høj`, true);
                 }
             }
             else if (tool === 'building') {
@@ -2096,7 +2100,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 ctx.stroke();
 
                 if (isPreview) {
-                    updateLiveHud(`Bygning: ${formatRealLength(worldPxToMeters(w))} × ${formatRealLength(worldPxToMeters(h))}  •  ${formatArea(worldPxToMeters(w) * worldPxToMeters(h))}`, true);
+                    updateLiveHud(`Bygning: ${formatRealLength(toMeters(w))} × ${formatRealLength(toMeters(h))}  •  ${formatArea(toMeters(w) * toMeters(h))}`, true);
                 }
             }
             else if (tool === 'window') {
@@ -2128,7 +2132,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 ctx.stroke();
 
                 if (isPreview) {
-                    updateLiveHud(`Vindue: ${formatRealLength(worldPxToMeters(w))} × ${formatRealLength(worldPxToMeters(h))}`, true);
+                    updateLiveHud(`Vindue: ${formatRealLength(toMeters(w))} × ${formatRealLength(toMeters(h))}`, true);
                 }
             }
             else if (tool === 'door') {
@@ -2151,7 +2155,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 ctx.fill();
 
                 if (isPreview) {
-                    updateLiveHud(`Dør: ${formatRealLength(worldPxToMeters(w))} × ${formatRealLength(worldPxToMeters(h))}`, true);
+                    updateLiveHud(`Dør: ${formatRealLength(toMeters(w))} × ${formatRealLength(toMeters(h))}`, true);
                 }
             }
             else if (tool === 'brace') {
@@ -2170,7 +2174,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 });
 
                 if (isPreview) {
-                    updateLiveHud(`Kryds: ${formatRealLength(worldPxToMeters(w))} × ${formatRealLength(worldPxToMeters(h))}`, true);
+                    updateLiveHud(`Kryds: ${formatRealLength(toMeters(w))} × ${formatRealLength(toMeters(h))}`, true);
                 }
             }
             else if (tool === 'dimension') {
@@ -2208,7 +2212,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
 
                 const label = (opts.customDimText && opts.customDimText.trim() !== '')
                     ? opts.customDimText.trim()
-                    : formatRealLength(worldPxToMeters(dist));
+                    : formatRealLength(toMeters(dist));
 
                 const mx = (x1 + ex) / 2;
                 const my = (y1 + ey) / 2;
@@ -2234,7 +2238,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 ctx.restore();
 
                 if (isPreview) {
-                    updateLiveHud(`Mål (1:${state.scaleDenom}): ${label}  •  ${snapped.angleDeg}°`, true);
+                    updateLiveHud(`Mål (1:${scaleDenom}): ${label}  •  ${snapped.angleDeg}°`, true);
                 }
             }
 
@@ -2659,7 +2663,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 else if (Math.hypot(start.x-end.x,start.y-end.y) * state.cam.zoom >= 2) {
                     commitStep({kind:state.mode, start, end, ...style, shape:state.shape,
                         scaffoldTool:state.scaffoldTool, scaffoldOpts:{...state.scaffoldOpts},
-                        angleSnap:state.angleSnap, zoom:state.cam.zoom, exact:state.exact});
+                        angleSnap:state.angleSnap, zoom:state.cam.zoom, exact:state.exact,
+                        ...(state.mode === 'scaffold' ? { scaleDenom: state.scaleDenom } : {})});
                 }
             }
             cancelStroke();
