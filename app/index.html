@@ -7,7 +7,7 @@
     <link data-pwa rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
     <link data-pwa rel="icon" href="./icon-192.png">
     <script data-pwa src="./install.js?v=2" defer></script>
-    <meta data-pwa name="skitsebraet-shell" content="skitsebraet-shell-4">
+    <meta data-pwa name="skitsebraet-shell" content="skitsebraet-shell-5">
     <style data-pwa>
         #installApp {
             position:fixed; z-index:28;
@@ -699,6 +699,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
     <dialog id="exportDialog" aria-labelledby="exportTitle">
         <header><h2 id="exportTitle">Hent tegning</h2><button id="closeExport">Luk</button></header>
         <button id="exportEditable" class="export-choice"><strong>Redigérbar skitse · HTML</strong><span>Fortsæt på en anden mobil med streger og fortrydelseshistorik.</span></button>
+        <button id="exportPdf" class="export-choice"><strong>Målfast PDF</strong><span>Print i 100 % / faktisk størrelse.</span></button><p id="pdfStatus" role="status"></p>
         <button id="exportPng" class="export-choice"><strong>Billede · PNG</strong><span>Hele arket med gitter, mål og streger.</span></button>
         <button id="importSketch" class="export-choice" type="button"><strong>Åbn skitsefil</strong><span>Åbn en HTML-kopi fra SkitseBræt som en separat kladde.</span></button>
         <button id="localSketch" class="export-choice" type="button" hidden>Tilbage til lokal kladde</button>
@@ -2243,7 +2244,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 ctx.fillText(state.projectTitle || 'Stilladsplan', tbX + 14, tbY + 30, tbW - 28);
                 ctx.font = '600 19px Inter, sans-serif';
                 ctx.fillText(today, tbX + 14, tbY + 100);
-                ctx.fillText(`1:${state.scaleDenom}`, tbX + tbW * 0.36 + 14, tbY + 100);
+                ctx.fillText(ctx instanceof PdfPainter && [...currentDrawing.objects.values()].some(r=>r.object.scaleDenom && r.object.scaleDenom!==state.scaleDenom) ? 'Se objektmål' : `1:${state.scaleDenom}`, tbX + tbW * 0.36 + 14, tbY + 100);
                 ctx.fillText(state.paperId, tbX + tbW * 0.70 + 14, tbY + 100);
             }
             else if (state.template === 'isometric') {
@@ -2336,7 +2337,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 return;
             }
 
-            const path = smoothCurve(points);
+            const path = ctx.brushCurve ? ctx.brushCurve(points) : smoothCurve(points);
             if (ctx === docCtx) strokeCache.delete(points);
             function strokeOffset(x, y) {
                 ctx.save();
@@ -4259,6 +4260,128 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         portableDocument.querySelectorAll('[data-pwa]').forEach(node => node.remove());
         const portableSource = '<!DOCTYPE html>\n' + portableDocument.outerHTML;
         const seedMarker = '<script id="skitseData" type="application/json">';
+        // A Canvas-shaped writer lets the paper and object painters emit PDF paths directly.
+        const pdfNum = n => Number(n.toFixed(8)).toString();
+        const operands = (...values) => values.map(pdfNum).join(' ');
+        const winAnsi = new Map(Array.from({length:224}, (_,i)=>{
+            const byte=i+32;
+            return [new TextDecoder('windows-1252').decode(Uint8Array.of(byte)),byte];
+        }));
+        class PdfPainter {
+            constructor() {
+                this.commands=[]; this.states=new Map(); this.stack=[]; this.path=[];
+                this.globalAlpha=1; this.fillStyle=this.strokeStyle='#000000';this.lineWidth=1;
+                this.font='12px Arial';this.textAlign='left';this.textBaseline='alphabetic';
+            }
+            save() {
+                const props=['globalAlpha','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','lineCap','lineJoin'];
+                this.stack.push(Object.fromEntries(props.map(k=>[k,this[k]])));this.commands.push('q');
+            }
+            restore() {Object.assign(this,this.stack.pop());this.commands.push('Q');}
+            translate(x,y){this.commands.push('1 0 0 1 '+operands(x,y)+' cm');}
+            rotate(a){this.commands.push(operands(Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0)+' cm');}
+            beginPath(){this.path=[];}
+            moveTo(x,y){this.path.push(operands(x,y)+' m');}
+            lineTo(x,y){this.path.push(operands(x,y)+' l');}
+            ellipse(x,y,rx,ry){
+                const k=.5522847498307936;
+                this.moveTo(x+rx,y);
+                for(const coords of [[1,k,k,1,0,1],[-k,1,-1,k,-1,0],[-1,-k,-k,-1,0,-1],[k,-1,1,-k,1,0]])
+                    this.path.push(operands(...coords.map((v,i)=>i%2?y+v*ry:x+v*rx))+' c');
+            }
+            arc(x,y,r){this.ellipse(x,y,r,r);}
+            brushCurve(points){
+                let a=points[0];const path=[operands(a.x,a.y)+' m'];
+                for(let i=1;i<points.length-1;i++){
+                    const p=points[i], b={x:(p.x+points[i+1].x)/2,y:(p.y+points[i+1].y)/2};
+                    path.push(operands((a.x+2*p.x)/3,(a.y+2*p.y)/3,(b.x+2*p.x)/3,(b.y+2*p.y)/3,b.x,b.y)+' c');a=b;
+                }
+                path.push(operands(points.at(-1).x,points.at(-1).y)+' l');return path;
+            }
+            alpha(value){
+                const key=pdfNum(value);
+                if(!this.states.has(key))this.states.set(key,'G'+this.states.size);
+                return '/'+this.states.get(key)+' gs';
+            }
+            style(stroke){
+                const color=stroke?this.strokeStyle:this.fillStyle;
+                let rgba;
+                if(color.startsWith('#')){
+                    const hex=color.length===4?[...color.slice(1)].map(c=>c+c).join(''):color.slice(1);
+                    rgba=hex.match(/../g).map(c=>parseInt(c,16));
+                }else rgba=color.match(/[\d.]+/g).map(Number);
+                const rgb=rgba.slice(0,3).map(v=>v/255);
+                return this.alpha(this.globalAlpha*(rgba[3]??1))+' '+operands(...rgb)+(stroke?' RG':' rg');
+            }
+            stroke(path=this.path){
+                this.commands.push(this.style(true),pdfNum(this.lineWidth)+' w',
+                    ({round:1,square:2}[this.lineCap]||0)+' J',(this.lineJoin==='round'?1:0)+' j',path.join('\n'),'S');
+            }
+            fill(){this.commands.push(this.style(false),this.path.join('\n'),'f');}
+            fillRect(x,y,w,h){this.commands.push(this.style(false),operands(x,y,w,h)+' re f');}
+            strokeRect(x,y,w,h){this.stroke([operands(x,y,w,h)+' re']);}
+            measureText(text){measureNote.font=this.font;return measureNote.measureText(text);}
+            fillText(text,x,y,maxWidth=Infinity){
+                const bytes=[...text].map(c=>{
+                    if(!winAnsi.has(c))throw new Error('PDF kan ikke gengive tegnet '+c+' i WinAnsi');
+                    return winAnsi.get(c).toString(16).padStart(2,'0');
+                }).join('');
+                const size=Number(this.font.match(/([\d.]+)px/)[1]);
+                const width=this.measureText(text).width,scale=Math.min(1,maxWidth/(width||1));
+                if(this.textAlign==='center')x-=width*scale/2;
+                if(this.textAlign==='right')x-=width*scale;
+                y+=({top:.8,middle:.3,bottom:-.2}[this.textBaseline]||0)*size;
+                const font=/^[67]00 /.test(this.font)?'Bold':'Regular';
+                this.commands.push(this.style(false),'BT /'+font+' '+pdfNum(size)+' Tf '+operands(scale,0,0,-1,x,y)+' Tm <'+bytes+'> Tj ET');
+            }
+        }
+
+        function vectorPdf() {
+            if(currentDrawing.masks.length)throw new Error('Gamle pixelmasker på arket kræver PNG eller redigérbar HTML');
+            const ctx=new PdfPainter(),unit=72/(4*25.4),width=state.docW*unit,height=state.docH*unit;
+            const objects=[],add=body=>objects.push(new Blob(Array.isArray(body)?body:[body]));
+            const stream=(dict,bytes)=>['<< '+dict+' /Length '+bytes.size+' >>\nstream\n',bytes,'\nendstream'];
+            ctx.commands.push(operands(unit,0,0,-unit,0,height)+' cm');
+            drawPaperTemplate(ctx,true);
+            const p=currentDrawing.photo;
+            const asset=p?.visible && p.includeInExport && photoAssets.get(p.id);
+            if(p?.visible && p.includeInExport && !asset)throw new Error('Fotodata mangler');
+            if(asset)ctx.commands.push('q '+ctx.alpha(p.opacity)+' '+operands(p.width,0,0,-p.height,p.x,p.y+p.height)+' cm /Photo Do Q');
+            const mixed=[...currentDrawing.objects.values()].some(r=>r.object.scaleDenom && r.object.scaleDenom!==state.scaleDenom);
+            for(const r of currentDrawing.objects.values()){
+                ctx.save();ctx.commands.push(operands(0,0,r.clipWidth,r.clipHeight)+' re W n');
+                drawInkStep(ctx,r.object,r.paper.scaleDenom,r.paper.template);
+                if(mixed && r.object.scaleDenom){
+                    ctx.font='12px Arial';ctx.fillStyle='#192d48';
+                    ctx.fillText('1:'+r.object.scaleDenom,r.object.start.x,r.object.start.y+16);
+                }
+                ctx.restore();
+            }
+            ctx.strokeStyle=ctx.fillStyle='#334155';ctx.lineWidth=1;
+            const y=state.docH-12;
+            ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(420,y);
+            for(const x of [20,420]){ctx.moveTo(x,y-3);ctx.lineTo(x,y+3);}ctx.stroke();
+            ctx.font='10px Arial';ctx.fillText('100 mm · Print i 100 % / faktisk størrelse',20,y-5);
+            add('<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>');
+            add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+            const states=[...ctx.states].map(([value,name])=>'/'+name+' << /Type /ExtGState /ca '+value+' /CA '+value+' >>').join(' ');
+            add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+operands(width,height)+'] /Contents 4 0 R /Resources << /Font << /Regular 5 0 R /Bold 6 0 R >> /ExtGState << '+states+' >> '+(asset?'/XObject << /Photo 7 0 R >>':'')+' >> >>');
+            add(stream('',new Blob([ctx.commands.join('\n')])));
+            for(const font of ['Helvetica','Helvetica-Bold'])add('<< /Type /Font /Subtype /Type1 /BaseFont /'+font+' /Encoding /WinAnsiEncoding >>');
+            if(asset)add(stream('/Type /XObject /Subtype /Image /Width '+asset.image.width+' /Height '+asset.image.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',asset.blob));
+            const chunks=['%PDF-1.4\n'],offsets=[];let offset=9;
+            objects.forEach((body,i)=>{
+                offsets.push(offset);const obj=new Blob([(i+1)+' 0 obj\n',body,'\nendobj\n']);
+                chunks.push(obj);offset+=obj.size;
+            });
+            chunks.push('xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n'+offsets.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+
+                'trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+offset+'\n%%EOF\n');
+            return new Blob(chunks,{type:'application/pdf'});
+        }
+        el('exportPdf').onclick=()=>{
+            try {downloadBlob(vectorPdf(),downloadName()+'.pdf');closeExport();}
+            catch(error){el('pdfStatus').textContent=error.message;}
+        };
         function downloadBlob(blob, filename) {
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
@@ -4330,7 +4453,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             return false;
         }
 
-        saveBtn.addEventListener('click', () => { closeDrawer(); exportDialog.showModal(); });
+        saveBtn.addEventListener('click', () => { closeDrawer();el('pdfStatus').textContent=''; exportDialog.showModal(); });
         document.getElementById('exportEditable').addEventListener('click', exportEditable);
         document.getElementById('closeExport').addEventListener('click', closeExport);
         homeButton.hidden = !importedId;
