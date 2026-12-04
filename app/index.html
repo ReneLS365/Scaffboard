@@ -560,8 +560,9 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         <button id="moveObject">Flyt</button><button id="copyObject">Duplikér</button><button id="deleteObject">Slet</button><button id="editObject" hidden>Redigér mål</button>
     </div>
     <dialog id="objectMenu" class="phase-dialog"><h2>Objektværktøjer</h2>
-        <button id="textMode">Placér tekst</button><button id="selectMode">Vælg objekt</button><button data-close>Luk</button>
+        <button id="summaryMode">Skitseoversigt</button><button id="textMode">Placér tekst</button><button id="selectMode">Vælg objekt</button><button data-close>Luk</button>
     </dialog>
+    <dialog id="summaryDialog" class="phase-dialog"><h2>Skitseoversigt</h2><pre id="summaryBody" style="white-space:pre-wrap;font:inherit"></pre><button id="copySummary">Kopiér oversigt</button><button data-close>Luk</button></dialog>
     <dialog id="textEdit" class="phase-dialog"><h2>Tekst på papiret</h2>
         <label>Tekst<textarea id="noteValue" rows="4" maxlength="4000"></textarea></label>
         <label>Skriftstørrelse i mm<input type="number" id="noteSize" min="1" max="40" step="0.5" value="4"></label>
@@ -1066,6 +1067,45 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             n.lines.forEach((line,i)=>ctx.fillText(line,n.x,n.y+n.size+n.lineHeight*i));
             ctx.restore();
         }
+        function divisionCount(span,meters,scale) {
+            return Math.max(1,Math.round(span/Math.max(20,metersToWorldPx(meters,scale))));
+        }
+        function drawingSummary() {
+            const fmt=n=>n.toLocaleString('da-DK',{maximumFractionDigits:2});
+            const sections=[],stairs=[],buildings=[];
+            let windows=0,doors=0,bays=0,area=0;
+            for (const {object:o} of currentDrawing.objects.values()) {
+                if(o.kind!=='scaffold') continue;
+                const scale=o.scaleDenom, w=Math.abs(o.end.x-o.start.x), h=Math.abs(o.end.y-o.start.y);
+                const width=worldPxToMeters(w,scale),height=worldPxToMeters(h,scale);
+                const rows=divisionCount(h,o.scaffoldOpts.liftMeters,scale);
+                const source=' · 1:'+scale;
+                switch(o.scaffoldTool) {
+                    case 'facade': {
+                        const cols=divisionCount(w,o.scaffoldOpts.bayMeters,scale);
+                        bays+=cols; area+=width*height;
+                        sections.push('Sektion '+(sections.length+1)+': '+cols+' fag à '+fmt(width/cols)+' m, '+rows+' dæklag, '+fmt(width)+' × '+fmt(height)+' m'+source);
+                        break;
+                    }
+                    case 'stairs': stairs.push(rows+' løb, højde '+fmt(height)+' m'+source); break;
+                    case 'building': {
+                        const roof=o.scaffoldOpts.roofType==='flat'?0:Math.min(h*.35,w*.38);
+                        buildings.push(fmt(width*worldPxToMeters(h-roof,scale))+' m² bruttofacade (rektangulær væg under tag)'+source); break;
+                    }
+                    case 'window': windows++;break;
+                    case 'door': doors++;break;
+                }
+            }
+            return ['Datakilde: aktive objekter i tegningen · Papir 1:'+state.scaleDenom,
+                '',sections.length+' facadesektioner · '+bays+' fag i alt · '+fmt(area)+' m² samlet facadeareal',...sections,
+                '',stairs.length+' trappetårne',...stairs,'',buildings.length+' bygninger',...buildings,
+                windows+' vinduer · '+doors+' døre · Åbninger er medregnet i bruttoarealet.'].join('\n');
+        }
+        el('summaryMode').onclick=()=>{el('objectMenu').close();el('summaryBody').textContent=drawingSummary();el('summaryDialog').showModal();};
+        el('copySummary').onclick=async()=>{
+            try {await navigator.clipboard.writeText(el('summaryBody').textContent);showToast('Oversigten er kopieret');}
+            catch {const range=document.createRange();range.selectNodeContents(el('summaryBody'));getSelection().removeAllRanges();getSelection().addRange(range);showToast('Oversigten er markeret til kopiering');}
+        };
         function geometryOK(object, legacy = false) {
             if (object?.kind==='text') return !legacy && pointOK(object.start) && typeof object.text==='string' && object.text.length<=4000 && !!object.text.trim() &&
                 finiteIn(object.mm,1,40) && /^#[0-9a-f]{6}$/i.test(object.color) && typeof object.plate==='boolean';
@@ -2325,8 +2365,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
 
             if (tool === 'facade') {
                 if (w < 10 || h < 10) { ctx.restore(); return false; }
-                const cols = Math.max(1, Math.round(w / bayWorldPx));
-                const rows = Math.max(1, Math.round(h / liftWorldPx));
+                const cols = divisionCount(w,opts.bayMeters,scaleDenom);
+                const rows = divisionCount(h,opts.liftMeters,scaleDenom);
                 const actualBayW = w / cols;
                 const actualLiftH = h / rows;
 
@@ -2424,7 +2464,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             }
             else if (tool === 'stairs') {
                 if (w < 12 || h < 18) { ctx.restore(); return false; }
-                const rows = Math.max(1, Math.round(h / liftWorldPx));
+                const rows = divisionCount(h,opts.liftMeters,scaleDenom);
                 const actualLiftH = h / rows;
                 const topGuard = Math.min(actualLiftH * 0.45, Math.max(14, toWorld(1.0)));
 
