@@ -361,7 +361,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
  #drawerContent .justify-between { flex-wrap:wrap }
 }
 @media(max-height:500px) {
- #zoomBar { flex-direction:row;right:max(6px,env(safe-area-inset-right));bottom:66px }
+ #zoomBar { flex-direction:row;right:max(6px,env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom)) }
  #drawerPanel { max-height:calc(100dvh - 122px) }
  #paperModal > div > :first-child { padding:5px 12px }
  #paperModal > div > :last-child { padding:3px 9px }
@@ -1356,22 +1356,24 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             if (fit) fitDocumentToScreen(false, true);
         }
 
+        function fittedCamera(width, height) {
+            const availW = Math.max(120, width - 48);
+            const availH = Math.max(25, height - 152);
+            const fitZoom = Math.min(availW / state.docW, availH / state.docH);
+            const zoom = Math.max(state.cam.minZoom, Math.min(state.cam.maxZoom, fitZoom));
+            return {
+                x: (width - state.docW * zoom) / 2,
+                y: 76 + (availH - state.docH * zoom) / 2,
+                zoom
+            };
+        }
+
         function fitDocumentToScreen(animateToast = false, force = false) {
             if (state.cameraLocked && !force) {
                 showToast('Skærmlås er aktiv – tryk på hængelåsen for at låse op');
                 return;
             }
-            const padX = 24;
-            const padTop = 76;
-            const padBottom = 76;
-            const availW = Math.max(120, state.vpW - padX * 2);
-            const availH = Math.max(25, state.vpH - padTop - padBottom);
-
-            const fitZoom = Math.min(availW / state.docW, availH / state.docH);
-            state.cam.zoom = Math.max(state.cam.minZoom, Math.min(state.cam.maxZoom, fitZoom));
-            state.cam.x = (state.vpW - state.docW * state.cam.zoom) / 2;
-            state.cam.y = padTop + (availH - state.docH * state.cam.zoom) / 2;
-
+            Object.assign(state.cam, fittedCamera(state.vpW, state.vpH));
             updateZoomLabel();
             requestRender();
             if (animateToast) showToast('Hele arket tilpasset skærmen');
@@ -1455,11 +1457,10 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         let lastOrientation = screen.orientation?.type;
         function resizeViewport() {
             const prevW = state.vpW, prevH = state.vpH;
-            const prevFit = Math.max(state.cam.minZoom, Math.min(state.cam.maxZoom,
-                Math.max(120, prevW - 48) / state.docW, Math.max(25, prevH - 152) / state.docH));
-            const wasFitted = Math.abs(state.cam.zoom - prevFit) < 0.00001
-                && Math.abs(state.cam.x - (prevW - state.docW * state.cam.zoom) / 2) < 1
-                && Math.abs(state.cam.y - (76 + (Math.max(25, prevH - 152) - state.docH * state.cam.zoom) / 2)) < 1;
+            const fit = fittedCamera(prevW, prevH);
+            const wasFitted = Math.abs(state.cam.zoom - fit.zoom) < 0.00001
+                && Math.abs(state.cam.x - fit.x) < 1
+                && Math.abs(state.cam.y - fit.y) < 1;
 
             state.vpW = window.innerWidth;
             state.vpH = window.innerHeight;
@@ -1472,7 +1473,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             viewportCanvas.style.height = state.vpH + 'px';
 
             const orientation = screen.orientation?.type;
-            const newLayout = state.vpW !== prevW || orientation !== lastOrientation;
+            const editingText = document.activeElement?.matches('input[type="text"],textarea,[contenteditable]');
+            const newLayout = state.vpW !== prevW || (!editingText && orientation !== lastOrientation);
             const focus = viewportFocus(state.vpW, state.vpH);
             if (ready && !state.cameraLocked && wasFitted && newLayout) {
                 fitDocumentToScreen();

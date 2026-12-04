@@ -1,0 +1,56 @@
+{
+  "chromium": "156.0.8078.79",
+  "headless": true,
+  "tests": [
+    {
+      "test": "F1-01-fil",
+      "status": "BLOKERET",
+      "detail": "Cloud Chromium blokerer file://. Fallback leverer alene HTML-filen via Playwright-route i offline kontekst."
+    },
+    {
+      "test": "F1-01",
+      "status": "PASS",
+      "detail": "Legacy canvas byte-identisk. IDB v1-trin, nøgler, cursor, revision og præferencer læst uændret. Gendan, Fortryd og portabel v1-reeksport bestod (offline isoleret HTML-route)."
+    },
+    {
+      "test": "F1-02",
+      "status": "PASS",
+      "detail": "160 verdens-px ved 1:50 viste 2,00 m. Ny mållinje pinning 1:100 og egen dansk tekst blev gemt og genlæst sammen med 1:50-målet."
+    },
+    {
+      "test": "F1-03",
+      "status": "PASS",
+      "detail": "Ingen overlap eller afskåret chip i 16 viewportprøver. 320, 360, 390 og 430 CSS-px stående, de tilsvarende liggende og to lave højder."
+    },
+    {
+      "test": "F1-04",
+      "status": "PASS",
+      "detail": "Projektnavn i fokus ved 620→310→620 px: identisk zoom og verdenspunkt under visuelt centrum. Layoutrotation refittede igen."
+    },
+    {
+      "test": "F1-05",
+      "status": "PASS",
+      "detail": "Lup ved fire kanter. Geometri og legacy-udviskning tegnet ved 2,6× zoom. Ingen viewport-rasterkopi eller måltekst i luppen. TouchCancel og pinch bevarede cursor."
+    },
+    {
+      "test": "F1-06",
+      "status": "PASS",
+      "detail": "Shell-3 afviste en HTML-loginside i stedet for et ikon. Shell-2, fremmed cache og gemt IndexedDB-kladde blev bevaret."
+    },
+    {
+      "test": "F1-07",
+      "status": "PASS",
+      "detail": "Shell-2→shell-3. Aktivering afventede ikke fanens lukning. Reload ventede på gemt måltekst og skete én gang. Begge tegnetrin blev bevaret."
+    },
+    {
+      "test": "F1-08",
+      "status": "PASS",
+      "detail": "Kold offline start genåbnede kladden. Alle seks shell-ressourcer kom fra CacheStorage med netværket slået fra."
+    },
+    {
+      "test": "F1-09",
+      "status": "PASS",
+      "detail": "Første shell-3-aktivering under et rent pennestrøg. Reload ventede til pointerup og gemt transaktion. Én reload og ét tegnetrin."
+    }
+  ]
+}

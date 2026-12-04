@@ -24,22 +24,32 @@ async function verified(url, response) {
         const manifest = await response.clone().json();
         return manifest?.name === 'SkitseBræt' && manifest.start_url === './' && manifest.scope === './';
     }
+    if (path.endsWith('.png')) {
+        const png = new Uint8Array(await response.clone().arrayBuffer());
+        return [137, 80, 78, 71, 13, 10, 26, 10].every((byte, i) => png[i] === byte);
+    }
+    await response.clone().arrayBuffer();
     return true;
 }
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         // Fetch and validate the whole shell before creating its cache.
-        const responses = await Promise.all([...files.keys()].map(async url => {
+        const responses = [];
+        for (const url of files.keys()) {
             const response = await fetch(url, { cache: 'reload' });
             if (!await verified(url, response)) throw new Error('Ugyldig app-ressource: ' + new URL(url).pathname);
-            return [url, response];
-        }));
+            responses.push([url, response]);
+        }
         const cache = await caches.open(cacheName);
+        const written = [];
         try {
-            for (const [url, response] of responses) await cache.put(url, response);
+            for (const [url, response] of responses) {
+                await cache.put(url, response);
+                written.push(url);
+            }
         } catch (error) {
-            await caches.delete(cacheName);
+            for (const url of written) await cache.delete(url);
             throw error;
         }
         await self.skipWaiting();
@@ -49,7 +59,13 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
     event.waitUntil((async () => {
         for (const key of await caches.keys()) {
-            if (key.startsWith('skitsebraet-shell-') && key !== cacheName) await caches.delete(key);
+            if (!key.startsWith('skitsebraet-shell-') || key === cacheName) continue;
+            const old = await caches.open(key);
+            const requests = await old.keys();
+            for (const request of requests) {
+                if (files.has(request.url)) await old.delete(request);
+            }
+            if (!(await old.keys()).length) await caches.delete(key);
         }
         await self.clients.claim();
     })());
