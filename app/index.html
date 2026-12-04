@@ -560,7 +560,14 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         <button id="moveObject">Flyt</button><button id="copyObject">Duplikér</button><button id="deleteObject">Slet</button><button id="editObject" hidden>Redigér mål</button>
     </div>
     <dialog id="objectMenu" class="phase-dialog"><h2>Objektværktøjer</h2>
-        <button id="selectMode">Vælg objekt</button><button data-close>Luk</button>
+        <button id="textMode">Placér tekst</button><button id="selectMode">Vælg objekt</button><button data-close>Luk</button>
+    </dialog>
+    <dialog id="textEdit" class="phase-dialog"><h2>Tekst på papiret</h2>
+        <label>Tekst<textarea id="noteValue" rows="4" maxlength="4000"></textarea></label>
+        <label>Skriftstørrelse i mm<input type="number" id="noteSize" min="1" max="40" step="0.5" value="4"></label>
+        <label>Farve<input id="noteColor" type="color" value="#172554"></label>
+        <label><input id="notePlate" type="checkbox"> Hvid kontrastplade</label>
+        <button id="saveNote">Gem tekst</button><button data-close>Annuller</button>
     </dialog>
     <dialog id="dimensionEdit" class="phase-dialog"><label>Måltekst<input id="dimensionValue" maxlength="96"></label><button id="saveDimension">Gem</button><button data-close>Annuller</button></dialog>
     <nav id="bottomBar" class="fixed bottom-2.5 left-2.5 right-2.5 max-w-lg mx-auto z-30 bg-white/94 backdrop-blur-2xl rounded-2xl shadow-xl border border-slate-200/90 p-1.5 flex items-center justify-between gap-1 transition-all duration-300">
@@ -971,6 +978,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
         function translated(object, dx, dy) {
             const shift = p => ({x:p.x + dx, y:p.y + dy});
+            if (object.kind==='text') return {...object,start:shift(object.start)};
             if (object.points) return {...object, points:object.points.map(shift)};
             return {...object, start:shift(object.start), end:shift(object.end)};
         }
@@ -991,7 +999,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             if (!shown) return;
             const masked=masksFor(record).length>0;
             el('moveObject').disabled=el('copyObject').disabled=el('editObject').disabled=masked;
-            el('editObject').hidden=record.object.scaffoldTool!=='dimension';
+            el('editObject').hidden=record.object.scaffoldTool!=='dimension' && record.object.kind!=='text';
+            el('editObject').textContent=record.object.kind==='text'?'Redigér tekst':'Redigér mål';
             const b=geometryBounds(selectionDrag?.preview || record.object);
             const origin=worldToScreen({x:b.left,y:b.top});
             ctx.save(); ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
@@ -1014,6 +1023,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             selectedId=newObjectId(); commitStep({kind:'add',id:selectedId,object});
         };
         el('editObject').onclick=()=>{
+            const object=currentDrawing.objects.get(selectedId).object;
+            if(object.kind==='text') return openNote(object.start,selectedId);
             el('dimensionValue').value=currentDrawing.objects.get(selectedId).object.scaffoldOpts.customDimText;
             el('dimensionEdit').showModal();
         };
@@ -1023,7 +1034,41 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             el('dimensionEdit').close();
         };
 
+        let notePosition, noteEditId;
+        function openNote(position,id) {
+            const note=currentDrawing.objects.get(id)?.object;
+            notePosition=position; noteEditId=id;
+            el('noteValue').value=note?.text || ''; el('noteSize').value=note?.mm ?? 4;
+            el('noteColor').value=note?.color || state.color; el('notePlate').checked=note?.plate ?? false;
+            el('textEdit').showModal(); el('noteValue').focus();
+        }
+        el('textMode').onclick=()=>{chooseMode('text');showToast('Tryk på papiret for at placere teksten');};
+        el('saveNote').onclick=()=>{
+            const object={kind:'text',start:notePosition,text:el('noteValue').value,mm:el('noteSize').valueAsNumber,color:el('noteColor').value,plate:el('notePlate').checked};
+            if (!geometryOK(object)) {showToast('Skriv tekst og vælg en størrelse mellem 1 og 40 mm');return;}
+            selectedId=noteEditId || newObjectId();
+            commitStep({kind:noteEditId?'update':'add',id:selectedId,object});
+            state.mode='select'; el('textEdit').close(); requestRender();
+        };
+        const measureNote=document.createElement('canvas').getContext('2d');
+        function noteLayout(note) {
+            const size=note.mm*PX_PER_MM, lineHeight=size*1.25, font=size+'px Arial, sans-serif';
+            measureNote.font=font;
+            const lines=note.text.split('\n'), widths=lines.map(line=>measureNote.measureText(line).width);
+            const {x,y}=note.start;
+            return {lines,widths,font,size,lineHeight,x,y,width:Math.max(...widths),height:lineHeight*lines.length};
+        }
+        function paintNote(ctx,note) {
+            const n=noteLayout(note);
+            ctx.save();ctx.font=n.font;ctx.textBaseline='alphabetic';ctx.textAlign='left';
+            if (note.plate) {ctx.fillStyle='#ffffff';ctx.fillRect(n.x-2,n.y-2,n.width+4,n.height+4);}
+            ctx.fillStyle=note.color;
+            n.lines.forEach((line,i)=>ctx.fillText(line,n.x,n.y+n.size+n.lineHeight*i));
+            ctx.restore();
+        }
         function geometryOK(object, legacy = false) {
+            if (object?.kind==='text') return !legacy && pointOK(object.start) && typeof object.text==='string' && object.text.length<=4000 && !!object.text.trim() &&
+                finiteIn(object.mm,1,40) && /^#[0-9a-f]{6}$/i.test(object.color) && typeof object.plate==='boolean';
             if (!object || !BRUSHES.some(brush => brush.id === object.brush) ||
                 typeof object.color !== 'string' || !/^#[\da-f]{6}$/i.test(object.color) ||
                 !finiteIn(object.size, 0.5, 50) || !finiteIn(object.opacity, 0.1, 1)) return false;
@@ -1055,6 +1100,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             const { kind, brush, color, size, opacity } = object;
             const geometry = { kind, brush, color, size, opacity };
             const point = ({x, y}) => ({x, y});
+            if (kind==='text') return {kind,color,start:point(object.start),text:object.text,mm:object.mm,plate:object.plate};
             if (kind === 'brush') return { ...geometry, points: object.points.map(point) };
             Object.assign(geometry, {
                 start: point(object.start), end: point(object.end),
@@ -1097,6 +1143,10 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
 
         function geometryBounds(object) {
+            if (object.kind==='text') {
+                const n=noteLayout(object);
+                return {left:n.x-2,top:n.y-2,right:n.x+n.width+2,bottom:n.y+n.height+2};
+            }
             if (object.kind === 'brush') return strokeBounds(object.points, object.size * 1.6);
             const end = objectAngleEnd(object);
             const guardHeight = object.kind === 'scaffold' ? Math.max(40, metersToWorldPx(1, object.scaleDenom) + 15) : 0;
@@ -1348,7 +1398,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
 
         function drawInkStep(ctx, step, paperScale, template, showLabels = true) {
-            if (step.kind === 'brush') {
+            if (step.kind==='text') { paintNote(ctx,step); } else if (step.kind === 'brush') {
                 drawStrokePath(ctx, step.points, step.brush, step.color, step.size, step.opacity);
             } else if (step.kind === 'eraser') {
                 const points = step.points;
@@ -1588,7 +1638,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             targetIndex = historyIndex;
             targets = [];
             for (const [id, record] of currentDrawing.objects) {
-                if (record.object.kind === 'brush') continue;
+                if (['brush','text'].includes(record.object.kind)) continue;
                 const masks = masksFor(record);
                 if (!hasVisibleGeometry(record, masks)) continue;
                 for (const point of stepTargets(record.object)) {
@@ -3022,7 +3072,11 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             let paths = geometryPaths.get(object);
             if (!paths) {
                 paths = new HitPaths();
-                if (object.kind === 'brush') brushHitLines(object, paths);
+                if (object.kind==='text') {
+                    const n=noteLayout(object);
+                    if (object.plate) paths.fillRect(n.x-2,n.y-2,n.width+4,n.height+4);
+                    else n.widths.forEach((w,i)=>{if(w) paths.fillRect(n.x,n.y+i*n.lineHeight,w,n.lineHeight);});
+                } else if (object.kind === 'brush') brushHitLines(object, paths);
                 else drawInkStep(paths, object, record.paper.scaleDenom, record.paper.template, false);
                 for (const area of paths.areas) {
                     for (let i = 0; i < area.length; i++) paths.lines.push([area[i], area[(i + 1) % area.length], 0]);
@@ -3201,6 +3255,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             }
             const raw = screenToWorld(e.clientX, e.clientY);
             if (raw.x < 0 || raw.y < 0 || raw.x > state.docW || raw.y > state.docH) return;
+            if (state.mode==='text') return;
             if (state.mode === 'select') {
                 selectedId=topObjectAt(raw);
                 const record=currentDrawing.objects.get(selectedId);
@@ -3290,6 +3345,9 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             if (gestureOnly) {
                 if (activePointers.size >= 2) resetPinch();
                 if (activePointers.size === 0) gestureOnly = false;
+            } else if (state.mode==='text' && e.type==='pointerup') {
+                const p=screenToWorld(e.clientX,e.clientY);
+                if (p.x>=0 && p.y>=0 && p.x<=state.docW && p.y<=state.docH) openNote(p,null);
             } else if (selectionDrag && e.type==='pointerup') {
                 updateSelection(screenToWorld(e.clientX,e.clientY));
                 if (selectionDrag.preview) commitStep({kind:'update',id:selectedId,object:selectionDrag.preview});
