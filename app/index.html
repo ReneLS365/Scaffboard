@@ -7,7 +7,7 @@
     <link data-pwa rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
     <link data-pwa rel="icon" href="./icon-192.png">
     <script data-pwa src="./install.js?v=2" defer></script>
-    <meta data-pwa name="skitsebraet-shell" content="skitsebraet-shell-3">
+    <meta data-pwa name="skitsebraet-shell" content="skitsebraet-shell-4">
     <style data-pwa>
         #installApp {
             position:fixed; z-index:28;
@@ -345,6 +345,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
 #paperModal,#clearModal { padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)) }
 #paperModal > div > :first-child,#paperModal > div > :last-child { flex-shrink:0 }
 #draftStatus { position:fixed;top:calc(max(6px,env(safe-area-inset-top)) + 54px);left:max(8px,env(safe-area-inset-left)); color:#334155;background:#f8fafcf5; border:1px solid #cbd5e1;border-radius:20px;padding:3px 9px;font-size:11px;pointer-events:none;z-index:20 }
+#draftStatus { max-width:calc(100vw - 118px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #draftStatus[data-error=true] { color:#881337;background:#fff1f2 }
 #draftStatus[hidden], [hidden] { display:none!important }
 #toast { z-index:60 }
@@ -442,7 +443,9 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
     <!-- =========================================================
          TOP VÆRKTØJSLINJE (Enkel, flydende og skjules i fuld skærm)
          ========================================================= -->
-    <div id="draftStatus" role="status">Åbner kladde …</div>
+    <div id="draftStatus" role="status">
+        <span id="draftMessage">Åbner kladde …</span><span id="legacyMaskStatus" hidden> · Gamle pixelmasker</span><span id="photoDataStatus" hidden> · Fotodata</span>
+    </div>
     <header id="topBar" class="fixed top-2.5 left-2.5 right-2.5 z-30 flex items-center justify-between gap-1.5 transition-all duration-300 pointer-events-none">
         <!-- Venstre: Fortryd, Gentag, Snap -->
         <div class="flex items-center gap-0.5 bg-white/92 backdrop-blur-xl p-1 rounded-2xl shadow-md border border-slate-200/80 pointer-events-auto">
@@ -660,6 +663,9 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         <header><h2 id="exportTitle">Hent tegning</h2><button id="closeExport">Luk</button></header>
         <button id="exportEditable" class="export-choice"><strong>Redigérbar skitse · HTML</strong><span>Fortsæt på en anden mobil med streger og fortrydelseshistorik.</span></button>
         <button id="exportPng" class="export-choice"><strong>Billede · PNG</strong><span>Hele arket med gitter, mål og streger.</span></button>
+        <button id="importSketch" class="export-choice" type="button"><strong>Åbn skitsefil</strong><span>Åbn en HTML-kopi fra SkitseBræt som en separat kladde.</span></button>
+        <button id="localSketch" class="export-choice" type="button" hidden>Tilbage til lokal kladde</button>
+        <input id="importSketchFile" type="file" accept=".html,.htm,.json" hidden>
     </dialog>
     <script id="skitseData" type="application/json"></script>
     <script>
@@ -903,29 +909,256 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         let writeQueue = Promise.resolve();
         let pendingWrites = 0;
         let draftFailed = false;
+        let unsavedChanges = false;
+        let hasRecoveryCopy = false;
+        let isImporting = false;
         let committedDimensionText = '';
         const draftStatus = document.getElementById('draftStatus');
+        const draftMessage = document.getElementById('draftMessage');
+        const legacyMaskStatus = document.getElementById('legacyMaskStatus');
+        const photoDataStatus = document.getElementById('photoDataStatus');
+        const requestedId = new URL(location.href).searchParams.get('skitse');
         const draftPaper = () => ({
             paperId: state.paperId, orientation: state.orientation, template: state.template,
             scaleDenom: state.scaleDenom, projectTitle: state.projectTitle
         });
         const initialPaper = draftPaper();
 
+        // The journal is the source of truth. Canvases are disposable views of its current cursor.
+        const drawingVersion = 2;
+        const maxDrawingBytes = 64 * 1024 * 1024;
+        const drawingId = value => typeof value === 'string' && /^[a-zA-Z0-9:_-]{1,128}$/.test(value);
+        const importedId = drawingId(requestedId) ? requestedId : null;
+        const newDraftName = id => 'SkitseBraet-v4:' + (id ? 'seed:' + id : location.pathname);
+        const finiteIn = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+        const validScale = value => SCALES.some(scale => scale.denom === value);
+        const pointOK = p => p && finiteIn(p.x, -16000, 16000) && finiteIn(p.y, -16000, 16000);
+        const pointPathOK = points => Array.isArray(points) && points.length > 0 &&
+            points.length <= 200000 && points.every(pointOK);
+        const paperOK = paper => paper && PAPER_SIZES.some(size => size.id === paper.paperId) &&
+            ['portrait', 'landscape'].includes(paper.orientation) && validScale(paper.scaleDenom) &&
+            TEMPLATES.some(template => template.id === paper.template) &&
+            typeof paper.projectTitle === 'string' && paper.projectTitle.length <= 32;
+
+        function geometryOK(object, legacy = false) {
+            if (!object || !BRUSHES.some(brush => brush.id === object.brush) ||
+                typeof object.color !== 'string' || !/^#[\da-f]{6}$/i.test(object.color) ||
+                !finiteIn(object.size, 0.5, 50) || !finiteIn(object.opacity, 0.1, 1)) return false;
+            if (object.kind === 'brush') return pointPathOK(object.points);
+            if (!pointOK(object.start) || !pointOK(object.end) || !finiteIn(object.zoom, 0.01, 16) ||
+                typeof object.angleSnap !== 'boolean' || typeof object.exact !== 'boolean') return false;
+            if (object.kind === 'shape') return SHAPES.some(shape => shape.id === object.shape && shape.id !== 'free');
+            if (object.kind !== 'scaffold' || !SCAFFOLD_TOOLS.some(tool => tool.id === object.scaffoldTool)) return false;
+            const options = object.scaffoldOpts;
+            if ((!legacy || object.scaleDenom !== undefined) && !validScale(object.scaleDenom)) return false;
+            if (!options || !finiteIn(options.bayMeters, 1.5, 3) || !finiteIn(options.liftMeters, 1.5, 2.5) ||
+                !['gable', 'flat', 'shed'].includes(options.roofType) ||
+                !['guardrails', 'braces', 'showDims'].every(key => typeof options[key] === 'boolean') ||
+                typeof options.customDimText !== 'string' || options.customDimText.length > 96) return false;
+            const width = Math.abs(object.end.x - object.start.x), height = Math.abs(object.end.y - object.start.y);
+            switch (object.scaffoldTool) {
+                case 'facade': return width >= 10 && height >= 10;
+                case 'stairs': return width >= 12 && height >= 18;
+                case 'building': return width >= 14 && height >= 14;
+                case 'window': return width >= 8 && height >= 8;
+                case 'door': return width >= 8 && height >= 14;
+                case 'brace': return width >= 6 || height >= 6;
+                case 'dimension': return Math.hypot(width, height) >= 8;
+            }
+        }
+
+        function cleanGeometry(object, scale) {
+            // Fields are copied explicitly so imported data cannot change runtime settings.
+            const { kind, brush, color, size, opacity } = object;
+            const geometry = { kind, brush, color, size, opacity };
+            const point = ({x, y}) => ({x, y});
+            if (kind === 'brush') return { ...geometry, points: object.points.map(point) };
+            Object.assign(geometry, {
+                start: point(object.start), end: point(object.end),
+                zoom: object.zoom, angleSnap: object.angleSnap, exact: object.exact
+            });
+            if (kind === 'shape') geometry.shape = object.shape;
+            else {
+                const { bayMeters, liftMeters, guardrails, braces, showDims, roofType, customDimText } = object.scaffoldOpts;
+                Object.assign(geometry, {
+                    scaffoldTool: object.scaffoldTool, scaleDenom: object.scaleDenom ?? scale,
+                    scaffoldOpts: { bayMeters, liftMeters, guardrails, braces, showDims, roofType, customDimText }
+                });
+            }
+            return geometry;
+        }
+
+        function photoOK(photo) {
+            return photo === null || (photo && drawingId(photo.id) && pointOK(photo) &&
+                finiteIn(photo.width, 0.01, 16000) && finiteIn(photo.height, 0.01, 16000) &&
+                finiteIn(photo.opacity, 0.1, 1) &&
+                ['visible', 'locked', 'includeInExport'].every(key => typeof photo[key] === 'boolean'));
+        }
+
+        function emptyDrawing() {
+            return { paper: initialPaper, firstPaper: initialPaper, objects: new Map(),
+                ids: new Set(), layers: [], masks: [], photo: null };
+        }
+
+        function strokeBounds(points, radius = 0) {
+            let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+            for (const {x, y} of points) {
+                left = Math.min(left, x); top = Math.min(top, y);
+                right = Math.max(right, x); bottom = Math.max(bottom, y);
+            }
+            return {left: left - radius, top: top - radius, right: right + radius, bottom: bottom + radius};
+        }
+
+        function boundsMeet(a, b) {
+            return a.left <= b.right && a.right >= b.left && a.top <= b.bottom && a.bottom >= b.top;
+        }
+
+        function geometryBounds(object) {
+            if (object.kind === 'brush') return strokeBounds(object.points, object.size * 1.6);
+            const end = objectAngleEnd(object);
+            const guardHeight = object.kind === 'scaffold' ? Math.max(40, metersToWorldPx(1, object.scaleDenom) + 15) : 0;
+            return strokeBounds([object.start, end], object.size + guardHeight);
+        }
+
+        function reduceDrawing(drawing, step, index) {
+            switch (step.kind) {
+                case 'paper': {
+                    drawing.paper = step.paper;
+                    if (!step.blank) {
+                        const {width, height} = paperDimensions(step.paper.paperId, step.paper.orientation);
+                        for (const record of drawing.objects.values()) {
+                            record.clipWidth = Math.min(width, record.clipWidth);
+                            record.clipHeight = Math.min(height, record.clipHeight);
+                        }
+                        drawing.layers.push(step);
+                        return;
+                    }
+                    // A blank sheet starts a new composition, while the journal keeps Undo.
+                }
+                // falls through
+                case 'clear':
+                    drawing.firstPaper = drawing.paper;
+                    drawing.objects.clear();
+                    drawing.layers.length = 0;
+                    drawing.masks.length = 0;
+                    drawing.photo = null;
+                    return;
+                case 'add': {
+                    if (drawing.ids.has(step.id)) throw new Error('Dobbelt objekt-ID');
+                    const {width, height} = paperDimensions(drawing.paper.paperId, drawing.paper.orientation);
+                    drawing.ids.add(step.id);
+                    drawing.objects.set(step.id, {
+                        object: step.object, paper: drawing.paper, at: index,
+                        bounds: geometryBounds(step.object), clipWidth: width, clipHeight: height
+                    });
+                    drawing.layers.push({id: step.id, at: index});
+                    return;
+                }
+                case 'update': {
+                    const record = drawing.objects.get(step.id);
+                    if (!record || record.object.kind !== step.object.kind) throw new Error('Objektet kan ikke opdateres');
+                    if (drawing.masks.some(mask => mask.at > record.at && boundsMeet(record.bounds, mask.bounds))) {
+                        throw new Error('Objektet er knyttet til en gammel pixelmaske');
+                    }
+                    // Updated ink is rendered on the current paper, above the preceding ink.
+                    const {width, height} = paperDimensions(drawing.paper.paperId, drawing.paper.orientation);
+                    drawing.objects.delete(step.id);
+                    drawing.objects.set(step.id, {
+                        object: step.object, paper: drawing.paper, at: index, bounds: geometryBounds(step.object),
+                        clipWidth: width, clipHeight: height
+                    });
+                    drawing.layers.push({id: step.id, at: index});
+                    return;
+                }
+                case 'delete':
+                    if (step.ids.some(id => !drawing.objects.has(id))) throw new Error('Objektet kan ikke slettes');
+                    step.ids.forEach(id => drawing.objects.delete(id));
+                    return;
+                case 'eraser':
+                    drawing.masks.push({ ...step, at: index, bounds: strokeBounds(step.points, step.width / 2) });
+                    drawing.layers.push(step);
+                    return;
+                case 'photo':
+                    drawing.photo = step.photo;
+                    return;
+            }
+            throw new Error('Ukendt handling');
+        }
+
+        function replayDrawing(steps, index) {
+            const drawing = emptyDrawing();
+            for (let i = 0; i <= index; i++) reduceDrawing(drawing, steps[i], i);
+            return drawing;
+        }
+
+        function validatedDrawing(steps, cursor, version) {
+            if (![1, drawingVersion].includes(version) || !Array.isArray(steps) ||
+                !Number.isInteger(cursor) || cursor < -1 || cursor >= steps.length) throw new Error('Ugyldig skitsefil');
+            const drawing = emptyDrawing();
+            const journal = steps.map((step, index) => {
+                let command;
+                if (version === 1 && geometryOK(step, true)) {
+                    command = { kind: 'add', id: 'legacy:' + index, object: cleanGeometry(step, drawing.paper.scaleDenom) };
+                } else if (step?.kind === 'paper' && paperOK(step.paper) && typeof step.blank === 'boolean') {
+                    const { paperId, orientation, template, scaleDenom, projectTitle } = step.paper;
+                    command = { kind: 'paper', paper: { paperId, orientation, template, scaleDenom, projectTitle }, blank: step.blank };
+                } else if (step?.kind === 'clear') {
+                    command = { kind: 'clear' };
+                } else if (step?.kind === 'eraser' && pointPathOK(step.points) && finiteIn(step.width, 1.5, 80)) {
+                    command = { kind: 'eraser', points: step.points.map(({x, y}) => ({x, y})), width: step.width };
+                } else if (version === drawingVersion) {
+                    if (['add', 'update'].includes(step?.kind) && drawingId(step.id) && geometryOK(step.object)) {
+                        command = { kind: step.kind, id: step.id, object: cleanGeometry(step.object) };
+                    } else if (step?.kind === 'delete' && Array.isArray(step.ids) && step.ids.length > 0 &&
+                        new Set(step.ids).size === step.ids.length && step.ids.every(drawingId)) {
+                        command = { kind: 'delete', ids: step.ids.slice() };
+                    } else if (step?.kind === 'photo' && photoOK(step.photo)) {
+                        const photo = step.photo;
+                        command = { kind: 'photo', photo: photo && {
+                            id: photo.id, x: photo.x, y: photo.y, width: photo.width, height: photo.height,
+                            opacity: photo.opacity, visible: photo.visible, locked: photo.locked, includeInExport: photo.includeInExport
+                        } };
+                    }
+                }
+                if (!command) throw new Error('Ugyldig handling i skitsefil');
+                reduceDrawing(drawing, command, index);
+                return command;
+            });
+            return { steps: journal, cursor };
+        }
+
+        function parseDrawingSeed(raw) {
+            if (raw.length > maxDrawingBytes) throw new Error('Skitsefilen er for stor');
+            const seed = JSON.parse(raw);
+            if (!drawingId(seed?.id)) throw new Error('Ugyldigt tegnings-ID');
+            return { ...validatedDrawing(seed.steps, seed.cursor, seed.version), id: seed.id };
+        }
+
+        function newObjectId() {
+            // Also supported on file: and older browser contexts.
+            return Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join('');
+        }
+
         function setStatus(message, failed = false) {
-            draftStatus.textContent = message;
+            draftMessage.textContent = message;
             draftStatus.dataset.error = String(failed);
             if (failed) draftStatus.hidden = false;
         }
 
-        function openDraftDB(seedId) {
+        function openDraftDB(name, allowCreate = true) {
             return new Promise((resolve, reject) => {
-                const req = indexedDB.open('SkitseBraet-v3:' + (seedId || location.pathname), 1);
-                let expired = false;
+                const req = indexedDB.open(name, 1);
+                let expired = false, missing = false;
                 const timeout = setTimeout(() => {
                     expired = true;
                     reject(new Error('Kladdelageret svarer ikke'));
                 }, 6000);
                 req.onupgradeneeded = () => {
+                    if (!allowCreate || expired) {
+                        missing = !allowCreate;
+                        req.transaction.abort();
+                        return;
+                    }
                     req.result.createObjectStore('steps');
                     req.result.createObjectStore('meta');
                 };
@@ -934,7 +1167,11 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                     if (expired) req.result.close();
                     else resolve(req.result);
                 };
-                req.onerror = () => { clearTimeout(timeout); reject(req.error); };
+                req.onerror = () => {
+                    clearTimeout(timeout);
+                    if (missing) resolve(null);
+                    else reject(req.error);
+                };
             });
         }
 
@@ -942,13 +1179,53 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             return new Promise((resolve, reject) => {
                 const tx = db.transaction(['meta', 'steps']);
                 const meta = tx.objectStore('meta').get('draft');
-                const steps = tx.objectStore('steps').getAll();
-                tx.oncomplete = () => resolve({ meta: meta.result, steps: steps.result });
+                const records = tx.objectStore('steps');
+                const steps = records.getAll();
+                const keys = records.getAllKeys();
+                tx.oncomplete = () => resolve({ meta: meta.result, steps: steps.result, keys: keys.result });
+                tx.onabort = () => reject(tx.error);
+            });
+        }
+
+        function validatedDraft({meta, steps, keys}, version) {
+            if (!meta || !Number.isSafeInteger(meta.revision) || meta.revision < 1 ||
+                (version === drawingVersion && meta.version !== drawingVersion) || keys.some((key, index) => key !== index)) {
+                throw new Error('Ugyldig kladde');
+            }
+            return validatedDrawing(steps, meta.cursor, version);
+        }
+
+        async function readLegacyDraft(seedId) {
+            const db = await openDraftDB('SkitseBraet-v3:' + (seedId || location.pathname), false);
+            if (!db) return null;
+            try {
+                const draft = await readDraft(db);
+                return draft.meta ? validatedDraft(draft, 1) : null;
+            } finally {
+                db.close();
+            }
+        }
+
+        function initializeDraft(db, {steps, cursor}) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(['meta', 'steps'], 'readwrite');
+                const meta = tx.objectStore('meta');
+                const records = tx.objectStore('steps');
+                const check = meta.get('draft');
+                check.onsuccess = () => {
+                    if (check.result) return;
+                    records.clear();
+                    steps.forEach((step, index) => records.put(step, index));
+                    meta.put({cursor, revision: 1, version: drawingVersion}, 'draft');
+                };
+                tx.oncomplete = resolve;
                 tx.onabort = () => reject(tx.error);
             });
         }
 
         function persistStep(index, step) {
+            unsavedChanges = true;
+            hasRecoveryCopy = false;
             if (!draftDB || draftFailed) return;
             pendingWrites++;
             setStatus('Gemmer …');
@@ -966,14 +1243,11 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                             tx.abort();
                             return;
                         }
-                        if (Array.isArray(step)) {
-                            steps.clear();
-                            step.forEach((item,i) => steps.put(item,i));
-                        } else if (step) {
+                        if (step) {
                             steps.delete(IDBKeyRange.lowerBound(index));
                             steps.put(step, index);
                         }
-                        meta.put({ cursor:index, revision:draftRevision + 1 }, 'draft');
+                        meta.put({cursor: index, revision: draftRevision + 1, version: drawingVersion}, 'draft');
                     };
                     tx.oncomplete = () => { draftRevision++; resolve(); };
                     tx.onabort = () => reject(new Error(conflict ? 'Ændret i anden fane · hent kopi' : 'Ikke gemt · hent kopi'));
@@ -983,24 +1257,11 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 setStatus(error.message.includes('anden fane') ? error.message : 'Ikke gemt · hent kopi', true);
             }).finally(() => {
                 pendingWrites--;
-                if (!pendingWrites && !draftFailed) setStatus('Gemt på enheden');
+                if (!pendingWrites && !draftFailed) {
+                    unsavedChanges = false;
+                    setStatus('Gemt på enheden');
+                }
             });
-        }
-
-        function paintStep(step) {
-            if (step.kind === 'paper') {
-                const p = step.paper;
-                const resize = p.paperId !== state.paperId || p.orientation !== state.orientation;
-                Object.assign(state, p);
-                if (resize) setupDocument(p.paperId, p.orientation, !step.blank, false);
-                paperBadgeLabel.textContent = p.paperId + ' · 1:' + p.scaleDenom;
-                if (!step.blank) return;
-            }
-            if (step.kind === 'clear' || step.kind === 'paper') {
-                docCtx.clearRect(0, 0, state.docW, state.docH);
-            } else {
-                return drawInkStep(docCtx, step, state.scaleDenom, state.template);
-            }
         }
 
         function drawInkStep(ctx, step, paperScale, template, showLabels = true) {
@@ -1023,57 +1284,79 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             }
         }
 
-        const inkCheckpoint = document.createElement('canvas');
-        let checkpointIndex = -1;
-        let checkpointPaper = null;
-        function checkpoint(index) {
-            if ((index + 1) % 40 !== 0) return;
-            inkCheckpoint.width = docCanvas.width;
-            inkCheckpoint.height = docCanvas.height;
-            inkCheckpoint.getContext('2d').drawImage(docCanvas, 0, 0);
-            checkpointPaper = draftPaper();
-            checkpointIndex = index;
+        let currentDrawing = emptyDrawing();
+
+        function syncPaper() {
+            Object.assign(state, currentDrawing.paper);
+            const { width, height } = paperDimensions(state.paperId, state.orientation);
+            state.docW = width;
+            state.docH = height;
+            state.docScale = inkScale(width, height);
+            paperBadgeLabel.textContent = state.paperId + ' · 1:' + state.scaleDenom;
+            legacyMaskStatus.hidden = !currentDrawing.masks.length;
+            photoDataStatus.hidden = !currentDrawing.photo;
+        }
+
+        function drawInkLayer(ctx, layer, omitted) {
+            if (layer.kind === 'eraser') {
+                drawInkStep(ctx, layer);
+            } else {
+                const record = currentDrawing.objects.get(layer.id);
+                if (record?.at === layer.at && !omitted?.has(layer.id)) {
+                    drawInkStep(ctx, record.object, record.paper.scaleDenom, record.paper.template);
+                }
+            }
+        }
+
+        function renderDocumentInk(canvas = docCanvas, omitted) {
+            let paper = currentDrawing.firstPaper;
+            let size = paperDimensions(paper.paperId, paper.orientation);
+            resizeInk(canvas, size);
+            const ctx = canvas.getContext('2d');
+            for (const layer of currentDrawing.layers) {
+                if (layer.kind === 'paper') {
+                    const nextPaper = layer.paper;
+                    if (nextPaper.paperId !== paper.paperId || nextPaper.orientation !== paper.orientation) {
+                        const nextSize = paperDimensions(nextPaper.paperId, nextPaper.orientation);
+                        resizeInk(canvas, nextSize, size);
+                        size = nextSize;
+                    }
+                    paper = nextPaper;
+                } else {
+                    drawInkLayer(ctx, layer, omitted);
+                }
+            }
         }
 
         function commitStep(step) {
-            if (paintStep(step) === false) return;
-            if (checkpointIndex > historyIndex) checkpointIndex = -1;
-            history.splice(historyIndex + 1);
+            if (isImporting) return;
+            const index = historyIndex + 1;
+            reduceDrawing(currentDrawing, step, index);
+            history.splice(index);
             history.push(step);
-            if (step.kind === 'scaffold' && step.scaffoldTool === 'dimension') {
-                committedDimensionText = step.scaffoldOpts.customDimText;
+            historyIndex = index;
+            syncPaper();
+            if (step.kind === 'add') {
+                drawInkLayer(docCtx, currentDrawing.layers.at(-1));
+                if (step.object.scaffoldTool === 'dimension') {
+                    committedDimensionText = step.object.scaffoldOpts.customDimText;
+                }
+            } else {
+                renderDocumentInk();
             }
-            historyIndex++;
-            checkpoint(historyIndex);
-            persistStep(historyIndex, step);
+            persistStep(index, step);
             updateUndoRedoButtons();
             requestRender();
         }
 
-        function rebuildInk(index) {
-            const useCheckpoint = checkpointIndex >= 0 && checkpointIndex <= index;
-            const paper = useCheckpoint ? checkpointPaper : initialPaper;
-            Object.assign(state, paper);
-            setupDocument(paper.paperId, paper.orientation, false, false);
-            if (useCheckpoint) {
-                docCtx.save();
-                docCtx.setTransform(1,0,0,1,0,0);
-                docCtx.drawImage(inkCheckpoint,0,0);
-                docCtx.restore();
-            }
-            for (let i = useCheckpoint ? checkpointIndex + 1 : 0; i <= index; i++) {
-                paintStep(history[i]);
-                checkpoint(i);
-            }
-        }
-
         function restoreHistory(index) {
-            if (!ready || activePointers.size || index < -1 || index >= history.length) return;
+            if (!ready || isImporting || activePointers.size || index < -1 || index >= history.length) return;
             const previousTemplate = state.template;
             const prevPaper = state.paperId + state.orientation;
-            if (index === historyIndex + 1) paintStep(history[index]);
-            else rebuildInk(index);
+            currentDrawing = replayDrawing(history, index);
             historyIndex = index;
+            syncPaper();
+            renderDocumentInk();
             matchPaperContrast(previousTemplate);
             updateSnapUI();
             if (prevPaper !== state.paperId + state.orientation) fitDocumentToScreen(false, true);
@@ -1187,53 +1470,56 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                    (state.mode === 'scaffold' && state.scaffoldTool === 'dimension');
         }
 
-        // Fangpunkter fra eksisterende lige streger, mållinjer, firkanter, cirkler og stilladselementer
-        let targetCache = { hist: null, index: -2, last: null, list: [] };
-        function stepTargets(step, out) {
-            const s = step.start, e = step.end;
-            const isLine = (step.kind === 'shape' && step.shape === 'line') ||
-                           (step.kind === 'scaffold' && step.scaffoldTool === 'dimension');
-            if (isLine) {
-                const r = step.exact ? e : applyAngleSnap(s.x, s.y, e.x, e.y, step);
-                out.push({ x: s.x, y: s.y, k: 'end' }, { x: r.x, y: r.y, k: 'end' },
-                         { x: (s.x + r.x) / 2, y: (s.y + r.y) / 2, k: 'mid' });
-                return;
+        // A stored angular snap is replayed with its original zoom, regardless of the current camera.
+        function objectAngleEnd(object) {
+            if ((object.kind === 'shape' && object.shape === 'line') || object.scaffoldTool === 'dimension') {
+                const {start, end} = object;
+                return object.exact ? end : applyAngleSnap(start.x, start.y, end.x, end.y, object);
+            }
+            return object.end;
+        }
+
+        function stepTargets(object) {
+            const s = object.start, e = objectAngleEnd(object);
+            const line = object.shape === 'line' || object.scaffoldTool === 'dimension';
+            if (line) {
+                return [{ ...s, k: 'end' }, { ...e, k: 'end' }, { x: (s.x + e.x) / 2, y: (s.y + e.y) / 2, k: 'mid' }];
             }
             const l = Math.min(s.x, e.x), r = Math.max(s.x, e.x);
             const t = Math.min(s.y, e.y), b = Math.max(s.y, e.y);
             const cx = (l + r) / 2, cy = (t + b) / 2;
-            if (step.kind === 'shape' && step.shape === 'circle') {
-                out.push({ x: cx, y: cy, k: 'mid' }, { x: l, y: cy, k: 'end' }, { x: r, y: cy, k: 'end' },
-                         { x: cx, y: t, k: 'end' }, { x: cx, y: b, k: 'end' });
-                return;
+            const k = object.shape === 'circle' ? 'end' : 'mid';
+            const anchors = [{ x: cx, y: cy, k: 'mid' },
+                { x: l, y: cy, k }, { x: r, y: cy, k }, { x: cx, y: t, k }, { x: cx, y: b, k }];
+            if (object.shape !== 'circle') {
+                anchors.push({ x: l, y: t, k: 'end' }, { x: r, y: t, k: 'end' },
+                    { x: l, y: b, k: 'end' }, { x: r, y: b, k: 'end' });
             }
-            out.push({ x: l, y: t, k: 'end' }, { x: r, y: t, k: 'end' }, { x: l, y: b, k: 'end' }, { x: r, y: b, k: 'end' },
-                     { x: cx, y: t, k: 'mid' }, { x: cx, y: b, k: 'mid' }, { x: l, y: cy, k: 'mid' }, { x: r, y: cy, k: 'mid' },
-                     { x: cx, y: cy, k: 'mid' });
+            return anchors;
         }
 
+        let targetDrawing, targetIndex, targets = [];
         function collectTargets() {
-            const last = history[historyIndex];
-            if (targetCache.hist === history && targetCache.index === historyIndex && targetCache.last === last) {
-                return targetCache.list;
+            if (targetDrawing === currentDrawing && targetIndex === historyIndex) return targets;
+            targetDrawing = currentDrawing;
+            targetIndex = historyIndex;
+            targets = [];
+            for (const [id, record] of currentDrawing.objects) {
+                if (record.object.kind === 'brush') continue;
+                const masks = masksFor(record);
+                if (!hasVisibleGeometry(record, masks)) continue;
+                for (const point of stepTargets(record.object)) {
+                    if (isVisiblePoint(point, record, masks)) targets.push({ ...point, id });
+                }
             }
-            let from = 0;
-            for (let i = historyIndex; i >= 0; i--) {
-                const k = history[i].kind;
-                if (k === 'clear' || (k === 'paper' && history[i].blank)) { from = i + 1; break; }
-            }
-            const list = [];
-            for (let i = from; i <= historyIndex; i++) {
-                const step = history[i];
-                if ((step.kind === 'shape' || step.kind === 'scaffold') && step.start && step.end) stepTargets(step, list);
-            }
-            targetCache = { hist: history, index: historyIndex, last, list: list.length > 8000 ? list.slice(-8000) : list };
-            return targetCache.list;
+            targets = targets.slice(-8000);
+            return targets;
         }
 
-        function nearestTarget(p, tol) {
+        function nearestTarget(p, tol, excludeId) {
             let best = null, bestD = tol * tol;
             for (const t of collectTargets()) {
+                if (t.id === excludeId) continue;
                 const dx = t.x - p.x, dy = t.y - p.y, d = dx * dx + dy * dy;
                 if (d < bestD || (best && d === bestD && t.k === 'end' && best.k === 'mid')) { bestD = d; best = t; }
             }
@@ -1261,7 +1547,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
 
         // Samlet punktløsning: eksisterende punkter > gitter (+ vinkellås). Returnerer {x, y, kind}
-        function resolveSnap(raw, anchor) {
+        function resolveSnap(raw, anchor, excludeId) {
             const cl = p => ({
                 x: Math.max(0, Math.min(state.docW, p.x)),
                 y: Math.max(0, Math.min(state.docH, p.y))
@@ -1269,7 +1555,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             const c = cl(raw);
             if (!snapActive()) return { x: c.x, y: c.y, kind: null };
             if (state.snapObjects) {
-                const t = nearestTarget(c, OBJECT_SNAP_SCREEN_PX / state.cam.zoom);
+                const t = nearestTarget(c, OBJECT_SNAP_SCREEN_PX / state.cam.zoom, excludeId);
                 if (t) return { x: t.x, y: t.y, kind: t.k };
             }
             const step = snapStepWorld();
@@ -1319,41 +1605,24 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             };
         }
 
-        function setupDocument(paperId, orientation, preserveDrawing = false, fit = true) {
-            const { width: newDocW, height: newDocH } = paperDimensions(paperId, orientation);
+        function inkScale(width, height) {
+            return Math.min(2, MAX_BACKING_DIM / Math.max(width, height));
+        }
 
-            // Gem eksisterende tegning midlertidigt hvis vi skal beholde den
-            let oldImg = null;
-            let oldDocW = state.docW;
-            let oldDocH = state.docH;
-            if (preserveDrawing && docCanvas.width > 0 && docCanvas.height > 0) {
-                oldImg = document.createElement('canvas');
-                oldImg.width = docCanvas.width;
-                oldImg.height = docCanvas.height;
-                oldImg.getContext('2d').drawImage(docCanvas, 0, 0);
+        function resizeInk(canvas, {width, height}, previous) {
+            let snapshot;
+            if (previous) {
+                snapshot = document.createElement('canvas');
+                snapshot.width = canvas.width;
+                snapshot.height = canvas.height;
+                snapshot.getContext('2d').drawImage(canvas, 0, 0);
             }
-
-            state.paperId = paperId;
-            state.orientation = orientation;
-            state.docW = newDocW;
-            state.docH = newDocH;
-
-            // Beregn sikker høj opløsning til docCanvas (maks 2600px på længste led)
-            const maxSide = Math.max(newDocW, newDocH);
-            state.docScale = Math.min(2.0, MAX_BACKING_DIM / maxSide);
-
-            docCanvas.width = Math.max(1, Math.round(newDocW * state.docScale));
-            docCanvas.height = Math.max(1, Math.round(newDocH * state.docScale));
-            docCtx.setTransform(state.docScale, 0, 0, state.docScale, 0, 0);
-            docCtx.clearRect(0, 0, newDocW, newDocH);
-
-            if (oldImg) {
-                // Placer den tidligere tegning øverst til venstre (1:1 fysisk papirstørrelse)
-                docCtx.drawImage(oldImg, 0, 0, oldDocW, oldDocH);
-            }
-
-            paperBadgeLabel.textContent = `${state.paperId} · 1:${state.scaleDenom}`;
-            if (fit) fitDocumentToScreen(false, true);
+            const scale = inkScale(width, height);
+            canvas.width = Math.max(1, Math.round(width * scale));
+            canvas.height = Math.max(1, Math.round(height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(scale, 0, 0, scale, 0, 0);
+            if (snapshot) ctx.drawImage(snapshot, 0, 0, previous.width, previous.height);
         }
 
         function fittedCamera(width, height) {
@@ -2357,7 +2626,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 drawScenePaper(paperCtx, view, snapActive());
                 paperViewKey = key;
             }
-            const ink = state.isDrawing && state.mode === 'eraser' ? erasePreview : docCanvas;
+            const ink = erasedIds.size ? erasePreview : docCanvas;
             renderScene(vpCtx, view, {
                 paper: paperLayer,
                 drawInk: ctx => ctx.drawImage(ink, 0, 0, state.docW, state.docH)
@@ -2496,24 +2765,11 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             const left = -view.x / zoom, top = -view.y / zoom;
             const right = left + width / zoom, bottom = top + height / zoom;
             ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, view.x * dpr, view.y * dpr);
-            let paper = initialPaper;
-            let from = 0;
-            for (let i = historyIndex; i >= 0; i--) {
-                const step = history[i];
-                if (step.kind === 'paper' && !step.blank) continue;
-                if (step.kind !== 'clear' && step.kind !== 'paper') continue;
-                from = i + 1;
-                for (let j = i; j >= 0; j--) {
-                    if (history[j].kind === 'paper') { paper = history[j].paper; break; }
-                }
-                break;
-            }
-            let size = paperDimensions(paper.paperId, paper.orientation);
-            for (let i = from; i <= historyIndex; i++) {
-                const step = history[i];
-                if (step.kind === 'paper') {
-                    paper = step.paper;
-                    size = paperDimensions(paper.paperId, paper.orientation);
+            const first = currentDrawing.firstPaper;
+            let size = paperDimensions(first.paperId, first.orientation);
+            for (const layer of currentDrawing.layers) {
+                if (layer.kind === 'paper') {
+                    size = paperDimensions(layer.paper.paperId, layer.paper.orientation);
                     if (right > size.width) ctx.clearRect(size.width, top, right - size.width, bottom - top);
                     if (bottom > size.height) ctx.clearRect(left, size.height, right - left, bottom - size.height);
                 } else {
@@ -2521,7 +2777,11 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                     ctx.beginPath();
                     ctx.rect(0, 0, size.width, size.height);
                     ctx.clip();
-                    drawInkStep(ctx, step, paper.scaleDenom, paper.template, false);
+                    if (layer.kind === 'eraser') drawInkStep(ctx, layer);
+                    else {
+                        const record = currentDrawing.objects.get(layer.id);
+                        if (record?.at === layer.at) drawInkStep(ctx, record.object, record.paper.scaleDenom, record.paper.template, false);
+                    }
                     ctx.restore();
                 }
             }
@@ -2591,8 +2851,184 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             ctx.restore();
         }
 
+        // Geometry for erasing and legacy visibility. The same scaffold paths are used for paint.
+        class HitPaths {
+            constructor() {
+                this.lines = [];
+                this.areas = [];
+                this.lineWidth = 1;
+                this.stack = [];
+                this.beginPath();
+            }
+            save() { this.stack.push(this.lineWidth); }
+            restore() { this.lineWidth = this.stack.pop(); }
+            beginPath() { this.paths = []; this.part = null; }
+            moveTo(x, y) { this.part = [{x, y}]; this.paths.push(this.part); }
+            lineTo(x, y) {
+                if (!this.part) this.moveTo(x, y);
+                else this.part.push({x, y});
+            }
+            ellipse(x, y, rx, ry) {
+                // All shape and scaffold curves in this renderer are complete, axis-aligned ellipses.
+                const segments = Math.max(24, Math.min(256, Math.ceil(Math.PI * Math.sqrt(Math.max(rx, ry)))));
+                this.moveTo(x + rx, y);
+                for (let i = 1; i <= segments; i++) {
+                    const angle = 2 * Math.PI * i / segments;
+                    this.lineTo(x + rx * Math.cos(angle), y + ry * Math.sin(angle));
+                }
+            }
+            arc(x, y, radius) { this.ellipse(x, y, radius, radius); }
+            stroke() {
+                for (const path of this.paths) {
+                    for (let i = 1; i < path.length; i++) this.lines.push([path[i - 1], path[i], this.lineWidth / 2]);
+                }
+            }
+            fill() {
+                for (const path of this.paths) if (path.length >= 3) this.areas.push(path);
+            }
+            strokeRect(x, y, width, height) {
+                this.beginPath();
+                this.moveTo(x, y);
+                this.lineTo(x + width, y);
+                this.lineTo(x + width, y + height);
+                this.lineTo(x, y + height);
+                this.lineTo(x, y);
+                this.stroke();
+            }
+            fillRect(x, y, width, height) {
+                this.areas.push([{x, y}, {x: x + width, y}, {x: x + width, y: y + height}, {x, y: y + height}]);
+            }
+        }
+
+        function brushHitLines(object, paths) {
+            const points = object.points;
+            paths.lineWidth = object.size;
+            if (points.length === 1) {
+                const {x, y} = points[0];
+                paths.arc(x, y, Math.max(0.5, object.size / 2));
+                paths.fill();
+                return;
+            }
+            let start = points[0];
+            paths.moveTo(start.x, start.y);
+            for (let i = 1; i < points.length - 1; i++) {
+                const p = points[i], q = points[i + 1], end = {x: (p.x + q.x) / 2, y: (p.y + q.y) / 2};
+                const bends = Math.hypot(start.x + end.x - 2 * p.x, start.y + end.y - 2 * p.y);
+                const parts = Math.max(1, Math.ceil(Math.sqrt(bends)));
+                for (let j = 1; j <= parts; j++) {
+                    const t = j / parts, u = 1 - t;
+                    paths.lineTo(u * u * start.x + 2 * u * t * p.x + t * t * end.x,
+                        u * u * start.y + 2 * u * t * p.y + t * t * end.y);
+                }
+                start = end;
+            }
+            const last = points.at(-1);
+            paths.lineTo(last.x, last.y);
+            paths.stroke();
+        }
+
+        const geometryPaths = new WeakMap();
+        function hitPaths(record) {
+            const object = record.object;
+            let paths = geometryPaths.get(object);
+            if (!paths) {
+                paths = new HitPaths();
+                if (object.kind === 'brush') brushHitLines(object, paths);
+                else drawInkStep(paths, object, record.paper.scaleDenom, record.paper.template, false);
+                for (const area of paths.areas) {
+                    for (let i = 0; i < area.length; i++) paths.lines.push([area[i], area[(i + 1) % area.length], 0]);
+                }
+                geometryPaths.set(object, paths);
+            }
+            return paths;
+        }
+
+        function distance2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2; }
+
+        function projectPoint(p, a, b) {
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+            return {x: a.x + dx * t, y: a.y + dy * t};
+        }
+
+        function crossingPoint(a, b, c, d) {
+            const x = b.x - a.x, y = b.y - a.y, u = d.x - c.x, v = d.y - c.y;
+            const det = x * v - y * u;
+            if (!det) return null;
+            const i = ((c.x - a.x) * v - (c.y - a.y) * u) / det;
+            const j = ((c.x - a.x) * y - (c.y - a.y) * x) / det;
+            return i >= 0 && i <= 1 && j >= 0 && j <= 1 ? {x: a.x + x * i, y: a.y + y * i} : null;
+        }
+
+        function pointInArea(p, path) {
+            let inside = false;
+            for (let i = 0, j = path.length - 1; i < path.length; j = i++) {
+                const a = path[i], b = path[j];
+                if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+            }
+            return inside;
+        }
+
+        function masksFor(record) {
+            return currentDrawing.masks.filter(mask => mask.at > record.at && boundsMeet(record.bounds, mask.bounds));
+        }
+
+        function isVisiblePoint(p, record, masks = masksFor(record)) {
+            if (p.x < 0 || p.y < 0 || p.x > record.clipWidth || p.y > record.clipHeight) return false;
+            for (const {points, width, bounds} of masks) {
+                if (p.x < bounds.left || p.y < bounds.top || p.x > bounds.right || p.y > bounds.bottom) continue;
+                for (let i = 0; i < points.length; i++) {
+                    if (distance2(p, projectPoint(p, points[Math.max(0, i - 1)], points[i])) <= (width / 2) ** 2) return false;
+                }
+            }
+            return true;
+        }
+
+        function hasVisibleGeometry(record, masks) {
+            if (!masks.length && record.bounds.left >= 0 && record.bounds.top >= 0 &&
+                record.bounds.right <= record.clipWidth && record.bounds.bottom <= record.clipHeight) return true;
+            return hitPaths(record).lines.some(([a, b]) => {
+                const samples = Math.max(1, Math.ceil(Math.sqrt(distance2(a, b)) / 6));
+                for (let i = 0; i <= samples; i++) {
+                    const t = i / samples;
+                    if (isVisiblePoint({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t}, record, masks)) return true;
+                }
+                return false;
+            });
+        }
+
+        function eraserHits(record, start, end, radius, sweep) {
+            if (!boundsMeet(record.bounds, sweep)) return false;
+            const masks = masksFor(record);
+            const paths = hitPaths(record);
+            for (const p of [start, end]) {
+                if (isVisiblePoint(p, record, masks) && paths.areas.some(area => pointInArea(p, area))) return true;
+            }
+            for (const [a, b, halfWidth] of paths.lines) {
+                const reach = radius + halfWidth;
+                if (!boundsMeet(strokeBounds([a, b], halfWidth), sweep)) continue;
+                const crossing = crossingPoint(a, b, start, end);
+                const probes = [a, b, projectPoint(start, a, b), projectPoint(end, a, b)];
+                if (crossing) probes.push(crossing);
+                for (const p of probes) {
+                    if (distance2(p, projectPoint(p, start, end)) <= reach ** 2 &&
+                        isVisiblePoint(p, record, masks)) return true;
+                }
+                // A legacy mask can cover the nearest point while leaving a visible hit nearby.
+                if (masks.length) {
+                    const steps = Math.ceil(Math.sqrt(distance2(a, b)) / Math.max(1, radius / 2));
+                    for (let i = 1; i < steps; i++) {
+                        const t = i / steps, p = {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t};
+                        if (distance2(p, projectPoint(p, start, end)) <= reach ** 2 &&
+                            isVisiblePoint(p, record, masks)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         const erasePreview = document.createElement('canvas');
-        const eraseCtx = erasePreview.getContext('2d');
+        const erasedIds = new Set();
         let eraseWidth = 0;
         let inputType = '';
         let gestureOnly = false;
@@ -2614,13 +3050,18 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             ctx.restore();
         }
 
+        function previewErase(start, end) {
+            const count = erasedIds.size;
+            const radius = eraseWidth / 2, sweep = strokeBounds([start, end], radius);
+            for (const [id, record] of currentDrawing.objects) {
+                if (!erasedIds.has(id) && eraserHits(record, start, end, radius, sweep)) erasedIds.add(id);
+            }
+            if (count !== erasedIds.size) renderDocumentInk(erasePreview, erasedIds);
+        }
+
         function beginErase(point) {
-            erasePreview.width = docCanvas.width;
-            erasePreview.height = docCanvas.height;
-            eraseCtx.drawImage(docCanvas, 0, 0);
-            eraseCtx.setTransform(state.docScale, 0, 0, state.docScale, 0, 0);
             eraseWidth = state.eraserSize / Math.sqrt(Math.max(1, state.cam.zoom));
-            eraseSegment(eraseCtx, point, point, eraseWidth);
+            previewErase(point, point);
         }
 
         function cancelStroke() {
@@ -2628,6 +3069,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             state.snapInfo = null;
             state.pathLenPx = 0;
             state.points = [];
+            erasedIds.clear();
             if (erasePreview.width > 1) erasePreview.width = erasePreview.height = 1;
             isPanning1Finger = false;
             updateLiveHud('', false);
@@ -2645,7 +3087,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
 
         viewportCanvas.addEventListener('pointerdown', e => {
-            if (!ready || e.button !== 0 || (inputType === 'pen' && e.pointerType === 'touch')) return;
+            if (!ready || isImporting || e.button !== 0 || (inputType === 'pen' && e.pointerType === 'touch')) return;
             e.preventDefault();
             if (state.activeDrawer) closeDrawer();
             if (e.pointerType === 'pen' && inputType === 'touch') {
@@ -2696,8 +3138,8 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             const previous = state.currWorld;
             const distance = Math.hypot(pos.x-previous.x, pos.y-previous.y);
             if (!distance || (!final && distance * state.cam.zoom < 0.65)) return;
-            if (state.mode === 'eraser') eraseSegment(eraseCtx, previous, pos, eraseWidth);
-            if (state.mode === 'brush' || state.mode === 'eraser') state.points.push(pos);
+            if (state.mode === 'eraser') previewErase(previous, pos);
+            if (state.mode === 'brush') state.points.push(pos);
             if (state.mode === 'brush') state.pathLenPx += distance;
             state.currWorld = pos;
         }
@@ -2754,13 +3196,19 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 advanceStroke(e, true);
                 const start = state.startWorld, end = state.currWorld;
                 const style = {brush:state.brush, size:state.size, opacity:state.opacity, color:state.color};
-                if (state.mode === 'brush') commitStep({kind:'brush',points:state.points,...style});
-                else if (state.mode === 'eraser') commitStep({kind:'eraser',points:state.points,width:eraseWidth});
-                else if (Math.hypot(start.x-end.x,start.y-end.y) * state.cam.zoom >= 2) {
-                    commitStep({kind:state.mode, start, end, ...style, shape:state.shape,
-                        scaffoldTool:state.scaffoldTool, scaffoldOpts:{...state.scaffoldOpts},
-                        angleSnap:state.angleSnap, zoom:state.cam.zoom, exact:state.exact,
-                        ...(state.mode === 'scaffold' ? { scaleDenom: state.scaleDenom } : {})});
+                let geometry;
+                if (state.mode === 'brush') {
+                    geometry = {kind: 'brush', points: state.points, ...style};
+                } else if (state.mode === 'eraser') {
+                    if (erasedIds.size) commitStep({kind: 'delete', ids: [...erasedIds]});
+                } else if (Math.hypot(start.x - end.x, start.y - end.y) * state.cam.zoom >= 2) {
+                    geometry = {kind: state.mode, start, end, ...style, shape: state.shape,
+                        scaffoldTool: state.scaffoldTool, scaffoldOpts: state.scaffoldOpts,
+                        angleSnap: state.angleSnap, zoom: state.cam.zoom, exact: state.exact,
+                        scaleDenom: state.scaleDenom};
+                }
+                if (geometryOK(geometry)) {
+                    commitStep({kind: 'add', id: newObjectId(), object: cleanGeometry(geometry)});
                 }
             }
             cancelStroke();
@@ -3184,7 +3632,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Viskelæder</h3>
                             <button id="closeDrawerBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-2 py-1">Luk</button>
                         </div>
-                        <p class="text-xs text-slate-500">Sletter kun dine egne streger – gitteret og papirskabelonen forbliver helt intakt.</p>
+                        <p class="text-xs text-slate-500">Slet hele figurer og streger, som viskelæderet rammer. Ét strøg kan fortrydes samlet.</p>
                         <div class="space-y-1.5">
                             <div class="flex justify-between text-xs font-semibold text-slate-700">
                                 <span>Størrelse</span>
@@ -3500,42 +3948,98 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         function downloadName() {
             return (state.projectTitle || 'skitse').toLowerCase().replace(/[^a-z0-9æøå]+/g, '-') + '-' + state.paperId + '-1-' + state.scaleDenom;
         }
-        function portableHistory() {
-            let paper = initialPaper;
-            let resetAt = -1;
-            let resetPaper = initialPaper;
-            for (let i = 0; i <= historyIndex; i++) {
-                const step = history[i];
-                if (step.kind === 'paper') paper = step.paper;
-                if (step.kind === 'clear' || (step.kind === 'paper' && step.blank)) {
-                    resetAt = i;
-                    resetPaper = paper;
-                }
-            }
-            const steps = history.slice(resetAt + 1, historyIndex + 1);
-            if (resetAt >= 0) steps.unshift({kind:'paper', paper:resetPaper, blank:true});
-            return steps;
+        function saveEditableJournal() {
+            const id = newObjectId();
+            const encoded = JSON.stringify({version: drawingVersion, id, steps: history, cursor: historyIndex})
+                .replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
+            const position = portableSource.indexOf(seedMarker) + seedMarker.length;
+            return new Blob([portableSource.slice(0, position), encoded, portableSource.slice(position)],
+                {type: 'text/html;charset=utf-8'});
         }
+
         function exportEditable() {
             try {
-                const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16)).join('-');
-                const steps = portableHistory();
-                const encoded = JSON.stringify({version:1,id,steps,cursor:steps.length - 1})
-                    .replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
-                const position = portableSource.indexOf(seedMarker) + seedMarker.length;
-                downloadBlob(new Blob([portableSource.slice(0,position),encoded,portableSource.slice(position)],
-                    {type:'text/html;charset=utf-8'}),downloadName() + '-redigerbar.html');
+                downloadBlob(saveEditableJournal(), downloadName() + '-redigerbar.html');
+                hasRecoveryCopy = true;
                 closeExport();
                 showToast('Åbn HTML-kopien for at tegne videre');
             } catch {
                 showToast('Kunne ikke hente kopien');
             }
         }
+
         const exportDialog = document.getElementById('exportDialog');
+        const importInput = document.getElementById('importSketchFile');
+        const importButton = document.getElementById('importSketch');
+        const homeButton = document.getElementById('localSketch');
+
         function closeExport() { exportDialog.close(); }
+
+        function navigateToDrawing(id) {
+            const url = new URL(location.href);
+            if (id) url.searchParams.set('skitse', id);
+            else url.searchParams.delete('skitse');
+            if (url.href === location.href) {
+                closeExport();
+                showToast('Skitsefilen er allerede åben');
+            } else {
+                location.assign(url.href);
+            }
+        }
+
+        function readImport(text) {
+            if (text.trimStart().startsWith('{')) return parseDrawingSeed(text);
+            // Template documents never run imported scripts or load images or frames.
+            const template = document.createElement('template');
+            template.innerHTML = text;
+            const markers = template.content.querySelectorAll('[id="skitseData"]');
+            if (markers.length !== 1 || !markers[0].matches('script[type="application/json"]')) {
+                throw new Error('Skitsefilens data mangler eller er tvetydige');
+            }
+            return parseDrawingSeed(markers[0].textContent);
+        }
+
+        async function canLeaveDraft() {
+            await writeQueue;
+            if (!unsavedChanges || hasRecoveryCopy) return true;
+            showToast('Hent en kopi af kladden, før du skifter skitse');
+            return false;
+        }
+
         saveBtn.addEventListener('click', () => { closeDrawer(); exportDialog.showModal(); });
         document.getElementById('exportEditable').addEventListener('click', exportEditable);
         document.getElementById('closeExport').addEventListener('click', closeExport);
+        homeButton.hidden = !importedId;
+        homeButton.addEventListener('click', async () => {
+            if (!isImporting && await canLeaveDraft()) navigateToDrawing(null);
+        });
+        importButton.addEventListener('click', () => importInput.click());
+        importInput.addEventListener('change', async () => {
+            const file = importInput.files[0];
+            importInput.value = '';
+            if (!file || isImporting) return;
+            isImporting = true;
+            importButton.disabled = true;
+            try {
+                if (!await canLeaveDraft()) return;
+                if (file.size > maxDrawingBytes) throw new Error('Skitsefilen er for stor');
+                const seed = readImport(await file.text());
+                const db = await openDraftDB(newDraftName(seed.id));
+                try {
+                    await initializeDraft(db, seed);
+                    const stored = await readDraft(db);
+                    validatedDraft(stored, drawingVersion);
+                } finally {
+                    db.close();
+                }
+                navigateToDrawing(seed.id);
+            } catch {
+                showToast('Skitsefilen kunne ikke åbnes eller gemmes');
+            } finally {
+                isImporting = false;
+                importButton.disabled = false;
+            }
+        });
 
         document.getElementById('exportPng').addEventListener('click', async () => {
             closeExport();
@@ -3593,61 +4097,58 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         window.visualViewport?.addEventListener('scroll', scheduleViewportResize);
         screen.orientation?.addEventListener('change', scheduleViewportResize);
 
-        function loadHistory(steps, index) {
-            if (!Array.isArray(steps) || !Number.isInteger(index) || index < -1 || index >= steps.length)
-                throw new Error('Ugyldig kladde');
-            checkpointIndex = -1;
+        function loadHistory({steps, cursor}) {
+            const drawing = replayDrawing(steps, cursor);
             history = steps;
-            historyIndex = index;
-            rebuildInk(index);
+            historyIndex = cursor;
+            currentDrawing = drawing;
+            syncPaper();
+            renderDocumentInk();
         }
 
         async function start() {
-            let fallbackSteps = [];
-            let fallbackCursor = -1;
+            let fallback = {steps: [], cursor: -1};
             loadPrefs();
             resizeViewport();
-            setupDocument(state.paperId, state.orientation);
-            updateNavHighlights();
-            updateUndoRedoButtons();
+            syncPaper();
+            renderDocumentInk();
             try {
-                const seed = seedText.trim() ? JSON.parse(seedText) : null;
-                if (seed) {
-                    if (seed.version !== 1 || typeof seed.id !== 'string' || !Array.isArray(seed.steps) ||
-                        !Number.isInteger(seed.cursor) || seed.cursor < -1 || seed.cursor >= seed.steps.length) {
-                        throw new Error('Ugyldig skitsefil');
+                const source = !importedId && seedText.trim() ? parseDrawingSeed(seedText) : null;
+                if (source) fallback = source;
+                const id = importedId || source?.id;
+                draftDB = await openDraftDB(newDraftName(id));
+                let draft = await readDraft(draftDB);
+                if (!draft.meta && !importedId) {
+                    const legacy = await readLegacyDraft(source?.id);
+                    if (legacy) fallback = legacy;
+                    if (legacy || source) {
+                        await initializeDraft(draftDB, fallback);
+                        draft = await readDraft(draftDB);
                     }
-                    loadHistory(seed.steps, seed.cursor);
-                    fallbackSteps = seed.steps;
-                    fallbackCursor = seed.cursor;
-                    fitDocumentToScreen(false,true);
                 }
-                draftDB = await openDraftDB(seed?.id);
-                const { meta, steps } = await readDraft(draftDB);
-                if (meta) {
-                    if (!Number.isInteger(meta.cursor) || meta.cursor < -1 || meta.cursor >= steps.length ||
-                        !Number.isInteger(meta.revision)) throw new Error('Ugyldig kladde');
-                    loadHistory(steps, meta.cursor);
-                    draftRevision = meta.revision;
-                    fitDocumentToScreen(false, true);
-                }
-                if (!meta && seed) persistStep(historyIndex,history.slice());
-                else setStatus(meta ? 'Gemt på enheden' : 'Ny kladde');
-            } catch (error) {
+                if (draft.meta) {
+                    const data = validatedDraft(draft, drawingVersion);
+                    loadHistory(data);
+                    draftRevision = draft.meta.revision;
+                    setStatus('Gemt på enheden');
+                } else if (importedId) {
+                    throw new Error('Skitsekladden findes ikke på enheden');
+                } else setStatus('Ny kladde');
+            } catch {
                 draftFailed = true;
-                loadHistory(fallbackSteps, fallbackCursor);
-                fitDocumentToScreen(false,true);
+                loadHistory(fallback);
                 setStatus('Kladde utilgængelig · hent kopi', true);
             } finally {
+                fitDocumentToScreen(false, true);
                 updateUndoRedoButtons();
-                updateSnapUI();
+                updateNavHighlights();
                 matchPaperContrast(initialPaper.template);
                 ready = true;
                 document.body.inert = false;
                 requestRender();
             }
         }
-        window.skitsebraetCanReload = () => ready && !pendingWrites && !draftFailed
+        window.skitsebraetCanReload = () => ready && !isImporting && !pendingWrites && !draftFailed
             && !activePointers.size && !state.isDrawing && !state.activeDrawer
             && !document.querySelector('dialog[open]')
             && state.scaffoldOpts.customDimText === committedDimensionText;

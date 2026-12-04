@@ -1,7 +1,8 @@
 # Scaffboard · SkitseBræt + StilladsSkitse
 
-Arbejdskopien i `app/` indeholder SkitseBræt med rettelserne fra fase 1. StilladsSkitse ligger som kørbar reference i `baseline/`.
+Arbejdskopien i `app/` indeholder SkitseBræt med objektjournal og kladdemigrering fra fase 2. StilladsSkitse ligger som kørbar reference i `baseline/`.
 
+- [Fase 2 og verifikation](PHASE_2.md)
 - [Fase 1 og verifikation](PHASE_1.md)
 - [Baseline-resultater](BASELINE_RESULTS.md)
 - [Kildekort](SOURCE_MAP.md)
@@ -15,7 +16,7 @@ Arbejdskopien i `app/` indeholder SkitseBræt med rettelserne fra fase 1. Stilla
 python -m http.server 8765 --bind 127.0.0.1 --directory app
 ```
 
-Åbn `http://127.0.0.1:8765/` i Chromium. Brug `PYTHONDONTWRITEBYTECODE=1 python tests/phase1.py` fra projektroden til regressionstesten med Python, Playwright og Chromium.
+Åbn `http://127.0.0.1:8765/` i Chromium. Brug `PYTHONDONTWRITEBYTECODE=1 python tests/phase2.py` fra projektroden til regressionstesten med Python, Playwright og Chromium. Fase 1-prøverne kan køres fra commit `4796aae`.
 
 ## Kør referencerne lokalt
 

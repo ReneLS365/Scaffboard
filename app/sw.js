@@ -1,4 +1,4 @@
-const cacheName = 'skitsebraet-shell-3';
+const cacheName = 'skitsebraet-shell-4';
 const scope = new URL(self.registration.scope);
 const files = new Map([
     ['./', /^(text\/html|application\/xhtml\+xml)$/i],
