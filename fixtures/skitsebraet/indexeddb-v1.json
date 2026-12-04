@@ -1,0 +1,262 @@
+{
+  "database": "SkitseBraet-v3:/SkitseBraet/",
+  "version": 1,
+  "meta": {
+    "cursor": 7,
+    "revision": 10
+  },
+  "keys": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "steps": [
+    {
+      "kind": "paper",
+      "paper": {
+        "paperId": "A3",
+        "orientation": "portrait",
+        "scaleDenom": 50,
+        "template": "white",
+        "projectTitle": "Fase 0 · Mål æøå"
+      },
+      "blank": false
+    },
+    {
+      "kind": "scaffold",
+      "start": {
+        "x": 144.80213903743308,
+        "y": 345.88235294117646
+      },
+      "end": {
+        "x": 304.2673796791443,
+        "y": 345.88235294117646
+      },
+      "brush": "liner",
+      "size": 2.5,
+      "opacity": 1,
+      "color": "#1e293b",
+      "shape": "free",
+      "scaffoldTool": "dimension",
+      "scaffoldOpts": {
+        "bayMeters": 2.5,
+        "liftMeters": 2,
+        "guardrails": true,
+        "braces": true,
+        "showDims": true,
+        "roofType": "gable",
+        "customDimText": ""
+      },
+      "angleSnap": true,
+      "zoom": 0.4452380952380952,
+      "exact": false
+    },
+    {
+      "kind": "scaffold",
+      "start": {
+        "x": 144.80213903743308,
+        "y": 469.4117647058824
+      },
+      "end": {
+        "x": 304.2673796791443,
+        "y": 469.4117647058824
+      },
+      "brush": "liner",
+      "size": 2.5,
+      "opacity": 1,
+      "color": "#1e293b",
+      "shape": "free",
+      "scaffoldTool": "dimension",
+      "scaffoldOpts": {
+        "bayMeters": 2.5,
+        "liftMeters": 2,
+        "guardrails": true,
+        "braces": true,
+        "showDims": true,
+        "roofType": "gable",
+        "customDimText": "Fast mål · æøå"
+      },
+      "angleSnap": true,
+      "zoom": 0.4452380952380952,
+      "exact": false
+    },
+    {
+      "kind": "paper",
+      "paper": {
+        "paperId": "A3",
+        "orientation": "portrait",
+        "scaleDenom": 100,
+        "template": "white",
+        "projectTitle": "Fase 0 · Mål æøå"
+      },
+      "blank": false
+    },
+    {
+      "kind": "shape",
+      "start": {
+        "x": 133.57219251336892,
+        "y": 637.8609625668449
+      },
+      "end": {
+        "x": 504.1604278074866,
+        "y": 637.8609625668449
+      },
+      "brush": "liner",
+      "size": 2.5,
+      "opacity": 1,
+      "color": "#1e293b",
+      "shape": "line",
+      "scaffoldTool": "facade",
+      "scaffoldOpts": {
+        "bayMeters": 2.5,
+        "liftMeters": 2,
+        "guardrails": true,
+        "braces": true,
+        "showDims": true,
+        "roofType": "gable",
+        "customDimText": ""
+      },
+      "angleSnap": true,
+      "zoom": 0.4452380952380952,
+      "exact": false
+    },
+    {
+      "kind": "shape",
+      "start": {
+        "x": 144.80213903743308,
+        "y": 750.1604278074867
+      },
+      "end": {
+        "x": 279.56149732620315,
+        "y": 750.1604278074867
+      },
+      "brush": "liner",
+      "size": 2.5,
+      "opacity": 1,
+      "color": "#1e293b",
+      "shape": "line",
+      "scaffoldTool": "facade",
+      "scaffoldOpts": {
+        "bayMeters": 2.5,
+        "liftMeters": 2,
+        "guardrails": true,
+        "braces": true,
+        "showDims": true,
+        "roofType": "gable",
+        "customDimText": ""
+      },
+      "angleSnap": true,
+      "zoom": 0.4452380952380952,
+      "exact": false
+    },
+    {
+      "kind": "eraser",
+      "points": [
+        {
+          "x": 268.33155080213896,
+          "y": 604.1711229946525
+        },
+        {
+          "x": 268.33155080213896,
+          "y": 612.5935828877006
+        },
+        {
+          "x": 268.33155080213896,
+          "y": 621.0160427807486
+        },
+        {
+          "x": 268.33155080213896,
+          "y": 629.4385026737968
+        },
+        {
+          "x": 268.33155080213896,
+          "y": 637.8609625668449
+        },
+        {
+          "x": 268.33155080213896,
+          "y": 646.2834224598931
+        },
+        {
+          "x": 268.33155080213896,
+          "y": 654.7058823529412
+        },
+        {
+          "x": 268.33155080213896,
+          "y": 663.1283422459893
+        },
+        {
+          "x": 268.33155080213896,
+          "y": 671.5508021390375
+        }
+      ],
+      "width": 24
+    },
+    {
+      "kind": "eraser",
+      "points": [
+        {
+          "x": 133.57219251336892,
+          "y": 750.1604278074867
+        },
+        {
+          "x": 153.2245989304812,
+          "y": 750.1604278074867
+        },
+        {
+          "x": 172.8770053475935,
+          "y": 750.1604278074867
+        },
+        {
+          "x": 192.5294117647058,
+          "y": 750.1604278074867
+        },
+        {
+          "x": 212.1818181818181,
+          "y": 750.1604278074867
+        },
+        {
+          "x": 231.8342245989304,
+          "y": 750.1604278074867
+        },
+        {
+          "x": 251.4866310160427,
+          "y": 750.1604278074867
+        },
+        {
+          "x": 271.139037433155,
+          "y": 750.1604278074867
+        },
+        {
+          "x": 290.7914438502673,
+          "y": 750.1604278074867
+        }
+      ],
+      "width": 24
+    },
+    {
+      "kind": "paper",
+      "paper": {
+        "paperId": "A3",
+        "orientation": "portrait",
+        "scaleDenom": 50,
+        "template": "white",
+        "projectTitle": "Fase 0 · Mål æøå"
+      },
+      "blank": true
+    }
+  ],
+  "preferences": {
+    "snapToGrid": true,
+    "snapStepId": "auto",
+    "snapObjects": true,
+    "showMeasure": true,
+    "loupe": true,
+    "angleSnap": true
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "chromium": "156.0.8078.79",
+  "headless": true,
+  "tests": [
+    {
+      "test": "SB-01",
+      "status": "PASS",
+      "detail": "1:50-mållinje på 159,47 verdens-px vises som 1,99 m før/efter 1:100 og genindlæsning. Egen måltekst overlever. Legacy-trinnet har intet scaleDenom."
+    },
+    {
+      "test": "SB-02",
+      "status": "PASS",
+      "detail": "Delvist/helt pixelvisket streg [[114, 121, 132, 255], [255, 255, 255, 255], [255, 255, 255, 255]]. Identiske canvas-pixels efter genåbning, Gendan til blankt ark og ny gren afkorter Gendan."
+    },
+    {
+      "test": "SB-03",
+      "status": "PASS",
+      "detail": "Original eksport gav v1-HTML med 8 aktive trin, blank kopi med 1 papirtrin og PNG 1839 × 2600."
+    },
+    {
+      "test": "SB-04-fil",
+      "status": "BLOKERET",
+      "detail": "Cloud Chromium blokerer file://. Fallback leverer alene HTML-filen via Playwright-route i offline kontekst."
+    },
+    {
+      "test": "SB-04",
+      "status": "PASS",
+      "detail": "Original v1-HTML (offline isoleret HTML-route) åbnede i frisk offline profil med samme canvas, 0 PWA-elementer og 0 yderligere HTTP(S)-requests."
+    },
+    {
+      "test": "SB-05",
+      "status": "REPRODUCERET",
+      "detail": "Touch-lup kopierer viewportCanvas til sig selv med 2,6×. Canvas-spor målte kilderektangel og destination under simuleret CDP-berøring."
+    },
+    {
+      "test": "SB-06-320-stående",
+      "status": "PASS",
+      "detail": "{'chip': 240, 'overlap': False, 'viewport': [320, 720], 'lowerGap': 15}"
+    },
+    {
+      "test": "SB-06-320-liggende",
+      "status": "PASS",
+      "detail": "{'chip': 240, 'overlap': False, 'viewport': [720, 320], 'lowerGap': 15}"
+    },
+    {
+      "test": "SB-06-320-lav",
+      "status": "REPRODUCERET",
+      "detail": "320 × 360 CSS-px under snap: {'chipRight': 248.1875, 'zoomLeft': 88, 'overlap': True}"
+    },
+    {
+      "test": "SB-06-360-stående",
+      "status": "PASS",
+      "detail": "{'chip': 234, 'overlap': False, 'viewport': [360, 720], 'lowerGap': 15}"
+    },
+    {
+      "test": "SB-06-360-liggende",
+      "status": "PASS",
+      "detail": "{'chip': 234, 'overlap': False, 'viewport': [720, 360], 'lowerGap': 15}"
+    },
+    {
+      "test": "SB-06-390-stående",
+      "status": "PASS",
+      "detail": "{'chip': 234, 'overlap': False, 'viewport': [390, 720], 'lowerGap': 15}"
+    },
+    {
+      "test": "SB-06-390-liggende",
+      "status": "PASS",
+      "detail": "{'chip': 234, 'overlap': False, 'viewport': [720, 390], 'lowerGap': 15}"
+    },
+    {
+      "test": "SB-07",
+      "status": "REPRODUCERET",
+      "detail": "Ved fokus i projektnavn og simuleret højdereduktion 620→310 CSS-px blev fit-zoom ændret fra 28% til 9%."
+    },
+    {
+      "test": "SB-06-430-stående",
+      "status": "PASS",
+      "detail": "{'chip': 234, 'overlap': False, 'viewport': [430, 720], 'lowerGap': 15}"
+    },
+    {
+      "test": "SB-06-430-liggende",
+      "status": "PASS",
+      "detail": "{'chip': 234, 'overlap': False, 'viewport': [720, 430], 'lowerGap': 15}"
+    },
+    {
+      "test": "SB-08",
+      "status": "PASS",
+      "detail": "CDP-touch i alle fire bredder: linje committet én gang, pinch zoomede uden nyt trin, skærmlås stoppede pinch, touchCancel kasserede preview."
+    },
+    {
+      "test": "SB-09",
+      "status": "PASS",
+      "detail": "Anden fane viste revisionskonflikt. Første fanes kladde og revision var uændrede."
+    },
+    {
+      "test": "SB-10-install",
+      "status": "IKKE OBSERVERET",
+      "detail": "Chromium headless leverede 0 beforeinstallprompt-signal(er)."
+    },
+    {
+      "test": "SB-10-offline",
+      "status": "REPRODUCERET",
+      "detail": "Offline rodnavigation åbnede kladden. Kun startsiden i shell-2. Fem direkte offlineforespørgsler fejlede. Browserens ressourcefejl: ['/SkitseBraet/icon-192.png', '/SkitseBraet/icon-512-maskable.png', '/SkitseBraet/icon-512.png', '/SkitseBraet/install.js', '/SkitseBraet/manifest.webmanifest']."
+    },
+    {
+      "test": "SB-11",
+      "status": "REPRODUCERET",
+      "detail": "Streg helt hvidt udvisket i det målte udsnit. Hover 2 px fra dens gamle slutpunkt viste Endepunkt."
+    },
+    {
+      "test": "SS-07",
+      "status": "PASS",
+      "detail": "Direkte modelprøve: dækkote 4,12 m gav 12 cm spindel, to 200 cm-rammer og dækkoterne 2,12/4,12. Manglende spindelgrænse gav åbent punkt."
+    },
+    {
+      "test": "SS-01",
+      "status": "PASS",
+      "detail": "L-hus (6 sider) plus frit 90°-hjørne (2 facader). 8 facader, 25 fag. Sidemål, profil, supplerende mål, facadenote og manuelt fag overlevede genindlæsning."
+    },
+    {
+      "test": "SS-02",
+      "status": "PASS",
+      "detail": "Pakkelisterettelse foot +3, pakket 65, CSV med åbne punkter. Sammenlignede alle 28 pakkelinjer efter JSON-import."
+    },
+    {
+      "test": "SS-03",
+      "status": "PASS",
+      "detail": "Plan, facade og 3D gav tre forskellige PNG på 2400 × 1616. Ingen build.json- eller sw.js-kald ved HTTP-start af den vedhæftede HTML."
+    },
+    {
+      "test": "SS-04",
+      "status": "PASS",
+      "detail": "Målkladde genåbnede 3,67 m efter reload, mens gemt plan holdt 3,41 m. Ugyldig schema 999 ændrede ingen localStorage-nøgler."
+    },
+    {
+      "test": "SS-05-fil",
+      "status": "BLOKERET",
+      "detail": "Cloud Chromium blokerer file://. Fallback leverer alene HTML-filen via Playwright-route i offline kontekst."
+    },
+    {
+      "test": "SS-05",
+      "status": "PASS",
+      "detail": "Portabel HTML (offline isoleret HTML-route) åbnede i frisk offline profil. Identisk model og pakkeliste. 0 yderligere HTTP(S)-requests. Målkladden fandtes kun i localStorage-kopien."
+    },
+    {
+      "test": "SS-06",
+      "status": "PASS",
+      "detail": "390 CSS-px simuleret touch: pinch ændrede zoom uden projektændring. Tryk skiftede til facade og 3D."
+    },
+    {
+      "test": "G-01",
+      "status": "PASS",
+      "detail": "Begge syntetiske lagersnapshots indlæst i nye, adskilte Chromium-kontekster. Gendan-gren, fagmodel, præferencer og uafsluttet målkladde blev bevaret."
+    }
+  ]
+}

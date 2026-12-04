@@ -1,0 +1,42 @@
+# SkitseBræt + StilladsSkitse · fase 0
+
+- [Baseline-resultater](BASELINE_RESULTS.md)
+- [Kildekort](SOURCE_MAP.md)
+- [Migrations- og regressionsmatrix](MIGRATION_REGRESSION.md)
+- [Filmanifest med SHA-256](baseline/SHA256SUMS)
+- [Vedhæftet plan](PLAN.md)
+
+## Kør referencerne lokalt
+
+**Automatiske prøver.** Kør fra projektroden med Python, Playwright og Chromium. Testen starter en kortlivet loopback-server på en ledig port, bruger friske browserkontekster og opdaterer de syntetiske fixtures og `tests/test-run.json`.
+
+```bash
+sha256sum -c baseline/SHA256SUMS
+python tests/baseline.py
+```
+
+Brug `python tests/baseline.py --chromium /sti/til/chromium` hvis Chromium findes et andet sted. Brug `--only skitse_mouse` eller tilsvarende gruppenavn for en enkelt prøve. Før en ny kørsel kan fixture-filerne kopieres, hvis den nuværende filidentitet eller de aktuelle billeder skal beholdes til direkte sammenligning.
+
+**Manuel reference.** Kør i en ny, lokal browserprofil og vælg en ledig localhost-port. Åbn SkitseBræt på mappens rod-URL, så service workerens navigation matcher dens scope.
+
+```bash
+python -m http.server 8765 --bind 127.0.0.1 --directory baseline
+```
+
+- SkitseBræt på `http://127.0.0.1:8765/SkitseBraet/`
+- StilladsSkitse på `http://127.0.0.1:8765/StilladsSkitse-v3.html`
+
+## Syntetiske testdata
+
+| Fil | Indhold |
+| --- | --- |
+| [SkitseBræt v1 HTML](fixtures/skitsebraet/drawing-v1.html) | To mållinjer ved 1:50, eget dansk mål, skift til 1:100, delvist og helt maskeret streg |
+| [SkitseBræt tomt v1-ark](fixtures/skitsebraet/blank-after-reset-v1.html) | Portabel kopi efter blankt ark ved 1:50 |
+| [SkitseBræt IndexedDB-snapshot](fixtures/skitsebraet/indexeddb-v1.json) | Faktiske records med den blanke handling i Gendan-grenen og den aktive tegning ved cursor 7 |
+| [SkitseBræt PNG](fixtures/skitsebraet/drawing.png) | Original PNG-eksport til sammenligning |
+| [StilladsSkitse JSON](fixtures/stilladsskitse/project.skitse.json) · [HTML](fixtures/stilladsskitse/project-offline.html) | Samme syntetiske fagplan med native og portable eksport |
+| [StilladsSkitse localStorage](fixtures/stilladsskitse/localstorage.json) | Aktuel fagplan, målkladde og præferencer som de lokale værdier |
+| [StilladsSkitse modelresultat](fixtures/stilladsskitse/model-reference.json) · [Højde](fixtures/stilladsskitse/height-reference.json) | Sammenligningsgrundlag for koordinater, fag, højder, åbne punkter, noter og pakkeliste |
+| [Plan](fixtures/stilladsskitse/view-plan.png) · [Facade](fixtures/stilladsskitse/view-front.png) · [3D](fixtures/stilladsskitse/view-iso.png) · [CSV](fixtures/stilladsskitse/packing.csv) | Originale eksporter til visuel og faglig regression |
+
+Den fastfrosne kode er på Git-tagget `phase-0-inputs`. Den lokale integrationsgren har hverken fjernlager eller live-pipeline.

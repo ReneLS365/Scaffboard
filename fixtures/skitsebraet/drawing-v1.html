@@ -1,0 +1,3495 @@
+<!DOCTYPE html>
+<html lang="da"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>SkitseBræt 3 – Mobil Tegnebræt &amp; Stillads-Skitse</title>
+    
+    
+    
+    
+    <meta name="theme-color" content="#e2e8f0">
+    <style>
+        /* Tegnearket styrer berøring. Panelerne bruger browserens rulning. */
+        html, body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overscroll-behavior: none;
+            touch-action: auto;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            height: 100%;
+            height: 100dvh;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #dbe3ec;
+        }
+
+        /* Skjuler scrollbars i paneler */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Bløde glidende overgange ved fuldskærmstilstand */
+        .ui-top-hidden {
+            transform: translateY(-150%);
+            opacity: 0;
+            pointer-events: none !important;
+        }
+        .ui-bottom-hidden {
+            transform: translateY(150%);
+            opacity: 0;
+            pointer-events: none !important;
+        }
+        .ui-right-hidden {
+            transform: translateX(150%);
+            opacity: 0;
+            pointer-events: none !important;
+        }
+
+        /* Mobilvenlige skydere (range sliders) med god tommelfinger-størrelse */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #2563eb;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+            margin-top: -9px;
+        }
+.-translate-x-1\/2 { translate:-50% 0 }
+.-translate-y-2 { transform:translateY(-.5rem) }
+.accent-amber-500 { accent-color:#a94f05 }
+.accent-blue-600 { accent-color:#245dcc }
+.aspect-square { aspect-ratio:1 }
+.bg-amber-100 { background-color:#fef3c7 }
+.bg-amber-50 { background-color:#fffbeb }
+.bg-amber-500 { background-color:#a94f05 }
+.bg-amber-500\/90 { background-color:#a94f05e6 }
+.bg-blue-50 { background-color:#eff6ff }
+.bg-blue-50\/60 { background-color:#eff6ff99 }
+.bg-blue-50\/70 { background-color:#eff6ffb2 }
+.bg-blue-600 { background-color:#245dcc }
+.bg-rose-100 { background-color:#ffe4e6 }
+.bg-rose-600 { background-color:#be123c }
+.bg-sky-400 { background-color:#38bdf8 }
+.bg-slate-100 { background-color:#f1f5f9 }
+.bg-slate-100\/90 { background-color:#f1f5f9e6 }
+.bg-slate-200 { background-color:#e2e8f0 }
+.bg-slate-50 { background-color:#f8fafc }
+.bg-slate-900 { background-color:#0f172a }
+.bg-slate-900\/50 { background-color:#0f172a80 }
+.bg-slate-900\/70 { background-color:#0f172ab2 }
+.bg-slate-900\/90 { background-color:#0f172ae6 }
+.bg-transparent { background:transparent }
+.bg-white { background-color:#ffffff }
+.bg-white\/92 { background-color:#ffffffeb }
+.bg-white\/94 { background-color:#fffffff0 }
+.bg-white\/96 { background-color:#fffffff5 }
+.block { display:block }
+.border { border-width:1px }
+.border-0 { border-width:0 }
+.border-2 { border-width:2px }
+.border-amber-500 { border-color:#a94f05 }
+.border-b { border-bottom-width:1px }
+.border-blue-600 { border-color:#245dcc }
+.border-slate-100 { border-color:#f1f5f9 }
+.border-slate-200 { border-color:#e2e8f0 }
+.border-slate-200\/80 { border-color:#e2e8f0cc }
+.border-slate-200\/90 { border-color:#e2e8f0e6 }
+.border-slate-300 { border-color:#cbd5e1 }
+.border-t { border-top-width:1px }
+.border-white\/10 { border-color:#ffffff1a }
+.border-white\/15 { border-color:#ffffff26 }
+.bottom-2\.5 { bottom:0.625rem }
+.bottom-24 { bottom:6.0rem }
+.bottom-\[4\.75rem\] { bottom:4.75rem }
+.cursor-crosshair { cursor:crosshair }
+.cursor-pointer { cursor:pointer }
+.fixed { position:fixed }
+.flex { display:flex }
+.flex-1 { flex:1 1 0%;min-width:0 }
+.flex-col { flex-direction:column }
+.flex-wrap { flex-wrap:wrap }
+.font-bold { font-weight:700 }
+.font-medium { font-weight:500 }
+.font-mono { font-family:monospace }
+.font-semibold { font-weight:600 }
+.gap-0\.5 { gap:0.125rem }
+.gap-1 { gap:0.25rem }
+.gap-1\.5 { gap:0.375rem }
+.gap-2 { gap:0.5rem }
+.gap-3 { gap:0.75rem }
+.grid { display:grid }
+.grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.grid-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.grid-cols-4 { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.grid-cols-8 { grid-template-columns:repeat(8,minmax(0,1fr)) }
+.h-10 { height:2.5rem }
+.h-11 { height:2.75rem }
+.h-12 { height:3.0rem }
+.h-2 { height:0.5rem }
+.h-3\.5 { height:0.875rem }
+.h-4 { height:1.0rem }
+.h-5 { height:1.25rem }
+.h-6 { height:1.5rem }
+.h-8 { height:2.0rem }
+.h-9 { height:2.25rem }
+.h-full { height:100% }
+.h-px { height:1px }
+.hidden { display:none }
+.inline-flex { display:inline-flex }
+.inset-0 { inset:0 }
+.items-center { align-items:center }
+.justify-between { justify-content:space-between }
+.justify-center { justify-content:center }
+.justify-end { justify-content:flex-end }
+.leading-snug { line-height:1.35 }
+.leading-tight { line-height:1.2 }
+.left-1\/2 { left:50% }
+.left-2\.5 { left:0.625rem }
+.max-h-\[56dvh\] { max-height:56dvh }
+.max-h-\[92dvh\] { max-height:92dvh }
+.max-w-\[90vw\] { max-width:90vw }
+.max-w-full { max-width:100% }
+.max-w-lg { max-width:32rem }
+.max-w-xs { max-width:20rem }
+.mb-0\.5 { margin-bottom:0.125rem }
+.mb-1 { margin-bottom:0.25rem }
+.mb-1\.5 { margin-bottom:0.375rem }
+.ml-0\.5 { margin-left:0.125rem }
+.mt-0\.5 { margin-top:0.125rem }
+.mt-1 { margin-top:0.25rem }
+.mx-0\.5 { margin-inline:0.125rem }
+.mx-auto { margin-inline:auto }
+.opacity-0 { opacity:0.0 }
+.opacity-100 { opacity:1.0 }
+.opacity-35 { opacity:0.35 }
+.origin-bottom { transform-origin:bottom }
+.overflow-hidden { overflow:hidden }
+.overflow-y-auto { overflow-y:auto }
+.p-0\.5 { padding:0.125rem }
+.p-1 { padding:0.25rem }
+.p-1\.5 { padding:0.375rem }
+.p-2 { padding:0.5rem }
+.p-2\.5 { padding:0.625rem }
+.p-3 { padding:0.75rem }
+.p-3\.5 { padding:0.875rem }
+.p-4 { padding:1.0rem }
+.p-5 { padding:1.25rem }
+.pointer-events-auto { pointer-events:auto }
+.pointer-events-none { pointer-events:none }
+.pt-1 { padding-top:0.25rem }
+.px-1 { padding-inline:0.25rem }
+.px-2 { padding-inline:0.5rem }
+.px-2\.5 { padding-inline:0.625rem }
+.px-3 { padding-inline:0.75rem }
+.px-3\.5 { padding-inline:0.875rem }
+.px-4 { padding-inline:1.0rem }
+.px-5 { padding-inline:1.25rem }
+.py-0\.5 { padding-block:0.125rem }
+.py-1 { padding-block:0.25rem }
+.py-1\.5 { padding-block:0.375rem }
+.py-2 { padding-block:0.5rem }
+.py-2\.5 { padding-block:0.625rem }
+.py-3\.5 { padding-block:0.875rem }
+.relative { position:relative }
+.right-2\.5 { right:0.625rem }
+.right-3 { right:0.75rem }
+.ring-1 { box-shadow:0 0 0 1px currentColor }
+.rounded-2xl { border-radius:15px }
+.rounded-3xl { border-radius:19px }
+.rounded-full { border-radius:999px }
+.rounded-lg { border-radius:8px }
+.rounded-xl { border-radius:10px }
+.scale-100 { scale:1.0 }
+.scale-110 { scale:1.1 }
+.scale-90 { scale:0.9 }
+.shadow-2xl { box-shadow:0 3px 14px #25385120 }
+.shadow-inner { box-shadow:0 3px 14px #25385120 }
+.shadow-lg { box-shadow:0 3px 14px #25385120 }
+.shadow-md { box-shadow:0 3px 14px #25385120 }
+.shadow-sm { box-shadow:0 3px 14px #25385120 }
+.shadow-xl { box-shadow:0 3px 14px #25385120 }
+.shrink-0 { flex-shrink:0 }
+.space-y-1 > * + * { margin-top:0.25rem }
+.space-y-1\.5 > * + * { margin-top:0.375rem }
+.space-y-2 > * + * { margin-top:0.5rem }
+.space-y-2\.5 > * + * { margin-top:0.625rem }
+.space-y-3 > * + * { margin-top:0.75rem }
+.space-y-4 > * + * { margin-top:1.0rem }
+.tabular-nums { font-variant-numeric:tabular-nums }
+.text-\[10px\] { font-size:10px }
+.text-\[11px\] { font-size:11px }
+.text-amber-700 { color:#92400e }
+.text-amber-800 { color:#78350f }
+.text-base { font-size:1rem }
+.text-blue-600 { color:#245dcc }
+.text-blue-700 { color:#1d4ed8 }
+.text-center { text-align:center }
+.text-emerald-600 { color:#047857 }
+.text-left { text-align:left }
+.text-rose-500 { color:#dc365d }
+.text-rose-600 { color:#be123c }
+.text-slate-400 { color:#64748b }
+.text-slate-500 { color:#546479 }
+.text-slate-600 { color:#475569 }
+.text-slate-700 { color:#334155 }
+.text-slate-800 { color:#1e293b }
+.text-slate-900 { color:#0f172a }
+.text-white { color:#ffffff }
+.text-xs { font-size:.78rem }
+.top-16 { top:4.0rem }
+.top-2\.5 { top:0.625rem }
+.top-3 { top:0.75rem }
+.top-\[4\.5rem\] { top:4.5rem }
+.touch-none { touch-action:none }
+.tracking-wide { letter-spacing:.045em }
+.transition { transition:background-color .12s,color .12s }
+.transition-all { transition:transform .16s,opacity .16s }
+.transition-opacity { transition:opacity .15s }
+.translate-y-0 { transform:translateY(0) }
+.translate-y-4 { transform:translateY(1rem) }
+.truncate { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.uppercase { text-transform:uppercase }
+.w-10 { width:2.5rem }
+.w-12 { width:3.0rem }
+.w-2 { width:0.5rem }
+.w-3\.5 { width:0.875rem }
+.w-4 { width:1.0rem }
+.w-5 { width:1.25rem }
+.w-6 { width:1.5rem }
+.w-9 { width:2.25rem }
+.w-full { width:100% }
+.w-px { width:1px }
+.whitespace-nowrap { white-space:nowrap }
+.z-30 { z-index:30 }
+.z-40 { z-index:40 }
+.z-50 { z-index:50 }
+.active\:scale-90:active { scale:0.9 }
+.active\:scale-95:active { scale:0.95 }
+.disabled\:opacity-30:disabled { opacity:0.3 }
+@media (hover:hover) { .hover\:bg-amber-50:hover { background-color:#fffbeb } }
+@media (hover:hover) { .hover\:bg-blue-700:hover { background-color:#1d4ed8 } }
+@media (hover:hover) { .hover\:bg-emerald-50:hover { background-color:#ecfdf5 } }
+@media (hover:hover) { .hover\:bg-rose-50:hover { background-color:#fff1f2 } }
+@media (hover:hover) { .hover\:bg-rose-700:hover { background-color:#9f1239 } }
+@media (hover:hover) { .hover\:bg-slate-100:hover { background-color:#f1f5f9 } }
+@media (hover:hover) { .hover\:bg-slate-200:hover { background-color:#e2e8f0 } }
+@media (hover:hover) { .hover\:bg-slate-200\/80:hover { background-color:#e2e8f0cc } }
+@media (hover:hover) { .hover\:bg-slate-50:hover { background-color:#f8fafc } }
+@media (hover:hover) { .hover\:bg-slate-800:hover { background-color:#1e293b } }
+@media (hover:hover) { .hover\:bg-slate-900\/90:hover { background-color:#0f172ae6 } }
+@media (hover:hover) { .hover\:border-slate-300:hover { border-color:#cbd5e1 } }
+@media (hover:hover) { .hover\:text-slate-600:hover { color:#475569 } }
+@media(min-width:640px) {
+.sm\:grid-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.sm\:h-5 { height:1.25rem }
+.sm\:inline { display:inline }
+.sm\:w-5 { width:1.25rem }
+}
+*, *::before, *::after { box-sizing:border-box; border:0 solid #d5dee8 }
+body { color:#1e293b; line-height:1.4 }
+h2,h3,p { margin:0 }
+svg { display:block; flex-shrink:0 }
+button,input { font:inherit; color:inherit }
+button { background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent }
+button:disabled { cursor:default }
+button:focus-visible,input:focus-visible { outline:3px solid #2563eb; outline-offset:1px }
+#viewportCanvas { touch-action:none }
+#topBar { top:max(6px,env(safe-area-inset-top)); left:max(6px,env(safe-area-inset-left)); right:max(6px,env(safe-area-inset-right)) }
+#bottomBar { bottom:max(6px,env(safe-area-inset-bottom)); left:max(6px,env(safe-area-inset-left)); right:max(6px,env(safe-area-inset-right)) }
+#zoomBar { bottom:calc(78px + env(safe-area-inset-bottom)); right:max(6px,env(safe-area-inset-right)) }
+#drawerPanel { bottom:calc(68px + env(safe-area-inset-bottom)); max-height:min(65dvh,calc(100dvh - 130px)); z-index:34; overscroll-behavior:contain }
+#topBar button,#zoomBar button,#bottomBar button,#showUiBtn,#fsLockIndicator,#closeDrawerBtn,#closePaperModal { min-width:44px;min-height:44px }
+#topBar > div { gap:0;padding:2px }
+#topBar button { padding:5px;display:inline-flex;align-items:center;justify-content:center }
+#topBar button svg { width:19px;height:19px }
+#bottomBar { padding:4px;gap:2px }
+.nav-tab span { font-size:11px }
+#zoomBar { padding:2px;gap:0 }
+#zoomBar > div { display:none }
+#drawerContent button:not(.color-swatch),#paperModal button,#clearModal button { min-height:44px }
+#drawerContent .grid-cols-8 { grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px }
+.color-swatch { margin:auto;width:44px;height:44px;box-shadow:inset 0 0 0 5px white }
+#drawerContent label { min-height:36px }
+input[type=range] { height:32px }
+input[type=text] { font-size:16px; user-select:text; touch-action:auto }
+#paperModal .overflow-y-auto { min-height:0; overscroll-behavior:contain }
+#paperModal .max-h-\[92dvh\] { max-height:96dvh }
+#paperModal,#clearModal { padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)) }
+#paperModal > div > :first-child,#paperModal > div > :last-child { flex-shrink:0 }
+#draftStatus { position:fixed;top:calc(max(6px,env(safe-area-inset-top)) + 54px);left:max(8px,env(safe-area-inset-left)); color:#334155;background:#f8fafcf5; border:1px solid #cbd5e1;border-radius:20px;padding:3px 9px;font-size:11px;pointer-events:none;z-index:20 }
+#draftStatus[data-error=true] { color:#881337;background:#fff1f2 }
+#draftStatus[hidden], [hidden] { display:none!important }
+#toast { z-index:60 }
+#toastText { white-space:normal }
+#liveHud { top:calc(max(6px,env(safe-area-inset-top)) + 81px); max-width:96vw }
+#liveHudText { overflow:hidden;text-overflow:ellipsis }
+#topBar.ui-top-hidden,#bottomBar.ui-bottom-hidden,#zoomBar.ui-right-hidden { visibility:hidden }
+#drawerPanel[inert],#fullscreenPill[inert] { visibility:hidden }
+@media(max-width:405px) {
+ #topBar { left:max(2px,env(safe-area-inset-left));right:max(2px,env(safe-area-inset-right));gap:0 }
+ #topBar > div { padding:1px }
+ #topBar .w-px,#paperBadgeLabel { display:none }
+ #topBar button { margin:0 }
+ #drawerContent .justify-between { flex-wrap:wrap }
+}
+@media(max-height:500px) {
+ #zoomBar { flex-direction:row;right:max(6px,env(safe-area-inset-right));bottom:66px }
+ #drawerPanel { max-height:calc(100dvh - 122px) }
+ #paperModal > div > :first-child { padding:5px 12px }
+ #paperModal > div > :last-child { padding:3px 9px }
+}
+@media(prefers-reduced-motion:reduce) { *,*::after,*::before { transition:none!important;animation:none!important } }
+#exportDialog { position:fixed;inset:auto 0 max(10px,env(safe-area-inset-bottom)); width:min(94vw,390px);max-height:90dvh;margin:0 auto;padding:18px;border:1px solid #cbd5e1;border-radius:20px;box-shadow:0 12px 40px #17294040;color:#1e293b }
+#exportDialog::backdrop { background:#0f172a66 }
+#exportDialog header { display:flex;align-items:center;justify-content:space-between;margin-bottom:8px }
+#exportDialog header button { padding:8px;min-height:44px }
+.export-choice { display:block;text-align:left;width:100%;margin-top:8px;padding:12px 14px;border:1px solid #d5dee8;border-radius:12px;background:#f8fafc }
+.export-choice strong,.export-choice span { display:block }
+.export-choice span { font-size:13px;color:#475569;margin-top:3px }
+#drawerContent > div > div:first-child { position:sticky;top:-14px;background:white;z-index:1;min-height:44px }
+#drawerContent .text-xs { font-size:13px }
+#drawerContent [class*="text-[10px]"],#drawerContent [class*="text-[11px]"] { font-size:12px }
+#topBar #paperBtn { padding-inline:8px }
+@media (min-width:375px) and (max-width:405px) { #paperBadgeLabel { display:inline } }
+
+/* Snap-chip (vises kun når snap er slået til) og snap-panel */
+#snapChip { position:fixed; z-index:31; left:max(8px,env(safe-area-inset-left)); bottom:calc(78px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border-radius:22px; background:#245dccf2; color:#fff; font-size:12px; font-weight:700; box-shadow:0 3px 14px #25385130; font-variant-numeric:tabular-nums; transition:transform .3s,opacity .3s,background-color .15s }
+#snapChip[data-dim=true] { background:#64748bee }
+#snapChip svg { width:16px; height:16px }
+#snapChip small { font-size:11px; font-weight:600; opacity:.85 }
+#snapChip.ui-bottom-hidden { visibility:hidden }
+#snapBtn[aria-pressed=true] { background:#245dcc; color:#fff }
+.snap-group-title { font-size:11px; font-weight:700; color:#546479; letter-spacing:.045em; text-transform:uppercase; margin:0 0 5px }
+.snap-opts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.snap-opt { text-align:center; padding:5px 3px; border-radius:14px; border:1px solid #d5dee8; background:#fff; color:#1e293b; line-height:1.2 }
+.snap-opt strong { display:block; font-size:13px }
+.snap-opt span { display:block; font-size:11px; color:#546479; margin-top:1px }
+.snap-opt[aria-pressed=true] { border-color:#245dcc; background:#eff6ff; box-shadow:0 0 0 1px #245dcc }
+.snap-opt:active { transform:scale(.96) }
+
+    </style>
+</head>
+<body inert="" class="relative overflow-hidden text-slate-800">
+    
+
+    <!-- =========================================================
+         HOVED-VIEWPORT CANVAS (Tegner bordplade, skarpt papir, tegning & live-preview)
+         ========================================================= -->
+    <canvas aria-label="Tegneark" id="viewportCanvas" class="fixed inset-0 w-full h-full block touch-none cursor-crosshair"></canvas>
+
+    <!-- =========================================================
+         LIVE MÅLE-HUD (Vises kun mens man trækker linjer, former eller stillads)
+         ========================================================= -->
+    <div id="liveHud" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-opacity duration-150">
+        <div class="bg-slate-900/90 backdrop-blur-md text-white text-xs font-semibold px-3.5 py-1.5 rounded-full shadow-lg border border-white/10 whitespace-nowrap flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+            <span id="liveHudText">0,00 m</span>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         DISKRET TOAST-BESKED (Erstatter alert() helt)
+         ========================================================= -->
+    <div id="toast" class="fixed top-[4.5rem] left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 max-w-[90vw]">
+        <div id="toastText" role="status" class="bg-slate-900/90 text-white text-xs font-medium px-4 py-2 rounded-full shadow-xl backdrop-blur-md text-center truncate">
+            Klar til at tegne
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TOP VÆRKTØJSLINJE (Enkel, flydende og skjules i fuld skærm)
+         ========================================================= -->
+    <div id="draftStatus" role="status">Åbner kladde …</div>
+    <header id="topBar" class="fixed top-2.5 left-2.5 right-2.5 z-30 flex items-center justify-between gap-1.5 transition-all duration-300 pointer-events-none">
+        <!-- Venstre: Fortryd, Gentag, Snap -->
+        <div class="flex items-center gap-0.5 bg-white/92 backdrop-blur-xl p-1 rounded-2xl shadow-md border border-slate-200/80 pointer-events-auto">
+            <button id="undoBtn" title="Fortryd" class="p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 active:scale-95 transition disabled:opacity-30">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"></path></svg>
+            </button>
+            <button id="redoBtn" title="Gentag" class="p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 active:scale-95 transition disabled:opacity-30">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3"></path></svg>
+            </button>
+            <div class="w-px h-5 bg-slate-200 mx-0.5"></div>
+            <button id="snapBtn" title="Fastgør til gitter (Snap)" class="flex items-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-semibold text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M6 4v16M12 4v16M18 4v16"></path></svg>
+                <span class="hidden sm:inline">Snap</span>
+            </button>
+        </div>
+
+        <!-- Højre: Papir/Målestok-chip, Gem, Ryd, Fuld skærm -->
+        <div class="flex items-center gap-0.5 bg-white/92 backdrop-blur-xl p-1 rounded-2xl shadow-md border border-slate-200/80 pointer-events-auto">
+            <button id="paperBtn" title="Papir, størrelse &amp; målestok" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 text-slate-800 text-[11px] font-bold active:scale-95 transition">
+                <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <span id="paperBadgeLabel" class="whitespace-nowrap">A3 · 1:50</span>
+            </button>
+            <button id="saveBtn" title="Hent tegning som HTML eller PNG" class="p-2.5 rounded-xl text-emerald-600 hover:bg-emerald-50 active:scale-95 transition">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            </button>
+            <button id="clearBtn" title="Ryd tegning" class="p-2.5 rounded-xl text-rose-500 hover:bg-rose-50 active:scale-95 transition">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+            <button id="hideUiBtn" title="Fuld skærm (Skjul alt)" class="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition ml-0.5">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         HØJRE FLYDENDE ZOOM & SKÆRMLÅS KONTROL (Altid let at nå)
+         ========================================================= -->
+    <aside id="zoomBar" class="fixed right-2.5 bottom-24 z-30 flex flex-col items-center gap-1 bg-white/92 backdrop-blur-xl p-1 rounded-2xl shadow-lg border border-slate-200/80 transition-all duration-300">
+        <!-- SKÆRMLÅS PÅ VALGTE PUNKT -->
+        <button id="lockViewBtn" title="Lås zoom &amp; punkt på skærmen" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+            <svg id="lockIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
+            <svg id="lockIconClosed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+        </button>
+
+        <div class="w-6 h-px bg-slate-200"></div>
+
+        <!-- HÅND / FLYT LÆRRED (1-finger panorering) -->
+        <button id="panToolBtn" title="Flyt papiret (Hånd)" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"></path></svg>
+        </button>
+
+        <!-- ZOOM IND -->
+        <button id="zoomInBtn" title="Zoom ind (Detalje)" class="w-10 h-9 rounded-xl flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+        </button>
+
+        <!-- ZOOM-PROCENT / TILPAS HELE ARKET -->
+        <button id="zoomResetBtn" title="Tilpas hele papiret til skærmen" class="w-10 py-1 rounded-lg text-[10px] font-bold text-slate-600 hover:bg-slate-100 active:scale-95 transition tabular-nums">
+            100%
+        </button>
+
+        <!-- ZOOM UD -->
+        <button id="zoomOutBtn" title="Zoom ud" class="w-10 h-9 rounded-xl flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"></path></svg>
+        </button>
+    </aside>
+
+    <!-- SNAP-CHIP: viser aktivt snap-trin i virkelige mål; tryk for at åbne snap-panelet -->
+    <button id="snapChip" type="button" hidden="" aria-label="Åbn snap-indstillinger">
+        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M6 4v16M12 4v16M18 4v16"></path></svg>
+        <span id="snapChipText">Snap</span>
+        <small id="snapChipSub"></small>
+        <svg fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" style="width:12px;height:12px"><path stroke-linecap="round" stroke-linejoin="round" d="M6 15l6-6 6 6"></path></svg>
+    </button>
+
+    <!-- =========================================================
+         DISKRET FULD-SKÆRMS KNAP (Vises kun når UI er skjult)
+         ========================================================= -->
+    <div id="fullscreenPill" inert="" class="fixed top-3 right-3 z-40 flex items-center gap-1.5 transition-all duration-300 opacity-0 pointer-events-none scale-90">
+        <button id="fsLockIndicator" title="Skift skærmlås" class="hidden items-center justify-center w-9 h-9 rounded-full bg-amber-500/90 text-white shadow-lg backdrop-blur-md active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+        </button>
+        <button id="showUiBtn" title="Vis værktøjer" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/70 hover:bg-slate-900/90 text-white text-xs font-semibold backdrop-blur-md shadow-lg border border-white/15 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+            <span>Værktøjer</span>
+        </button>
+    </div>
+
+    <!-- =========================================================
+         UDVIDET VÆRKTØJSPANELET (Bottom Sheet – lukker automatisk ved tegning)
+         ========================================================= -->
+    <section inert="" aria-label="Værktøjsvalg" id="drawerPanel" class="fixed bottom-[4.75rem] left-2.5 right-2.5 max-w-lg mx-auto z-30 bg-white/96 backdrop-blur-2xl rounded-3xl shadow-2xl border border-slate-200/90 p-3.5 transition-all duration-200 origin-bottom opacity-0 translate-y-4 pointer-events-none max-h-[56dvh] overflow-y-auto no-scrollbar">
+        <div id="drawerContent"></div>
+    </section>
+
+    <!-- =========================================================
+         BUND VÆRKTØJSLINJE (5 enkle, tommelfingervenlige hovedfaner)
+         ========================================================= -->
+    <nav id="bottomBar" class="fixed bottom-2.5 left-2.5 right-2.5 max-w-lg mx-auto z-30 bg-white/94 backdrop-blur-2xl rounded-2xl shadow-xl border border-slate-200/90 p-1.5 flex items-center justify-between gap-1 transition-all duration-300">
+        <!-- 1. Tegneredskab -->
+        <button data-tab="brushes" class="nav-tab flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+            <span id="brushTabLabel" class="text-[10px] font-semibold leading-tight truncate max-w-full">Fineliner</span>
+        </button>
+
+        <!-- 2. Tegnemåde / Lige streger -->
+        <button data-tab="shapes" class="nav-tab flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20L20 4M4 4h6v6H4V4zm10 10h6v6h-6v-6z"></path></svg>
+            <span id="shapeTabLabel" class="text-[10px] font-semibold leading-tight truncate max-w-full">Frihånd</span>
+        </button>
+
+        <!-- 3. SPECIALE: Stillads & Bygning -->
+        <button data-tab="scaffold" class="nav-tab flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-700 hover:bg-amber-50 transition">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 21V3m16 18V3M4 7h16M4 13h16M4 19h16M4 7l16 6M20 7L4 13M4 13l16 6"></path></svg>
+            <span id="scaffoldTabLabel" class="text-[10px] font-bold leading-tight truncate max-w-full">Stillads</span>
+        </button>
+
+        <!-- 4. Farve & Tykkelse -->
+        <button data-tab="style" class="nav-tab flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+            <div class="flex items-center justify-center w-5 h-5 mb-0.5">
+                <span id="colorDot" class="w-5 h-5 rounded-full border-2 border-slate-300 shadow-inner" style="background-color: #1e293b;"></span>
+            </div>
+            <span id="sizeTabLabel" class="text-[10px] font-semibold leading-tight">3 px</span>
+        </button>
+
+        <!-- 5. Viskelæder -->
+        <button data-tab="eraser" class="nav-tab flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 19H9.5l-5.3-5.3a2 2 0 010-2.8l7.6-7.6a2 2 0 012.8 0l5.7 5.7a2 2 0 010 2.8L13.5 19M11 7l6 6"></path></svg>
+            <span class="text-[10px] font-semibold leading-tight">Viskelæder</span>
+        </button>
+    </nav>
+
+    <!-- =========================================================
+         MODAL: PAPIRFORMAT (A4–A0 & XL), MÅLESTOK (1:10–1:200) & SKABELON
+         ========================================================= -->
+    <dialog aria-labelledby="paperModalTitle" id="paperModal" style="width:100%;height:100%;max-width:none;max-height:none;margin:0" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-3">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92dvh]">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h2 id="paperModalTitle" class="text-base font-bold text-slate-900">Papir, Format &amp; Målestok</h2>
+                    <p class="text-[11px] text-slate-500">Vælg arkstørrelse, målestoksforhold og papirtype</p>
+                </div>
+                <button id="closePaperModal" aria-label="Luk papirindstillinger" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4 no-scrollbar">
+                <!-- 1. PAPIRSTØRRELSE (A4 til A0 + Kæmpe lærred) & ORIENTERING -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Papirstørrelse</span>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+                            <button id="orientPortraitBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Stående</button>
+                            <button id="orientLandscapeBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Liggende</button>
+                        </div>
+                    </div>
+                    <div id="paperSizeGrid" class="grid grid-cols-3 gap-2"></div>
+                </div>
+
+                <!-- 2. MÅLESTOKSFORHOLD (inkl. små detalje-forhold 1:10, 1:20, 1:25, 1:30) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Målestoksforhold</span>
+                        <span id="scaleHintText" class="text-[11px] font-medium text-blue-600">1 cm = 0,50 m</span>
+                    </div>
+                    <p id="scaleChangeNote" hidden="" class="text-xs text-slate-600">Ny målestok gælder nye måltekster. Måltekster, der allerede er tegnet, beholder deres tal.</p>
+                    <div id="scaleGrid" class="grid grid-cols-4 gap-1.5"></div>
+                </div>
+
+                <!-- 3. PAPIRSKABELONER -->
+                <div class="space-y-2">
+                    <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Papirtype / Skabelon</span>
+                    <div id="templateGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                </div>
+
+                <!-- 4. PROJEKTNAVN (Til ingeniørpapirets tegningshoved & filnavn) -->
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Projektnavn (vises på ingeniørpapir &amp; ved eksport)</label>
+                    <input id="projTitleInput" aria-label="Projektnavn" type="text" value="Stilladsplan" maxlength="32" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+
+            <div class="p-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
+                <button id="applyPaperKeepBtn" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 active:scale-95 transition">
+                    Opdater ark
+                </button>
+                <button id="applyPaperNewBtn" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-sm active:scale-95 transition">
+                    Nyt blankt ark
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- =========================================================
+         MODAL: BEKRÆFT RYDNING (Erstatter browserens confirm())
+         ========================================================= -->
+    <dialog aria-labelledby="clearModalTitle" id="clearModal" style="width:100%;height:100%;max-width:none;max-height:none;margin:0" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl shadow-2xl border border-slate-200 p-5 text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 mx-auto flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </div>
+            <div>
+                <h3 id="clearModalTitle" class="text-base font-bold text-slate-900">Ryd hele tegningen?</h3>
+                <p class="text-xs text-slate-500 mt-1">Dine streger fjernes, men papirformat, målestok og skabelon bevares.</p>
+            </div>
+            <div class="flex gap-2">
+                <button id="cancelClearBtn" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">Annuller</button>
+                <button id="confirmClearBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition">Ryd alt</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="exportDialog" aria-labelledby="exportTitle">
+        <header><h2 id="exportTitle">Hent tegning</h2><button id="closeExport">Luk</button></header>
+        <button id="exportEditable" class="export-choice"><strong>Redigérbar skitse · HTML</strong><span>Fortsæt på en anden mobil med streger og fortrydelseshistorik.</span></button>
+        <button id="exportPng" class="export-choice"><strong>Billede · PNG</strong><span>Hele arket med gitter, mål og streger.</span></button>
+    </dialog>
+    <script id="skitseData" type="application/json">{"version":1,"id":"39424875-1003fc83-eefef5d4-72ca957c","steps":[{"kind":"paper","paper":{"paperId":"A3","orientation":"portrait","scaleDenom":50,"template":"white","projectTitle":"Fase 0 · Mål æøå"},"blank":false},{"kind":"scaffold","start":{"x":144.80213903743308,"y":345.88235294117646},"end":{"x":304.2673796791443,"y":345.88235294117646},"brush":"liner","size":2.5,"opacity":1,"color":"#1e293b","shape":"free","scaffoldTool":"dimension","scaffoldOpts":{"bayMeters":2.5,"liftMeters":2,"guardrails":true,"braces":true,"showDims":true,"roofType":"gable","customDimText":""},"angleSnap":true,"zoom":0.4452380952380952,"exact":false},{"kind":"scaffold","start":{"x":144.80213903743308,"y":469.4117647058824},"end":{"x":304.2673796791443,"y":469.4117647058824},"brush":"liner","size":2.5,"opacity":1,"color":"#1e293b","shape":"free","scaffoldTool":"dimension","scaffoldOpts":{"bayMeters":2.5,"liftMeters":2,"guardrails":true,"braces":true,"showDims":true,"roofType":"gable","customDimText":"Fast mål · æøå"},"angleSnap":true,"zoom":0.4452380952380952,"exact":false},{"kind":"paper","paper":{"paperId":"A3","orientation":"portrait","scaleDenom":100,"template":"white","projectTitle":"Fase 0 · Mål æøå"},"blank":false},{"kind":"shape","start":{"x":133.57219251336892,"y":637.8609625668449},"end":{"x":504.1604278074866,"y":637.8609625668449},"brush":"liner","size":2.5,"opacity":1,"color":"#1e293b","shape":"line","scaffoldTool":"facade","scaffoldOpts":{"bayMeters":2.5,"liftMeters":2,"guardrails":true,"braces":true,"showDims":true,"roofType":"gable","customDimText":""},"angleSnap":true,"zoom":0.4452380952380952,"exact":false},{"kind":"shape","start":{"x":144.80213903743308,"y":750.1604278074867},"end":{"x":279.56149732620315,"y":750.1604278074867},"brush":"liner","size":2.5,"opacity":1,"color":"#1e293b","shape":"line","scaffoldTool":"facade","scaffoldOpts":{"bayMeters":2.5,"liftMeters":2,"guardrails":true,"braces":true,"showDims":true,"roofType":"gable","customDimText":""},"angleSnap":true,"zoom":0.4452380952380952,"exact":false},{"kind":"eraser","points":[{"x":268.33155080213896,"y":604.1711229946525},{"x":268.33155080213896,"y":612.5935828877006},{"x":268.33155080213896,"y":621.0160427807486},{"x":268.33155080213896,"y":629.4385026737968},{"x":268.33155080213896,"y":637.8609625668449},{"x":268.33155080213896,"y":646.2834224598931},{"x":268.33155080213896,"y":654.7058823529412},{"x":268.33155080213896,"y":663.1283422459893},{"x":268.33155080213896,"y":671.5508021390375}],"width":24},{"kind":"eraser","points":[{"x":133.57219251336892,"y":750.1604278074867},{"x":153.2245989304812,"y":750.1604278074867},{"x":172.8770053475935,"y":750.1604278074867},{"x":192.5294117647058,"y":750.1604278074867},{"x":212.1818181818181,"y":750.1604278074867},{"x":231.8342245989304,"y":750.1604278074867},{"x":251.4866310160427,"y":750.1604278074867},{"x":271.139037433155,"y":750.1604278074867},{"x":290.7914438502673,"y":750.1604278074867}],"width":24}],"cursor":7}</script>
+    <script>
+    /**
+     * =========================================================================
+     * SKITSEBRÆT v3 – MOBIL TEGNEBRÆT, DYB ZOOM, SKÆRMLÅS & STILLADS-MOTOR
+     * =========================================================================
+     * Arkitektur:
+     * - Verdenskoordinater (mm-baseret): 1 mm på papiret = 4 logiske px (1 cm = 40 px).
+     *   Dette giver 100% nøjagtige målestoksforhold fra 1:10 til 1:200 på A4–A0 & XL.
+     * - Offscreen `docCanvas`: Gemmer brugerens permanente tegning i høj opløsning
+     *   (skaleret sikkert til mobilens hukommelse).
+     * - Synlig `viewportCanvas`: Tegner bordplade, knivskarp vektor-papirskabelon,
+     *   tegning samt live-forhåndsvisning gennem et frit kamera (pan + dyb zoom).
+     */
+    (function () {
+        // --- KONSTANTER FOR FYSISK PAPIR & MÅLESTOK ---
+        const PX_PER_MM = 4;            // 1 mm på papiret = 4 verdens-px (1 cm = 40 px)
+        const MAX_BACKING_DIM = 2600;   // Sikrer skarp kvalitet og høj ydeevne på alle mobiler
+
+        // Papirformater i fysiske millimeter (stående mål)
+        const PAPER_SIZES = [
+            { id: 'A4', name: 'A4',      mmW: 210,  mmH: 297,  desc: '21 × 30 cm' },
+            { id: 'A3', name: 'A3',      mmW: 297,  mmH: 420,  desc: '30 × 42 cm' },
+            { id: 'A2', name: 'A2',      mmW: 420,  mmH: 594,  desc: '42 × 59 cm' },
+            { id: 'A1', name: 'A1',      mmW: 594,  mmH: 841,  desc: '59 × 84 cm' },
+            { id: 'A0', name: 'A0',      mmW: 841,  mmH: 1189, desc: '84 × 119 cm' },
+            { id: 'XL', name: 'Kæmpe',   mmW: 1400, mmH: 2000, desc: '140 × 200 cm' }
+        ];
+
+        // Målestoksforhold inkl. små detalje-forhold (1:10, 1:20, 1:25, 1:30)
+        const SCALES = [
+            { denom: 10,  label: '1:10',  cmMeters: '10 cm' },
+            { denom: 20,  label: '1:20',  cmMeters: '20 cm' },
+            { denom: 25,  label: '1:25',  cmMeters: '25 cm' },
+            { denom: 30,  label: '1:30',  cmMeters: '30 cm' },
+            { denom: 50,  label: '1:50',  cmMeters: '0,50 m' },
+            { denom: 100, label: '1:100', cmMeters: '1,00 m' },
+            { denom: 200, label: '1:200', cmMeters: '2,00 m' }
+        ];
+
+        const BRUSHES = [
+            { id: 'pencil',  name: 'Blyant',    desc: 'Naturlig grafit-tekstur', defaultSize: 2.5, defaultOpacity: 0.88 },
+            { id: 'liner',   name: 'Fineliner', desc: 'Skarp teknisk streg',     defaultSize: 2.5, defaultOpacity: 1.0 },
+            { id: 'marker',  name: 'Tusch',     desc: 'Bred, let transparent',   defaultSize: 16,  defaultOpacity: 0.45 },
+            { id: 'acrylic', name: 'Akryl',     desc: 'Fyldige penselstrøg',     defaultSize: 18,  defaultOpacity: 0.95 },
+            { id: 'shade',   name: 'Skyggepen', desc: 'Blød skyggelægning',      defaultSize: 28,  defaultOpacity: 0.32 }
+        ];
+
+        const SHAPES = [
+            { id: 'free',   name: 'Frihånd',    desc: 'Tegn frit med fingeren' },
+            { id: 'line',   name: 'Lige streg', desc: 'Snorlige linjer m. vinkelhjælp' },
+            { id: 'rect',   name: 'Firkant',    desc: 'Rektangler og kasser' },
+            { id: 'circle', name: 'Cirkel',     desc: 'Cirkler og ovaler' }
+        ];
+
+        const SCAFFOLD_TOOLS = [
+            { id: 'facade',    name: 'Facadestillads', desc: 'Komplet stillads m. fag & dæk' },
+            { id: 'stairs',    name: 'Trappetårn',     desc: 'Trappeløb & repos-platforme' },
+            { id: 'building',  name: 'Bygning',        desc: 'Facade med valgfri tagtype' },
+            { id: 'window',    name: 'Vindue',         desc: 'Vindueskarm med sprosser' },
+            { id: 'door',      name: 'Dør / Port',     desc: 'Dørkarm med fyldning & greb' },
+            { id: 'brace',     name: 'Krydsafstiv.',   desc: 'X-kryds med koblinger' },
+            { id: 'dimension', name: 'Mållinje',       desc: 'Mål i valgte målestoksforhold' }
+        ];
+
+        const TEMPLATES = [
+            { id: 'white',       name: 'Blankt papir',    desc: 'Rent hvidt ark',          bg: '#ffffff', style: '' },
+            { id: 'sketch',      name: 'Skitseblok',      desc: 'Varmt tegnepapir',        bg: '#faf6ee', style: '' },
+            { id: 'lined',       name: 'Skrivepapir',     desc: 'Linjer + margin',         bg: '#ffffff', style: 'background-image:linear-gradient(#cbd5e1 1px,transparent 1px);background-size:100% 9px;' },
+            { id: 'mm',          name: 'Millimeterpapir', desc: '1 / 5 / 10 mm + lineal',  bg: '#fcfdfe', style: 'background-image:linear-gradient(rgba(51,65,85,0.30) 1px,transparent 1px),linear-gradient(90deg,rgba(51,65,85,0.30) 1px,transparent 1px),linear-gradient(rgba(51,65,85,0.11) 1px,transparent 1px),linear-gradient(90deg,rgba(51,65,85,0.11) 1px,transparent 1px);background-size:20px 20px,20px 20px,4px 4px,4px 4px;' },
+            { id: 'engineering', name: 'Ingeniørpapir',   desc: 'Ramme & tegningshoved',   bg: '#f8fafc', style: 'background-image:linear-gradient(#cbd5e1 1px,transparent 1px),linear-gradient(90deg,#cbd5e1 1px,transparent 1px);background-size:12px 12px;border:2px solid #475569;' },
+            { id: 'isometric',   name: 'Isometrisk 3D',   desc: '30° net til 3D-skitser',  bg: '#ffffff', style: 'background-image:repeating-linear-gradient(30deg,rgba(100,116,139,0.22) 0 1px,transparent 1px 11px),repeating-linear-gradient(-30deg,rgba(100,116,139,0.22) 0 1px,transparent 1px 11px);' },
+            { id: 'blueprint',   name: 'Blueprint',       desc: 'Blåt arkitektpapir',      bg: '#123c69', style: 'background-image:linear-gradient(rgba(255,255,255,0.2) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.2) 1px,transparent 1px);background-size:11px 11px;' }
+        ];
+
+        const COLORS = [
+            '#1e293b', '#000000', '#64748b', '#ffffff',
+            '#dc2626', '#ea580c', '#d97706', '#eab308',
+            '#16a34a', '#0d9488', '#2563eb', '#4f46e5',
+            '#9333ea', '#db2777', '#78350f', '#0284c7'
+        ];
+
+        // --- DOM-ELEMENTER ---
+        const viewportCanvas = document.getElementById('viewportCanvas');
+        const vpCtx = viewportCanvas.getContext('2d');
+
+        // Offscreen tegnelag til brugerens permanente streger
+        const docCanvas = document.createElement('canvas');
+        const docCtx = docCanvas.getContext('2d');
+
+        const topBar = document.getElementById('topBar');
+        const bottomBar = document.getElementById('bottomBar');
+        const zoomBar = document.getElementById('zoomBar');
+        const fullscreenPill = document.getElementById('fullscreenPill');
+        const fsLockIndicator = document.getElementById('fsLockIndicator');
+        const showUiBtn = document.getElementById('showUiBtn');
+        const drawerPanel = document.getElementById('drawerPanel');
+        const drawerContent = document.getElementById('drawerContent');
+        const liveHud = document.getElementById('liveHud');
+        const liveHudText = document.getElementById('liveHudText');
+        const toastEl = document.getElementById('toast');
+        const toastText = document.getElementById('toastText');
+
+        // Knapper
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+        const snapBtn = document.getElementById('snapBtn');
+        const snapChip = document.getElementById('snapChip');
+        const snapChipText = document.getElementById('snapChipText');
+        const snapChipSub = document.getElementById('snapChipSub');
+        const paperBtn = document.getElementById('paperBtn');
+        const paperBadgeLabel = document.getElementById('paperBadgeLabel');
+        const saveBtn = document.getElementById('saveBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const hideUiBtn = document.getElementById('hideUiBtn');
+        const navTabs = document.querySelectorAll('.nav-tab');
+
+        const lockViewBtn = document.getElementById('lockViewBtn');
+        const lockIconOpen = document.getElementById('lockIconOpen');
+        const lockIconClosed = document.getElementById('lockIconClosed');
+        const panToolBtn = document.getElementById('panToolBtn');
+        const zoomInBtn = document.getElementById('zoomInBtn');
+        const zoomOutBtn = document.getElementById('zoomOutBtn');
+        const zoomResetBtn = document.getElementById('zoomResetBtn');
+
+        // Modaler
+        const paperModal = document.getElementById('paperModal');
+        const closePaperModal = document.getElementById('closePaperModal');
+        const paperSizeGrid = document.getElementById('paperSizeGrid');
+        const orientPortraitBtn = document.getElementById('orientPortraitBtn');
+        const orientLandscapeBtn = document.getElementById('orientLandscapeBtn');
+        const scaleGrid = document.getElementById('scaleGrid');
+        const scaleHintText = document.getElementById('scaleHintText');
+        const templateGrid = document.getElementById('templateGrid');
+        const projTitleInput = document.getElementById('projTitleInput');
+        const applyPaperKeepBtn = document.getElementById('applyPaperKeepBtn');
+        const applyPaperNewBtn = document.getElementById('applyPaperNewBtn');
+
+        const clearModal = document.getElementById('clearModal');
+        const cancelClearBtn = document.getElementById('cancelClearBtn');
+        const confirmClearBtn = document.getElementById('confirmClearBtn');
+
+        // --- APPLIKATIONENS TILSTAND (STATE) ---
+        const state = {
+            // Aktiv tilstand: 'brush', 'shape', 'scaffold', 'eraser', 'pan'
+            mode: 'brush',
+            prevModeBeforePan: 'brush',
+            brush: 'liner',
+            shape: 'free',
+            scaffoldTool: 'facade',
+
+            // Stilindstillinger
+            color: '#1e293b',
+            size: 2.5,
+            eraserSize: 24,
+            opacity: 1.0,
+
+            // Hjælpemidler
+            snapToGrid: false,
+            snapStepId: 'auto',  // 'auto' | 'p1' | 'p5' | 'p10' | 'r5' | 'r10' | 'r25' | 'r50' | 'r100'
+            snapObjects: true,   // Fang til endepunkter/midtpunkter på eksisterende streger
+            showMeasure: true,   // Vis virkelige mål som lille mærkat mens man tegner
+            loupe: true,         // Præcisionslup over fingeren (kun berøring)
+            angleSnap: true,
+            exact: false,        // Slutpunktet er allerede løst af snap-motoren
+            snapInfo: null,      // Seneste snap-resultat (til markør)
+            hover: null,         // Musens/pennens snap-markør uden for tegning
+            pointerScreen: { x: 0, y: 0 },
+            pathLenPx: 0,        // Samlet længde af frihåndsstreg i verdens-px
+            cameraLocked: false, // SKÆRMLÅS på valgt punkt & zoomniveau
+
+            // Dokument- og papirindstillinger
+            paperId: 'A3',
+            orientation: 'portrait', // 'portrait' | 'landscape'
+            scaleDenom: 50,          // 10, 20, 25, 30, 50, 100, 200
+            template: 'engineering',
+            projectTitle: 'Stilladsplan',
+
+            // Midlertidige valg i Papir-modalen
+            pending: {
+                paperId: 'A3',
+                orientation: 'portrait',
+                scaleDenom: 50,
+                template: 'engineering'
+            },
+
+            // Fysisk dokument-størrelse i verdens-px
+            docW: 297 * PX_PER_MM,
+            docH: 420 * PX_PER_MM,
+            docScale: 1, // Forhold mellem docCanvas-pixels og verdens-px
+
+            // Kamera (panorering & dyb detalje-zoom)
+            cam: {
+                x: 0,
+                y: 0,
+                zoom: 1,
+                minZoom: 0.01,
+                maxZoom: 16.0 // Op til 1600% detalje-zoom!
+            },
+
+            // Stillads- og bygningsindstillinger
+            scaffoldOpts: {
+                bayMeters: 2.5,    // Standard stilladsfag bredde i meter
+                liftMeters: 2.0,   // Standard etagehøjde (2,0 m)
+                guardrails: true,
+                braces: true,
+                showDims: true,
+                roofType: 'gable',
+                customDimText: ''
+            },
+
+            // Viewport & UI
+            vpW: window.innerWidth,
+            vpH: window.innerHeight,
+            dpr: Math.min(window.devicePixelRatio || 1, 2),
+            uiHidden: false,
+            activeDrawer: null,
+
+            // Aktiv tegne-session
+            isDrawing: false,
+            startWorld: { x: 0, y: 0 },
+            currWorld: { x: 0, y: 0 },
+            points: []
+        };
+
+        // --- MULTI-TOUCH & GESTUS-HÅNDTERING ---
+        const activePointers = new Map();
+        let lastPinchDist = 0;
+        let lastPinchMid = { x: 0, y: 0 };
+        let isPanning1Finger = false;
+        let lastPanScreen = { x: 0, y: 0 };
+
+        // History holds drawing commands. The ink canvas only changes on commit.
+        // Draft transactions store the new command and cursor together.
+        let history = [];
+        let historyIndex = -1;
+        let draftDB = null;
+        let draftRevision = 0;
+        let ready = false;
+        let writeQueue = Promise.resolve();
+        let pendingWrites = 0;
+        let draftFailed = false;
+        const draftStatus = document.getElementById('draftStatus');
+        const draftPaper = () => ({
+            paperId: state.paperId, orientation: state.orientation, template: state.template,
+            scaleDenom: state.scaleDenom, projectTitle: state.projectTitle
+        });
+        const initialPaper = draftPaper();
+
+        function setStatus(message, failed = false) {
+            draftStatus.textContent = message;
+            draftStatus.dataset.error = String(failed);
+            if (failed) draftStatus.hidden = false;
+        }
+
+        function openDraftDB(seedId) {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open('SkitseBraet-v3:' + (seedId || location.pathname), 1);
+                let expired = false;
+                const timeout = setTimeout(() => {
+                    expired = true;
+                    reject(new Error('Kladdelageret svarer ikke'));
+                }, 6000);
+                req.onupgradeneeded = () => {
+                    req.result.createObjectStore('steps');
+                    req.result.createObjectStore('meta');
+                };
+                req.onsuccess = () => {
+                    clearTimeout(timeout);
+                    if (expired) req.result.close();
+                    else resolve(req.result);
+                };
+                req.onerror = () => { clearTimeout(timeout); reject(req.error); };
+            });
+        }
+
+        function readDraft(db) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(['meta', 'steps']);
+                const meta = tx.objectStore('meta').get('draft');
+                const steps = tx.objectStore('steps').getAll();
+                tx.oncomplete = () => resolve({ meta: meta.result, steps: steps.result });
+                tx.onabort = () => reject(tx.error);
+            });
+        }
+
+        function persistStep(index, step) {
+            if (!draftDB || draftFailed) return;
+            pendingWrites++;
+            setStatus('Gemmer …');
+            writeQueue = writeQueue.then(() => {
+                if (draftFailed) return;
+                return new Promise((resolve, reject) => {
+                    const tx = draftDB.transaction(['meta', 'steps'], 'readwrite');
+                    const meta = tx.objectStore('meta');
+                    const steps = tx.objectStore('steps');
+                    const check = meta.get('draft');
+                    let conflict = false;
+                    check.onsuccess = () => {
+                        if ((check.result?.revision ?? 0) !== draftRevision) {
+                            conflict = true;
+                            tx.abort();
+                            return;
+                        }
+                        if (Array.isArray(step)) {
+                            steps.clear();
+                            step.forEach((item,i) => steps.put(item,i));
+                        } else if (step) {
+                            steps.delete(IDBKeyRange.lowerBound(index));
+                            steps.put(step, index);
+                        }
+                        meta.put({ cursor:index, revision:draftRevision + 1 }, 'draft');
+                    };
+                    tx.oncomplete = () => { draftRevision++; resolve(); };
+                    tx.onabort = () => reject(new Error(conflict ? 'Ændret i anden fane · hent kopi' : 'Ikke gemt · hent kopi'));
+                });
+            }).catch(error => {
+                draftFailed = true;
+                setStatus(error.message.includes('anden fane') ? error.message : 'Ikke gemt · hent kopi', true);
+            }).finally(() => {
+                pendingWrites--;
+                if (!pendingWrites && !draftFailed) setStatus('Gemt på enheden');
+            });
+        }
+
+        function paintStep(step) {
+            if (step.kind === 'paper') {
+                const p = step.paper;
+                const resize = p.paperId !== state.paperId || p.orientation !== state.orientation;
+                Object.assign(state, p);
+                if (resize) setupDocument(p.paperId, p.orientation, !step.blank, false);
+                paperBadgeLabel.textContent = p.paperId + ' · 1:' + p.scaleDenom;
+                if (!step.blank) return;
+            }
+            if (step.kind === 'clear' || step.kind === 'paper') {
+                docCtx.clearRect(0, 0, state.docW, state.docH);
+            } else if (step.kind === 'brush') {
+                drawStrokePath(docCtx, step.points, step.brush, step.color, step.size, step.opacity);
+            } else if (step.kind === 'eraser') {
+                const points = step.points;
+                for (let i = 0; i < points.length; i++) {
+                    eraseSegment(docCtx, points[Math.max(0,i-1)], points[i], step.width);
+                }
+            } else if (step.kind === 'shape' || step.kind === 'scaffold') {
+                const draw = step.kind === 'shape' ? drawShapeGeometry : drawScaffoldElement;
+                return draw(docCtx, step.start.x, step.start.y, step.end.x, step.end.y, false, step);
+            } else {
+                throw new Error('Ukendt handling i kladden');
+            }
+        }
+
+        const inkCheckpoint = document.createElement('canvas');
+        let checkpointIndex = -1;
+        let checkpointPaper = null;
+        function checkpoint(index) {
+            if ((index + 1) % 40 !== 0) return;
+            inkCheckpoint.width = docCanvas.width;
+            inkCheckpoint.height = docCanvas.height;
+            inkCheckpoint.getContext('2d').drawImage(docCanvas, 0, 0);
+            checkpointPaper = draftPaper();
+            checkpointIndex = index;
+        }
+
+        function commitStep(step) {
+            if (paintStep(step) === false) return;
+            if (checkpointIndex > historyIndex) checkpointIndex = -1;
+            history.splice(historyIndex + 1);
+            history.push(step);
+            historyIndex++;
+            checkpoint(historyIndex);
+            persistStep(historyIndex, step);
+            updateUndoRedoButtons();
+            requestRender();
+        }
+
+        function rebuildInk(index) {
+            const useCheckpoint = checkpointIndex >= 0 && checkpointIndex <= index;
+            const paper = useCheckpoint ? checkpointPaper : initialPaper;
+            Object.assign(state, paper);
+            setupDocument(paper.paperId, paper.orientation, false, false);
+            if (useCheckpoint) {
+                docCtx.save();
+                docCtx.setTransform(1,0,0,1,0,0);
+                docCtx.drawImage(inkCheckpoint,0,0);
+                docCtx.restore();
+            }
+            for (let i = useCheckpoint ? checkpointIndex + 1 : 0; i <= index; i++) {
+                paintStep(history[i]);
+                checkpoint(i);
+            }
+        }
+
+        function restoreHistory(index) {
+            if (!ready || activePointers.size || index < -1 || index >= history.length) return;
+            const previousTemplate = state.template;
+            const prevPaper = state.paperId + state.orientation;
+            if (index === historyIndex + 1) paintStep(history[index]);
+            else rebuildInk(index);
+            historyIndex = index;
+            matchPaperContrast(previousTemplate);
+            updateSnapUI();
+            if (prevPaper !== state.paperId + state.orientation) fitDocumentToScreen(false, true);
+            updateUndoRedoButtons();
+            persistStep(index, null);
+            requestRender();
+        }
+
+        function updateUndoRedoButtons() {
+            undoBtn.disabled = historyIndex < 0;
+            redoBtn.disabled = historyIndex >= history.length - 1;
+        }
+
+        // --- TOAST & LIVE MÅLE-HUD ---
+        let toastTimer = null;
+        function showToast(msg) {
+            toastText.textContent = msg;
+            toastEl.classList.remove('opacity-0', '-translate-y-2');
+            toastEl.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.add('opacity-0', '-translate-y-2');
+                toastEl.classList.remove('opacity-100', 'translate-y-0');
+            }, 1900);
+        }
+
+        function updateLiveHud(text, show = true) {
+            if (show && text) {
+                liveHudText.textContent = text;
+                liveHud.classList.remove('opacity-0');
+                liveHud.classList.add('opacity-100');
+            } else {
+                liveHud.classList.add('opacity-0');
+                liveHud.classList.remove('opacity-100');
+            }
+        }
+
+        // --- KONVERTERING MELLEM VERDEN, SKÆRM & VIRKELIGE METER ---
+        function screenToWorld(sx, sy) {
+            return {
+                x: (sx - state.cam.x) / state.cam.zoom,
+                y: (sy - state.cam.y) / state.cam.zoom
+            };
+        }
+
+        function worldPxToMeters(px) {
+            const mmOnPaper = px / PX_PER_MM;
+            return (mmOnPaper * state.scaleDenom) / 1000;
+        }
+
+        function metersToWorldPx(meters) {
+            const mmOnPaper = (meters * 1000) / state.scaleDenom;
+            return mmOnPaper * PX_PER_MM;
+        }
+
+        function formatRealLength(meters) {
+            if (meters < 0.1) {
+                return Math.round(meters * 1000) + ' mm';
+            }
+            if (meters < 1.0) {
+                return (meters * 100).toFixed(1).replace('.', ',') + ' cm';
+            }
+            // Ved små detalje-målestokke (1:10 – 1:30) vises 2 decimaler for præcision
+            const decimals = 2;
+            return meters.toFixed(decimals).replace('.', ',') + ' m';
+        }
+
+        function formatArea(m2) {
+            if (m2 < 1) return Math.round(m2 * 10000) + ' cm²';
+            return m2.toFixed(m2 < 10 ? 2 : 1).replace('.', ',') + ' m²';
+        }
+
+        function formatPaperMm(mm) {
+            return String(+mm.toFixed(2)).replace('.', ',') + ' mm';
+        }
+
+        // --- SNAP-MOTOR: gitter (papir-mm ELLER virkelige mål), eksisterende punkter og vinkel ---
+        const SNAP_STEPS = [
+            { id: 'auto', group: 'auto' },
+            { id: 'p1',   group: 'paper', mm: 1 },
+            { id: 'p5',   group: 'paper', mm: 5 },
+            { id: 'p10',  group: 'paper', mm: 10 },
+            { id: 'r5',   group: 'real',  m: 0.05 },
+            { id: 'r10',  group: 'real',  m: 0.10 },
+            { id: 'r25',  group: 'real',  m: 0.25 },
+            { id: 'r50',  group: 'real',  m: 0.50 },
+            { id: 'r100', group: 'real',  m: 1.00 }
+        ];
+        const AUTO_MM_STEPS = [1, 2, 5, 10, 20, 50, 100];
+        const AUTO_MIN_SCREEN_PX = 14;  // Auto vælger det fineste trin, der stadig er ≥ 14 skærm-px
+        const OBJECT_SNAP_SCREEN_PX = 14;
+
+        // Snap-trin i verdens-px. 'auto' følger det synlige gitter, så man fanger det man ser.
+        function snapStepWorld(id = state.snapStepId, zoom = state.cam.zoom) {
+            const def = SNAP_STEPS.find(s => s.id === id);
+            if (!def || def.group === 'auto') {
+                for (const mm of AUTO_MM_STEPS) {
+                    if (mm * PX_PER_MM * zoom >= AUTO_MIN_SCREEN_PX) return mm * PX_PER_MM;
+                }
+                return AUTO_MM_STEPS[AUTO_MM_STEPS.length - 1] * PX_PER_MM;
+            }
+            return def.group === 'paper' ? def.mm * PX_PER_MM : metersToWorldPx(def.m);
+        }
+
+        function snapActive() {
+            return state.snapToGrid && (state.mode === 'shape' || state.mode === 'scaffold');
+        }
+
+        function isLineLike() {
+            return (state.mode === 'shape' && state.shape === 'line') ||
+                   (state.mode === 'scaffold' && state.scaffoldTool === 'dimension');
+        }
+
+        // Fangpunkter fra eksisterende lige streger, mållinjer, firkanter, cirkler og stilladselementer
+        let targetCache = { hist: null, index: -2, last: null, list: [] };
+        function stepTargets(step, out) {
+            const s = step.start, e = step.end;
+            const isLine = (step.kind === 'shape' && step.shape === 'line') ||
+                           (step.kind === 'scaffold' && step.scaffoldTool === 'dimension');
+            if (isLine) {
+                const r = step.exact ? e : applyAngleSnap(s.x, s.y, e.x, e.y, step);
+                out.push({ x: s.x, y: s.y, k: 'end' }, { x: r.x, y: r.y, k: 'end' },
+                         { x: (s.x + r.x) / 2, y: (s.y + r.y) / 2, k: 'mid' });
+                return;
+            }
+            const l = Math.min(s.x, e.x), r = Math.max(s.x, e.x);
+            const t = Math.min(s.y, e.y), b = Math.max(s.y, e.y);
+            const cx = (l + r) / 2, cy = (t + b) / 2;
+            if (step.kind === 'shape' && step.shape === 'circle') {
+                out.push({ x: cx, y: cy, k: 'mid' }, { x: l, y: cy, k: 'end' }, { x: r, y: cy, k: 'end' },
+                         { x: cx, y: t, k: 'end' }, { x: cx, y: b, k: 'end' });
+                return;
+            }
+            out.push({ x: l, y: t, k: 'end' }, { x: r, y: t, k: 'end' }, { x: l, y: b, k: 'end' }, { x: r, y: b, k: 'end' },
+                     { x: cx, y: t, k: 'mid' }, { x: cx, y: b, k: 'mid' }, { x: l, y: cy, k: 'mid' }, { x: r, y: cy, k: 'mid' },
+                     { x: cx, y: cy, k: 'mid' });
+        }
+
+        function collectTargets() {
+            const last = history[historyIndex];
+            if (targetCache.hist === history && targetCache.index === historyIndex && targetCache.last === last) {
+                return targetCache.list;
+            }
+            let from = 0;
+            for (let i = historyIndex; i >= 0; i--) {
+                const k = history[i].kind;
+                if (k === 'clear' || (k === 'paper' && history[i].blank)) { from = i + 1; break; }
+            }
+            const list = [];
+            for (let i = from; i <= historyIndex; i++) {
+                const step = history[i];
+                if ((step.kind === 'shape' || step.kind === 'scaffold') && step.start && step.end) stepTargets(step, list);
+            }
+            targetCache = { hist: history, index: historyIndex, last, list: list.length > 8000 ? list.slice(-8000) : list };
+            return targetCache.list;
+        }
+
+        function nearestTarget(p, tol) {
+            let best = null, bestD = tol * tol;
+            for (const t of collectTargets()) {
+                const dx = t.x - p.x, dy = t.y - p.y, d = dx * dx + dy * dy;
+                if (d < bestD || (best && d === bestD && t.k === 'end' && best.k === 'mid')) { bestD = d; best = t; }
+            }
+            return best;
+        }
+
+        // Vinkelhjælp der bevarer gitteret: låser til 0/45/90° og afrunder LÆNGDEN til gittertrin
+        function gridAngleLock(anchor, raw, step) {
+            const dx = raw.x - anchor.x, dy = raw.y - anchor.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 12 / state.cam.zoom) return null;
+            const deg = Math.atan2(dy, dx) * 180 / Math.PI;
+            const near = Math.round(deg / 45) * 45;
+            if (Math.abs(deg - near) > 6) return null;
+            const axis = near % 90 === 0;
+            const rad = near * Math.PI / 180;
+            const ux = axis ? Math.round(Math.cos(rad)) : Math.cos(rad);
+            const uy = axis ? Math.round(Math.sin(rad)) : Math.sin(rad);
+            const unit = axis ? step : step * Math.SQRT2;
+            let t = Math.round((dx * ux + dy * uy) / unit) * unit;
+            const inside = q => q.x >= -1e-6 && q.y >= -1e-6 && q.x <= state.docW + 1e-6 && q.y <= state.docH + 1e-6;
+            let q = { x: anchor.x + ux * t, y: anchor.y + uy * t };
+            while (t > 0 && !inside(q)) { t -= unit; q = { x: anchor.x + ux * t, y: anchor.y + uy * t }; }
+            return q;
+        }
+
+        // Samlet punktløsning: eksisterende punkter > gitter (+ vinkellås). Returnerer {x, y, kind}
+        function resolveSnap(raw, anchor) {
+            const cl = p => ({
+                x: Math.max(0, Math.min(state.docW, p.x)),
+                y: Math.max(0, Math.min(state.docH, p.y))
+            });
+            const c = cl(raw);
+            if (!snapActive()) return { x: c.x, y: c.y, kind: null };
+            if (state.snapObjects) {
+                const t = nearestTarget(c, OBJECT_SNAP_SCREEN_PX / state.cam.zoom);
+                if (t) return { x: t.x, y: t.y, kind: t.k };
+            }
+            const step = snapStepWorld();
+            if (anchor && state.angleSnap && isLineLike()) {
+                const locked = gridAngleLock(anchor, c, step);
+                if (locked) return { x: locked.x, y: locked.y, kind: 'grid' };
+            }
+            const g = cl({ x: Math.round(c.x / step) * step, y: Math.round(c.y / step) * step });
+            return { x: g.x, y: g.y, kind: 'grid' };
+        }
+
+        function applyAngleSnap(x1, y1, x2, y2, settings = state) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const dist = Math.hypot(dx, dy);
+            const rawDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+            if (settings.exact) {
+                // Slutpunktet er allerede løst af snap-motoren: flyt det ikke, vis kun vinklen.
+                const deg = ((rawDeg % 360) + 360) % 360;
+                const near = Math.round(deg / 45) * 45;
+                const locked = !!settings.angleSnap && dist >= 12 / (settings.zoom ?? state.cam.zoom) && Math.abs(deg - near) < 0.05;
+                return { x: x2, y: y2, angleDeg: Math.round(deg) % 360, snapped: locked };
+            }
+            if (!settings.angleSnap || dist < 12 / (settings.zoom ?? state.cam.zoom)) {
+                return { x: x2, y: y2, angleDeg: Math.round(((rawDeg % 360) + 360) % 360), snapped: false };
+            }
+            const nearest45 = Math.round(rawDeg / 45) * 45;
+            if (Math.abs(rawDeg - nearest45) <= 6) {
+                const rad = nearest45 * Math.PI / 180;
+                return {
+                    x: x1 + Math.cos(rad) * dist,
+                    y: y1 + Math.sin(rad) * dist,
+                    angleDeg: ((nearest45 % 360) + 360) % 360,
+                    snapped: true
+                };
+            }
+            return { x: x2, y: y2, angleDeg: Math.round(((rawDeg % 360) + 360) % 360), snapped: false };
+        }
+
+        // --- OPSÆTNING AF DOKUMENTSTØRRELSE (A4–A0 & XL) OG KAMERA ---
+        function setupDocument(paperId, orientation, preserveDrawing = false, fit = true) {
+            const spec = PAPER_SIZES.find(p => p.id === paperId) || PAPER_SIZES[1];
+            const isLandscape = orientation === 'landscape';
+            const newDocW = (isLandscape ? spec.mmH : spec.mmW) * PX_PER_MM;
+            const newDocH = (isLandscape ? spec.mmW : spec.mmH) * PX_PER_MM;
+
+            // Gem eksisterende tegning midlertidigt hvis vi skal beholde den
+            let oldImg = null;
+            let oldDocW = state.docW;
+            let oldDocH = state.docH;
+            if (preserveDrawing && docCanvas.width > 0 && docCanvas.height > 0) {
+                oldImg = document.createElement('canvas');
+                oldImg.width = docCanvas.width;
+                oldImg.height = docCanvas.height;
+                oldImg.getContext('2d').drawImage(docCanvas, 0, 0);
+            }
+
+            state.paperId = paperId;
+            state.orientation = orientation;
+            state.docW = newDocW;
+            state.docH = newDocH;
+
+            // Beregn sikker høj opløsning til docCanvas (maks 2600px på længste led)
+            const maxSide = Math.max(newDocW, newDocH);
+            state.docScale = Math.min(2.0, MAX_BACKING_DIM / maxSide);
+
+            docCanvas.width = Math.max(1, Math.round(newDocW * state.docScale));
+            docCanvas.height = Math.max(1, Math.round(newDocH * state.docScale));
+            docCtx.setTransform(state.docScale, 0, 0, state.docScale, 0, 0);
+            docCtx.clearRect(0, 0, newDocW, newDocH);
+
+            if (oldImg) {
+                // Placer den tidligere tegning øverst til venstre (1:1 fysisk papirstørrelse)
+                docCtx.drawImage(oldImg, 0, 0, oldDocW, oldDocH);
+            }
+
+            paperBadgeLabel.textContent = `${state.paperId} · 1:${state.scaleDenom}`;
+            if (fit) fitDocumentToScreen(false, true);
+        }
+
+        function fitDocumentToScreen(animateToast = false, force = false) {
+            if (state.cameraLocked && !force) {
+                showToast('Skærmlås er aktiv – tryk på hængelåsen for at låse op');
+                return;
+            }
+            const padX = 24;
+            const padTop = 76;
+            const padBottom = 76;
+            const availW = Math.max(120, state.vpW - padX * 2);
+            const availH = Math.max(25, state.vpH - padTop - padBottom);
+
+            const fitZoom = Math.min(availW / state.docW, availH / state.docH);
+            state.cam.zoom = Math.max(state.cam.minZoom, Math.min(state.cam.maxZoom, fitZoom));
+            state.cam.x = (state.vpW - state.docW * state.cam.zoom) / 2;
+            state.cam.y = padTop + (availH - state.docH * state.cam.zoom) / 2;
+
+            updateZoomLabel();
+            requestRender();
+            if (animateToast) showToast('Hele arket tilpasset skærmen');
+        }
+
+        function zoomAroundScreenPoint(factor, sx, sy) {
+            if (state.cameraLocked) {
+                pulseLockButton();
+                return;
+            }
+            const oldZoom = state.cam.zoom;
+            const newZoom = Math.max(state.cam.minZoom, Math.min(state.cam.maxZoom, oldZoom * factor));
+            if (newZoom === oldZoom) return;
+
+            const wx = (sx - state.cam.x) / oldZoom;
+            const wy = (sy - state.cam.y) / oldZoom;
+
+            state.cam.zoom = newZoom;
+            state.cam.x = sx - wx * newZoom;
+            state.cam.y = sy - wy * newZoom;
+
+            updateZoomLabel();
+            requestRender();
+        }
+
+        function updateZoomLabel() {
+            const pct = Math.round(state.cam.zoom * 100);
+            zoomResetBtn.textContent = pct >= 1000 ? (pct / 100).toFixed(0) + 'x' : pct + '%';
+            updateSnapUI();
+        }
+
+        function pulseLockButton() {
+            lockViewBtn.classList.add('scale-110');
+            setTimeout(() => lockViewBtn.classList.remove('scale-110'), 180);
+            showToast('Skærmlås aktiv på dette punkt');
+        }
+
+        function toggleCameraLock() {
+            state.cameraLocked = !state.cameraLocked;
+            lockViewBtn.setAttribute('aria-pressed',String(state.cameraLocked));
+            if (state.cameraLocked) {
+                // Hvis hånd-værktøjet var aktivt, skift tilbage til tegning når man låser punktet
+                if (state.mode === 'pan') {
+                    state.mode = state.prevModeBeforePan || 'brush';
+                }
+                lockViewBtn.classList.add('bg-amber-500', 'text-white', 'shadow-sm');
+                lockViewBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                lockIconOpen.classList.add('hidden');
+                lockIconClosed.classList.remove('hidden');
+                fsLockIndicator.classList.remove('hidden');
+                fsLockIndicator.classList.add('flex');
+                panToolBtn.classList.add('opacity-35');
+                showToast('Skærmlås TIL – punkt & zoom er låst fast');
+            } else {
+                lockViewBtn.classList.remove('bg-amber-500', 'text-white', 'shadow-sm');
+                lockViewBtn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                lockIconOpen.classList.remove('hidden');
+                lockIconClosed.classList.add('hidden');
+                fsLockIndicator.classList.add('hidden');
+                fsLockIndicator.classList.remove('flex');
+                panToolBtn.classList.remove('opacity-35');
+                showToast('Skærmlås FRA – frit zoom & flyt');
+            }
+            updateNavHighlights();
+            requestRender();
+        }
+
+        // --- VIEWPORT RESIZE ---
+        function resizeViewport() {
+
+            const prevW = state.vpW, prevH = state.vpH;
+            const prevFit = Math.min(Math.max(120,prevW - 48)/state.docW, Math.max(25,prevH - 152)/state.docH);
+            const wasFitted = Math.abs(state.cam.zoom-prevFit) < 0.00001
+                && Math.abs(state.cam.x - (prevW-state.docW*state.cam.zoom)/2)<1
+                && Math.abs(state.cam.y - (prevH-state.docH*state.cam.zoom)/2)<1;
+            state.vpW = window.innerWidth;
+            state.vpH = window.innerHeight;
+            state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            viewportCanvas.width = Math.floor(state.vpW * state.dpr);
+            viewportCanvas.height = Math.floor(state.vpH * state.dpr);
+            viewportCanvas.style.width = state.vpW + 'px';
+            viewportCanvas.style.height = state.vpH + 'px';
+            if (ready && !state.cameraLocked && wasFitted) fitDocumentToScreen();
+            else {
+                state.cam.x += (state.vpW-prevW)/2;
+                state.cam.y += (state.vpH-prevH)/2;
+            }
+            requestRender();
+        }
+
+        // --- VEKTOR-TEGNING AF PAPIRSKABELONER (UENDELIGT SKARPT VED ENHVER ZOOM!) ---
+        function drawPaperTemplate(ctx, fullPage = false) {
+            const w = state.docW;
+            const h = state.docH;
+            const zoom = fullPage ? state.docScale : state.cam.zoom;
+
+            // Beregn synligt udsnit i verdens-koordinater (så kæmpe A0/XL ark tegnes lynhurtigt)
+            const visLeft = fullPage ? 0 : Math.max(0, Math.floor((-state.cam.x) / zoom));
+            const visTop = fullPage ? 0 : Math.max(0, Math.floor((-state.cam.y) / zoom));
+            const visRight = fullPage ? w : Math.min(w, Math.ceil((state.vpW - state.cam.x) / zoom));
+            const visBottom = fullPage ? h : Math.min(h, Math.ceil((state.vpH - state.cam.y) / zoom));
+
+            // 1. Papirbundfarve
+            const bgMap = {
+                white: '#ffffff',
+                sketch: '#faf6ee',
+                lined: '#ffffff',
+                mm: '#fcfdfe',
+                engineering: '#fcfdfe',
+                isometric: '#ffffff',
+                blueprint: '#123c69'
+            };
+            ctx.fillStyle = bgMap[state.template] || '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+
+            // Hjælper til at holde gitterlinjer skarpe uanset zoom
+            const hairline = (px) => Math.max(px / zoom, 0.35);
+
+            if (state.template === 'sketch') {
+                const step = 12;
+                if (step * zoom >= 4) {
+                    ctx.fillStyle = 'rgba(180, 155, 115, 0.045)';
+                    const startY = Math.floor(visTop / step) * step;
+                    for (let y = startY; y <= visBottom; y += step) {
+                        ctx.fillRect(visLeft, y, visRight - visLeft, 1.5);
+                    }
+                }
+            }
+            else if (state.template === 'lined') {
+                // 8 mm linjeafstand (32 verdens-px)
+                const lineStep = 8 * PX_PER_MM;
+                const topMargin = 20 * PX_PER_MM;
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = hairline(1);
+                ctx.beginPath();
+                const startY = topMargin + Math.max(0, Math.ceil((visTop - topMargin) / lineStep)) * lineStep;
+                for (let y = startY; y <= visBottom; y += lineStep) {
+                    ctx.moveTo(visLeft, y);
+                    ctx.lineTo(visRight, y);
+                }
+                ctx.stroke();
+
+                // Venstremargin (25 mm)
+                const marginX = 25 * PX_PER_MM;
+                if (marginX >= visLeft && marginX <= visRight) {
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+                    ctx.lineWidth = hairline(1.4);
+                    ctx.beginPath();
+                    ctx.moveTo(marginX, visTop);
+                    ctx.lineTo(marginX, visBottom);
+                    ctx.stroke();
+                }
+            }
+            else if (state.template === 'mm') {
+                // Millimeterpapir i samme neutrale skifergrå som de øvrige ark: 1 / 5 / 10 / 50 mm
+                const drawGrid = (step, color, widthPx) => {
+                    if (step * zoom < 4.5) return; // Skjuler for tætte linjer når man er zoomet langt ud
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = hairline(widthPx);
+                    ctx.beginPath();
+                    const sx = Math.ceil(visLeft / step) * step;
+                    const sy = Math.ceil(visTop / step) * step;
+                    for (let x = sx; x <= visRight; x += step) { ctx.moveTo(x, visTop); ctx.lineTo(x, visBottom); }
+                    for (let y = sy; y <= visBottom; y += step) { ctx.moveTo(visLeft, y); ctx.lineTo(visRight, y); }
+                    ctx.stroke();
+                };
+                drawGrid(1 * PX_PER_MM,  'rgba(51, 65, 85, 0.075)', 0.6);
+                drawGrid(5 * PX_PER_MM,  'rgba(51, 65, 85, 0.17)',  0.85);
+                drawGrid(10 * PX_PER_MM, 'rgba(51, 65, 85, 0.30)',  1.1);
+                drawGrid(50 * PX_PER_MM, 'rgba(51, 65, 85, 0.46)',  1.4);
+
+                // Lineal langs top og venstre kant i VIRKELIGE mål for den valgte målestok.
+                // u = verdens-px pr. "skærm-px": på skærmen 1/zoom, i PNG-eksport en fast størrelse (~3,5 mm tekst).
+                const u = fullPage ? 1.4 : 1 / zoom;
+                const realTicks = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100];
+                const tick = realTicks.find(m => metersToWorldPx(m) >= 64 * u) || realTicks[realTicks.length - 1];
+                const tickW = metersToWorldPx(tick);
+                const rulerLabel = v => v < 1e-9 ? '0'
+                    : v < 0.995 ? Math.round(v * 100) + ' cm'
+                    : String(+v.toFixed(2)).replace('.', ',') + ' m';
+                if (tickW >= 30 * u) {
+                    ctx.strokeStyle = 'rgba(51, 65, 85, 0.6)';
+                    ctx.fillStyle = 'rgba(51, 65, 85, 0.78)';
+                    ctx.lineWidth = hairline(1.1);
+                    ctx.font = `600 ${10 * u}px Inter, sans-serif`;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'top';
+                    ctx.beginPath();
+                    const k0x = Math.ceil(visLeft / tickW), k0y = Math.ceil(visTop / tickW);
+                    for (let k = k0x; k * tickW <= visRight; k++) {
+                        ctx.moveTo(k * tickW, 0); ctx.lineTo(k * tickW, 7 * u);
+                    }
+                    for (let k = k0y; k * tickW <= visBottom; k++) {
+                        ctx.moveTo(0, k * tickW); ctx.lineTo(7 * u, k * tickW);
+                    }
+                    ctx.stroke();
+                    for (let k = k0x; k * tickW <= visRight; k++) {
+                        ctx.fillText(rulerLabel(k * tick), k * tickW + 2.5 * u, 8 * u);
+                    }
+                    for (let k = Math.max(1, k0y); k * tickW <= visBottom; k++) {
+                        ctx.fillText(rulerLabel(k * tick), 9 * u, k * tickW + 2 * u);
+                    }
+                }
+            }
+            else if (state.template === 'engineering') {
+                const pad = 10 * PX_PER_MM; // 10 mm teknisk ramme-margin
+                const innerL = Math.max(pad, visLeft);
+                const innerT = Math.max(pad, visTop);
+                const innerR = Math.min(w - pad, visRight);
+                const innerB = Math.min(h - pad, visBottom);
+
+                // Teknisk gitter (5mm & 10mm & 50mm) inden i rammen
+                const drawEngGrid = (step, color, lw) => {
+                    if (step * zoom < 5) return;
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = hairline(lw);
+                    ctx.beginPath();
+                    const sx = Math.max(pad, Math.ceil((innerL - pad) / step) * step + pad);
+                    const sy = Math.max(pad, Math.ceil((innerT - pad) / step) * step + pad);
+                    for (let x = sx; x <= innerR; x += step) { ctx.moveTo(x, innerT); ctx.lineTo(x, innerB); }
+                    for (let y = sy; y <= innerB; y += step) { ctx.moveTo(innerL, y); ctx.lineTo(innerR, y); }
+                    ctx.stroke();
+                };
+                drawEngGrid(5 * PX_PER_MM,  'rgba(51, 65, 85, 0.08)', 0.7);
+                drawEngGrid(10 * PX_PER_MM, 'rgba(51, 65, 85, 0.15)', 0.95);
+                drawEngGrid(50 * PX_PER_MM, 'rgba(51, 65, 85, 0.24)', 1.2);
+
+                // Dobbelt teknisk tegningsramme
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = Math.max(1.8, hairline(1.6));
+                ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+                ctx.lineWidth = Math.max(0.8, hairline(0.8));
+                ctx.strokeRect(pad - 12, pad - 12, w - (pad - 12) * 2, h - (pad - 12) * 2);
+
+                // Koordinat-felter i rammen (1, 2, 3... og A, B, C...)
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 18px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const cols = Math.max(4, Math.min(16, Math.round((w - pad * 2) / 220)));
+                for (let i = 0; i < cols; i++) {
+                    const cx = pad + ((w - pad * 2) / cols) * (i + 0.5);
+                    ctx.fillText(String(i + 1), cx, pad - 24);
+                }
+                const rows = Math.max(4, Math.min(16, Math.round((h - pad * 2) / 220)));
+                for (let i = 0; i < rows; i++) {
+                    const cy = pad + ((h - pad * 2) / rows) * (i + 0.5);
+                    ctx.fillText(String.fromCharCode(65 + (i % 26)), pad - 24, cy);
+                }
+
+                // Tegningshoved (Title Block) nederst til højre
+                const tbW = Math.min(540, w - pad * 2 - 20);
+                const tbH = 140;
+                const tbX = w - pad - tbW;
+                const tbY = h - pad - tbH;
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+                ctx.fillRect(tbX, tbY, tbW, tbH);
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(tbX, tbY, tbW, tbH);
+
+                ctx.beginPath();
+                ctx.moveTo(tbX, tbY + 66); ctx.lineTo(tbX + tbW, tbY + 66);
+                ctx.moveTo(tbX + tbW * 0.36, tbY + 66); ctx.lineTo(tbX + tbW * 0.36, tbY + tbH);
+                ctx.moveTo(tbX + tbW * 0.70, tbY + 66); ctx.lineTo(tbX + tbW * 0.70, tbY + tbH);
+                ctx.stroke();
+
+                const today = new Date().toLocaleDateString('da-DK');
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+                ctx.fillStyle = '#64748b';
+                ctx.font = '700 13px Inter, sans-serif';
+                ctx.fillText('PROJEKT / TEGNING', tbX + 14, tbY + 10);
+                ctx.fillText('DATO', tbX + 14, tbY + 76);
+                ctx.fillText('MÅLESTOK', tbX + tbW * 0.36 + 14, tbY + 76);
+                ctx.fillText('FORMAT', tbX + tbW * 0.70 + 14, tbY + 76);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 24px Inter, sans-serif';
+                ctx.fillText(state.projectTitle || 'Stilladsplan', tbX + 14, tbY + 30, tbW - 28);
+                ctx.font = '600 19px Inter, sans-serif';
+                ctx.fillText(today, tbX + 14, tbY + 100);
+                ctx.fillText(`1:${state.scaleDenom}`, tbX + tbW * 0.36 + 14, tbY + 100);
+                ctx.fillText(state.paperId, tbX + tbW * 0.70 + 14, tbY + 100);
+            }
+            else if (state.template === 'isometric') {
+                const step = 10 * PX_PER_MM; // 1 cm isometrisk net
+                const effectiveStep = step * zoom < 8 ? step * 2 : step;
+                const dx = effectiveStep * Math.cos(Math.PI / 6);
+                const tan30 = Math.tan(Math.PI / 6);
+
+                ctx.strokeStyle = 'rgba(71, 85, 105, 0.17)';
+                ctx.lineWidth = hairline(0.85);
+                ctx.beginPath();
+
+                const startX = Math.floor(visLeft / dx) * dx;
+                for (let x = startX; x <= visRight; x += dx) {
+                    ctx.moveTo(x, visTop);
+                    ctx.lineTo(x, visBottom);
+                }
+                const minC = visTop - visRight * tan30;
+                const maxC = visBottom + visRight * tan30;
+                const startC = Math.floor(minC / effectiveStep) * effectiveStep;
+                for (let c = startC; c <= maxC; c += effectiveStep) {
+                    ctx.moveTo(visLeft, c + visLeft * tan30);
+                    ctx.lineTo(visRight, c + visRight * tan30);
+                    ctx.moveTo(visLeft, c - visLeft * tan30);
+                    ctx.lineTo(visRight, c - visRight * tan30);
+                }
+                ctx.stroke();
+            }
+            else if (state.template === 'blueprint') {
+                const drawBpGrid = (step, color, lw) => {
+                    if (step * zoom < 5) return;
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = hairline(lw);
+                    ctx.beginPath();
+                    const sx = Math.ceil(visLeft / step) * step;
+                    const sy = Math.ceil(visTop / step) * step;
+                    for (let x = sx; x <= visRight; x += step) { ctx.moveTo(x, visTop); ctx.lineTo(x, visBottom); }
+                    for (let y = sy; y <= visBottom; y += step) { ctx.moveTo(visLeft, y); ctx.lineTo(visRight, y); }
+                    ctx.stroke();
+                };
+                drawBpGrid(5 * PX_PER_MM,  'rgba(255, 255, 255, 0.10)', 0.7);
+                drawBpGrid(10 * PX_PER_MM, 'rgba(255, 255, 255, 0.22)', 1.0);
+                drawBpGrid(50 * PX_PER_MM, 'rgba(255, 255, 255, 0.36)', 1.3);
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.lineWidth = Math.max(2, hairline(1.5));
+                ctx.strokeRect(24, 24, w - 48, h - 48);
+            }
+        }
+
+        // --- PENSEL-MOTOR (BLYANT, FINELINER, TUSCH, AKRYL, SKYGGEPEN) ---
+        const strokeCache = new WeakMap();
+        function smoothCurve(points) {
+            let item = strokeCache.get(points);
+            if (!item) {
+                const path = new Path2D();
+                path.moveTo(points[0].x,points[0].y);
+                item = {path, next:1};
+                strokeCache.set(points,item);
+            }
+            for (; item.next < points.length - 1; item.next++) {
+                const p = points[item.next], q = points[item.next + 1];
+                item.path.quadraticCurveTo(p.x,p.y,(p.x+q.x)/2,(p.y+q.y)/2);
+            }
+            const result = new Path2D(item.path);
+            const end = points[points.length - 1];
+            result.lineTo(end.x,end.y);
+            return result;
+        }
+
+        function drawStrokePath(ctx, points, brushType, color, size, opacity) {
+            if (!points || points.length < 1) return;
+
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (points.length === 1) {
+                const p = points[0];
+                ctx.globalAlpha = opacity;
+                ctx.fillStyle = color;
+                if (brushType === 'shade') {
+                    ctx.shadowColor = color;
+                    ctx.shadowBlur = size * 0.8;
+                }
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, Math.max(0.5, size / 2), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+                return;
+            }
+
+            const path = smoothCurve(points);
+            if (ctx === docCtx) strokeCache.delete(points);
+            function strokeOffset(x, y) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.stroke(path);
+                ctx.restore();
+            }
+
+            if (brushType === 'liner') {
+                ctx.globalAlpha = opacity;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = size;
+                ctx.stroke(path);
+            }
+            else if (brushType === 'pencil') {
+                ctx.strokeStyle = color;
+                ctx.globalAlpha = opacity * 0.65;
+                ctx.lineWidth = Math.max(0.6, size * 0.8);
+                ctx.stroke(path);
+
+                ctx.globalAlpha = opacity * 0.28;
+                ctx.lineWidth = Math.max(0.4, size * 0.48);
+                strokeOffset(size * 0.26, -size * 0.2);
+                strokeOffset(-size * 0.22, size * 0.24);
+
+                ctx.fillStyle = color;
+                ctx.globalAlpha = opacity * 0.34;
+                for (let i = 0; i < points.length; i += 2) {
+                    const p = points[i];
+                    const seed = Math.sin(i * 12.9898) * 43758.5453;
+                    const r1 = (seed - Math.floor(seed)) - 0.5;
+                    const r2 = Math.cos(i * 78.233) * 0.5;
+                    const dot = Math.max(0.7, size * 0.3);
+                    ctx.fillRect(p.x + r1 * size * 1.05, p.y + r2 * size * 1.05, dot, dot);
+                }
+            }
+            else if (brushType === 'marker') {
+                ctx.globalAlpha = opacity;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = size;
+                ctx.lineCap = 'square';
+                ctx.stroke(path);
+            }
+            else if (brushType === 'acrylic') {
+                const bristles = Math.max(5, Math.min(11, Math.round(size / 2)));
+                ctx.strokeStyle = color;
+                ctx.globalAlpha = opacity * 0.72;
+                ctx.lineWidth = size * 0.85;
+                ctx.stroke(path);
+
+                for (let b = 0; b < bristles; b++) {
+                    const ratio = (b / (bristles - 1)) - 0.5;
+                    const off = ratio * size * 0.75;
+                    ctx.globalAlpha = opacity * (0.28 + (b % 3) * 0.14);
+                    ctx.lineWidth = Math.max(0.8, (size / bristles) * 1.3);
+                    strokeOffset(off, off * 0.45);
+                }
+            }
+            else if (brushType === 'shade') {
+                ctx.globalAlpha = opacity * 0.55;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = size * 0.65;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = size * 0.95;
+                ctx.stroke(path);
+            }
+
+            ctx.restore();
+        }
+
+        // --- GEOMETRISKE FORMER (LIGE STREG, FIRKANT, CIRKEL) ---
+        function drawShapeGeometry(ctx, x1, y1, x2, y2, isPreview = false, settings = state) {
+            ctx.save();
+            ctx.strokeStyle = settings.color;
+            ctx.lineWidth = settings.size;
+            ctx.globalAlpha = settings.opacity;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (settings.brush === 'shade') {
+                ctx.shadowColor = settings.color;
+                ctx.shadowBlur = settings.size * 0.8;
+            }
+
+            if (settings.shape === 'line') {
+                const snapped = applyAngleSnap(x1, y1, x2, y2, settings);
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(snapped.x, snapped.y);
+                ctx.stroke();
+
+                if (isPreview) {
+                    const distM = formatRealLength(worldPxToMeters(Math.hypot(snapped.x - x1, snapped.y - y1)));
+                    updateLiveHud(`Linje: ${distM}  •  ${snapped.angleDeg}°${snapped.snapped ? ' (Låst)' : ''}`, true);
+                }
+            }
+            else if (settings.shape === 'rect') {
+                ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+                if (isPreview) {
+                    const rw = worldPxToMeters(Math.abs(x2 - x1)), rh = worldPxToMeters(Math.abs(y2 - y1));
+                    updateLiveHud(`${formatRealLength(rw)} × ${formatRealLength(rh)}  •  ${formatArea(rw * rh)}`, true);
+                }
+            }
+            else if (settings.shape === 'circle') {
+                const cx = (x1 + x2) / 2;
+                const cy = (y1 + y2) / 2;
+                const rx = Math.abs(x2 - x1) / 2;
+                const ry = Math.abs(y2 - y1) / 2;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2);
+                ctx.stroke();
+                if (isPreview) {
+                    updateLiveHud(`Ø ${formatRealLength(worldPxToMeters(Math.max(rx, ry) * 2))}`, true);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        // --- SPECIALE: STILLADS- & BYGNINGSMOTOR (100% SKALERET EFTER MÅLESTOK) ---
+        function drawScaffoldElement(ctx, x1, y1, x2, y2, isPreview = false, settings = state) {
+            const tool = settings.scaffoldTool;
+            const opts = settings.scaffoldOpts;
+            const baseLine = Math.max(1.2, Math.min(settings.size, 8));
+
+            const left = Math.min(x1, x2);
+            const top = Math.min(y1, y2);
+            const w = Math.abs(x2 - x1);
+            const h = Math.abs(y2 - y1);
+
+            ctx.save();
+            ctx.strokeStyle = settings.color;
+            ctx.fillStyle = settings.color;
+            ctx.globalAlpha = Math.max(0.8, settings.opacity);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Fysisk fagbredde & etagehøjde omregnet direkte til valgte målestoksforhold!
+            const bayWorldPx = Math.max(20, metersToWorldPx(opts.bayMeters));
+            const liftWorldPx = Math.max(20, metersToWorldPx(opts.liftMeters));
+
+            if (tool === 'facade') {
+                if (w < 10 || h < 10) { ctx.restore(); return false; }
+                const cols = Math.max(1, Math.round(w / bayWorldPx));
+                const rows = Math.max(1, Math.round(h / liftWorldPx));
+                const actualBayW = w / cols;
+                const actualLiftH = h / rows;
+
+                const topGuardH = opts.guardrails ? Math.min(actualLiftH * 0.5, Math.max(16, metersToWorldPx(1.0))) : 0;
+
+                // 1. Lodrette spir + fodspindler
+                ctx.lineWidth = baseLine * 1.1;
+                const footW = Math.max(5, baseLine * 2.5);
+                for (let c = 0; c <= cols; c++) {
+                    const x = left + c * actualBayW;
+                    ctx.beginPath();
+                    ctx.moveTo(x, top - topGuardH);
+                    ctx.lineTo(x, top + h);
+                    ctx.stroke();
+
+                    ctx.lineWidth = baseLine * 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(x - footW, top + h);
+                    ctx.lineTo(x + footW, top + h);
+                    ctx.stroke();
+                    ctx.lineWidth = baseLine * 1.1;
+                }
+
+                // 2. Dæk, rækværk & fodlister
+                for (let r = 0; r <= rows; r++) {
+                    const y = top + r * actualLiftH;
+                    if (r < rows) {
+                        ctx.lineWidth = baseLine * 1.9;
+                        ctx.beginPath();
+                        ctx.moveTo(left, y);
+                        ctx.lineTo(left + w, y);
+                        ctx.stroke();
+
+                        if (opts.guardrails) {
+                            const gH = r === 0 ? topGuardH : actualLiftH * 0.48;
+                            ctx.lineWidth = baseLine * 0.7;
+                            ctx.beginPath();
+                            ctx.moveTo(left, y - gH);
+                            ctx.lineTo(left + w, y - gH);
+                            ctx.moveTo(left, y - gH * 0.5);
+                            ctx.lineTo(left + w, y - gH * 0.5);
+                            ctx.stroke();
+
+                            const toeH = Math.min(8, gH * 0.18);
+                            ctx.save();
+                            ctx.globalAlpha = 0.22;
+                            ctx.fillRect(left, y - toeH, w, toeH);
+                            ctx.restore();
+                        }
+                    } else {
+                        ctx.lineWidth = baseLine * 0.85;
+                        ctx.beginPath();
+                        ctx.moveTo(left, y - Math.min(8, actualLiftH * 0.12));
+                        ctx.lineTo(left + w, y - Math.min(8, actualLiftH * 0.12));
+                        ctx.stroke();
+                    }
+                }
+
+                // 3. Diagonalafstivning
+                if (opts.braces) {
+                    ctx.lineWidth = baseLine * 0.85;
+                    for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                            const shouldBrace = (cols === 1) || (c === 0) || (c === cols - 1) || (c % 3 === 0);
+                            if (!shouldBrace) continue;
+                            const bx = left + c * actualBayW;
+                            const by = top + r * actualLiftH;
+                            ctx.beginPath();
+                            if ((r + c) % 2 === 0) {
+                                ctx.moveTo(bx, by + actualLiftH);
+                                ctx.lineTo(bx + actualBayW, by);
+                            } else {
+                                ctx.moveTo(bx, by);
+                                ctx.lineTo(bx + actualBayW, by + actualLiftH);
+                            }
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                // 4. Måltekst
+                const totalW = formatRealLength(worldPxToMeters(w));
+                const totalH = formatRealLength(worldPxToMeters(h));
+                if (opts.showDims && w > 40) {
+                    const fontSize = Math.max(11, Math.min(22, baseLine * 4.5));
+                    ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(`${cols} fag × ${rows} dæklag (${totalW} × ${totalH})`, left + w / 2, top - topGuardH - 8);
+                }
+
+                if (isPreview) {
+                    updateLiveHud(`Stillads: ${cols} fag × ${rows} dæklag  •  ${totalW} × ${totalH}  •  ${formatArea(worldPxToMeters(w) * worldPxToMeters(h))}`, true);
+                }
+            }
+            else if (tool === 'stairs') {
+                if (w < 12 || h < 18) { ctx.restore(); return false; }
+                const rows = Math.max(1, Math.round(h / liftWorldPx));
+                const actualLiftH = h / rows;
+                const topGuard = Math.min(actualLiftH * 0.45, Math.max(14, metersToWorldPx(1.0)));
+
+                ctx.lineWidth = baseLine * 1.2;
+                ctx.beginPath();
+                ctx.moveTo(left, top - topGuard); ctx.lineTo(left, top + h);
+                ctx.moveTo(left + w, top - topGuard); ctx.lineTo(left + w, top + h);
+                ctx.stroke();
+
+                const footW = Math.max(5, baseLine * 2.5);
+                ctx.lineWidth = baseLine * 1.6;
+                ctx.beginPath();
+                ctx.moveTo(left - footW, top + h); ctx.lineTo(left + footW, top + h);
+                ctx.moveTo(left + w - footW, top + h); ctx.lineTo(left + w + footW, top + h);
+                ctx.stroke();
+
+                for (let r = 0; r < rows; r++) {
+                    const yTop = top + r * actualLiftH;
+                    const yBot = yTop + actualLiftH;
+
+                    ctx.lineWidth = baseLine * 1.7;
+                    ctx.beginPath();
+                    ctx.moveTo(left, yTop); ctx.lineTo(left + w, yTop);
+                    ctx.stroke();
+
+                    const goRight = (r % 2 === 0);
+                    const sx = goRight ? left + 3 : left + w - 3;
+                    const ex = goRight ? left + w - 3 : left + 3;
+
+                    ctx.lineWidth = baseLine * 1.3;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, yBot);
+                    ctx.lineTo(ex, yTop);
+                    ctx.stroke();
+
+                    ctx.lineWidth = baseLine * 0.65;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, yBot - actualLiftH * 0.35);
+                    ctx.lineTo(ex, yTop - actualLiftH * 0.35);
+                    ctx.stroke();
+
+                    const steps = Math.max(5, Math.min(14, Math.round(actualLiftH / 10)));
+                    for (let s = 1; s < steps; s++) {
+                        const t = s / steps;
+                        const px = sx + (ex - sx) * t;
+                        const py = yBot + (yTop - yBot) * t;
+                        ctx.beginPath();
+                        ctx.moveTo(px - Math.max(3, w * 0.04), py);
+                        ctx.lineTo(px + Math.max(3, w * 0.04), py);
+                        ctx.stroke();
+                    }
+                }
+
+                ctx.lineWidth = baseLine * 0.85;
+                ctx.beginPath();
+                ctx.moveTo(left, top - topGuard); ctx.lineTo(left + w, top - topGuard);
+                ctx.stroke();
+
+                if (isPreview) {
+                    updateLiveHud(`Trappetårn: ${rows} løb  •  ${formatRealLength(worldPxToMeters(h))} høj`, true);
+                }
+            }
+            else if (tool === 'building') {
+                if (w < 14 || h < 14) { ctx.restore(); return false; }
+                const roofH = opts.roofType === 'flat' ? 0 : Math.min(h * 0.35, w * 0.38);
+                const wallTop = top + roofH;
+                const wallH = h - roofH;
+
+                ctx.save();
+                ctx.globalAlpha = 0.06;
+                ctx.fillRect(left, wallTop, w, wallH);
+                ctx.restore();
+
+                ctx.lineWidth = baseLine * 1.35;
+                ctx.strokeRect(left, wallTop, w, wallH);
+
+                const overhang = Math.min(18, w * 0.06);
+                ctx.beginPath();
+                if (opts.roofType === 'gable') {
+                    ctx.moveTo(left - overhang, wallTop + 2);
+                    ctx.lineTo(left + w / 2, top);
+                    ctx.lineTo(left + w + overhang, wallTop + 2);
+                } else if (opts.roofType === 'shed') {
+                    ctx.moveTo(left - overhang, top);
+                    ctx.lineTo(left + w + overhang, wallTop);
+                    ctx.moveTo(left, wallTop);
+                    ctx.lineTo(left, top + 2);
+                } else {
+                    ctx.lineWidth = baseLine * 2.1;
+                    ctx.moveTo(left - 6, wallTop);
+                    ctx.lineTo(left + w + 6, wallTop);
+                }
+                ctx.stroke();
+
+                ctx.lineWidth = baseLine * 0.9;
+                ctx.beginPath();
+                ctx.moveTo(left - 18, top + h);
+                ctx.lineTo(left + w + 18, top + h);
+                ctx.stroke();
+
+                if (isPreview) {
+                    updateLiveHud(`Bygning: ${formatRealLength(worldPxToMeters(w))} × ${formatRealLength(worldPxToMeters(h))}  •  ${formatArea(worldPxToMeters(w) * worldPxToMeters(h))}`, true);
+                }
+            }
+            else if (tool === 'window') {
+                if (w < 8 || h < 8) { ctx.restore(); return false; }
+                ctx.save();
+                ctx.globalAlpha = 0.12;
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(left, top, w, h);
+                ctx.restore();
+
+                ctx.lineWidth = baseLine * 1.1;
+                ctx.strokeRect(left, top, w, h);
+
+                const inset = Math.min(5, w * 0.12, h * 0.12);
+                ctx.lineWidth = baseLine * 0.7;
+                ctx.strokeRect(left + inset, top + inset, w - inset * 2, h - inset * 2);
+
+                ctx.beginPath();
+                ctx.moveTo(left + w / 2, top + inset);
+                ctx.lineTo(left + w / 2, top + h - inset);
+                ctx.moveTo(left + inset, top + h * 0.42);
+                ctx.lineTo(left + w - inset, top + h * 0.42);
+                ctx.stroke();
+
+                ctx.lineWidth = baseLine * 1.45;
+                ctx.beginPath();
+                ctx.moveTo(left - 4, top + h + 1);
+                ctx.lineTo(left + w + 4, top + h + 1);
+                ctx.stroke();
+
+                if (isPreview) {
+                    updateLiveHud(`Vindue: ${formatRealLength(worldPxToMeters(w))} × ${formatRealLength(worldPxToMeters(h))}`, true);
+                }
+            }
+            else if (tool === 'door') {
+                if (w < 8 || h < 14) { ctx.restore(); return false; }
+                ctx.save();
+                ctx.globalAlpha = 0.08;
+                ctx.fillRect(left, top, w, h);
+                ctx.restore();
+
+                ctx.lineWidth = baseLine * 1.2;
+                ctx.strokeRect(left, top, w, h);
+
+                const pad = Math.min(6, w * 0.15);
+                ctx.lineWidth = baseLine * 0.65;
+                ctx.strokeRect(left + pad, top + pad, w - pad * 2, h * 0.42);
+                ctx.strokeRect(left + pad, top + h * 0.54, w - pad * 2, h * 0.36);
+
+                ctx.beginPath();
+                ctx.arc(left + w - pad - Math.max(3, w * 0.08), top + h * 0.52, Math.max(1.8, baseLine * 0.8), 0, Math.PI * 2);
+                ctx.fill();
+
+                if (isPreview) {
+                    updateLiveHud(`Dør: ${formatRealLength(worldPxToMeters(w))} × ${formatRealLength(worldPxToMeters(h))}`, true);
+                }
+            }
+            else if (tool === 'brace') {
+                if (w < 6 && h < 6) { ctx.restore(); return false; }
+                ctx.lineWidth = baseLine;
+                ctx.beginPath();
+                ctx.moveTo(left, top); ctx.lineTo(left + w, top + h);
+                ctx.moveTo(left + w, top); ctx.lineTo(left, top + h);
+                ctx.stroke();
+
+                const r = Math.max(2.2, baseLine * 1.15);
+                [[left, top], [left + w, top], [left, top + h], [left + w, top + h], [left + w / 2, top + h / 2]].forEach(([px, py]) => {
+                    ctx.beginPath();
+                    ctx.arc(px, py, r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                if (isPreview) {
+                    updateLiveHud(`Kryds: ${formatRealLength(worldPxToMeters(w))} × ${formatRealLength(worldPxToMeters(h))}`, true);
+                }
+            }
+            else if (tool === 'dimension') {
+                const snapped = applyAngleSnap(x1, y1, x2, y2, settings);
+                const ex = snapped.x;
+                const ey = snapped.y;
+                const dist = Math.hypot(ex - x1, ey - y1);
+                if (dist < 8) { ctx.restore(); return false; }
+
+                const angle = Math.atan2(ey - y1, ex - x1);
+                const perp = angle + Math.PI / 2;
+                const tickLen = Math.max(8, baseLine * 3.5);
+
+                ctx.lineWidth = Math.max(1.2, baseLine * 0.75);
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(ex, ey);
+                ctx.moveTo(x1 + Math.cos(perp) * tickLen, y1 + Math.sin(perp) * tickLen);
+                ctx.lineTo(x1 - Math.cos(perp) * tickLen, y1 - Math.sin(perp) * tickLen);
+                ctx.moveTo(ex + Math.cos(perp) * tickLen, ey + Math.sin(perp) * tickLen);
+                ctx.lineTo(ex - Math.cos(perp) * tickLen, ey - Math.sin(perp) * tickLen);
+                ctx.stroke();
+
+                const headLen = Math.max(9, baseLine * 3.8);
+                const drawArrow = (px, py, dirAngle) => {
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(px + Math.cos(dirAngle + 0.4) * headLen, py + Math.sin(dirAngle + 0.4) * headLen);
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(px + Math.cos(dirAngle - 0.4) * headLen, py + Math.sin(dirAngle - 0.4) * headLen);
+                    ctx.stroke();
+                };
+                drawArrow(x1, y1, angle);
+                drawArrow(ex, ey, angle + Math.PI);
+
+                const label = (opts.customDimText && opts.customDimText.trim() !== '')
+                    ? opts.customDimText.trim()
+                    : formatRealLength(worldPxToMeters(dist));
+
+                const mx = (x1 + ex) / 2;
+                const my = (y1 + ey) / 2;
+                const fontSize = Math.max(12, Math.min(26, baseLine * 5));
+
+                ctx.save();
+                ctx.translate(mx, my);
+                let textAngle = angle;
+                if (textAngle > Math.PI / 2 || textAngle < -Math.PI / 2) textAngle += Math.PI;
+                ctx.rotate(textAngle);
+                ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+
+                const tw = ctx.measureText(label).width + 10;
+                ctx.fillStyle = state.template === 'blueprint' ? '#123c69' : '#ffffff';
+                ctx.globalAlpha = 0.88;
+                ctx.fillRect(-tw / 2, -fontSize - 6, tw, fontSize + 4);
+
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = settings.color;
+                ctx.fillText(label, 0, -4);
+                ctx.restore();
+
+                if (isPreview) {
+                    updateLiveHud(`Mål (1:${state.scaleDenom}): ${label}  •  ${snapped.angleDeg}°`, true);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        // Render at most once per animation frame.
+        let renderScheduled = false;
+        function requestRender() {
+            if (renderScheduled) return;
+            renderScheduled = true;
+            requestAnimationFrame(renderViewport);
+        }
+
+        const paperLayer = document.createElement('canvas');
+        const paperCtx = paperLayer.getContext('2d');
+        let paperViewKey = '';
+        function renderViewport() {
+            renderScheduled = false;
+            const ctx = vpCtx;
+            const key = [state.cam.x,state.cam.y,state.cam.zoom,state.vpW,state.vpH,state.dpr,
+                state.docW,state.docH,state.paperId,state.template,state.scaleDenom,state.projectTitle,
+                snapActive(),state.snapStepId,
+                new Date().getDate()].join('|');
+            if (key !== paperViewKey) {
+                if (paperLayer.width !== viewportCanvas.width) paperLayer.width = viewportCanvas.width;
+                if (paperLayer.height !== viewportCanvas.height) paperLayer.height = viewportCanvas.height;
+                paperCtx.save();
+                paperCtx.setTransform(state.dpr,0,0,state.dpr,0,0);
+                paperCtx.fillStyle = '#d5dde7';
+                paperCtx.fillRect(0,0,state.vpW,state.vpH);
+                paperCtx.translate(state.cam.x,state.cam.y);
+                paperCtx.scale(state.cam.zoom,state.cam.zoom);
+                paperCtx.save();
+                paperCtx.fillStyle = '#fff';
+                paperCtx.shadowColor = '#26374c38';
+                paperCtx.shadowBlur = 12 * state.dpr;
+                paperCtx.shadowOffsetY = 3 * state.dpr;
+                paperCtx.fillRect(0,0,state.docW,state.docH);
+                paperCtx.restore();
+                paperCtx.beginPath();
+                paperCtx.rect(0,0,state.docW,state.docH);
+                paperCtx.clip();
+                drawPaperTemplate(paperCtx);
+                if (snapActive()) drawSnapDots(paperCtx);
+                paperCtx.restore();
+                paperViewKey = key;
+            }
+            ctx.drawImage(paperLayer,0,0);
+            ctx.save();
+            ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
+            ctx.translate(state.cam.x,state.cam.y);
+            ctx.scale(state.cam.zoom,state.cam.zoom);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0,0,state.docW,state.docH);
+            ctx.clip();
+            const ink = state.isDrawing && state.mode === 'eraser' ? erasePreview : docCanvas;
+            ctx.drawImage(ink,0,0,state.docW,state.docH);
+
+            // 4c. Live forhåndsvisning af aktiv streg, form eller stillads
+            if (state.isDrawing) {
+                if (state.mode === 'brush' || (state.mode === 'shape' && state.shape === 'free')) {
+                    drawStrokePath(ctx, state.points, state.brush, state.color, state.size, state.opacity);
+                } else if (state.mode === 'shape') {
+                    drawShapeGeometry(ctx, state.startWorld.x, state.startWorld.y, state.currWorld.x, state.currWorld.y, true);
+                } else if (state.mode === 'scaffold') {
+                    drawScaffoldElement(ctx, state.startWorld.x, state.startWorld.y, state.currWorld.x, state.currWorld.y, true);
+                }
+            }
+
+            ctx.restore();
+
+            // 5. Diskret kant omkring arket
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+            ctx.lineWidth = 1 / state.cam.zoom;
+            ctx.strokeRect(0, 0, state.docW, state.docH);
+
+            ctx.restore();
+
+            // 6. Skærm-overlay: mål-mærkater, snap-markør og præcisionslup (aldrig en del af tegningen/eksport)
+            drawOverlay(ctx);
+        }
+
+        // --- OVERLAY: SNAP-PRIKKER, MÅL-MÆRKATER, SNAP-MARKØR OG LUP ---
+        function worldToScreen(p) {
+            return { x: p.x * state.cam.zoom + state.cam.x, y: p.y * state.cam.zoom + state.cam.y };
+        }
+
+        function drawSnapDots(ctx) {
+            const step = snapStepWorld(), z = state.cam.zoom;
+            if (step * z < 7) return;
+            const l = Math.max(0, -state.cam.x / z), t = Math.max(0, -state.cam.y / z);
+            const r = Math.min(state.docW, (state.vpW - state.cam.x) / z);
+            const b = Math.min(state.docH, (state.vpH - state.cam.y) / z);
+            if (((r - l) / step + 2) * ((b - t) / step + 2) > 14000) return;
+            const size = 1.8 / z;
+            ctx.fillStyle = state.template === 'blueprint' ? 'rgba(255,255,255,0.6)' : 'rgba(37,99,235,0.5)';
+            ctx.beginPath();
+            for (let x = Math.ceil(l / step) * step; x <= r; x += step) {
+                for (let y = Math.ceil(t / step) * step; y <= b; y += step) ctx.rect(x - size / 2, y - size / 2, size, size);
+            }
+            ctx.fill();
+        }
+
+        function pillPath(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        // Lille mørk mærkat i skærmkoordinater. align: 'center' | 'left' | 'right' (ankerpunktet er kanten)
+        function drawTag(ctx, text, x, y, align = 'center', fill = 'rgba(15,23,42,0.92)') {
+            ctx.font = '700 11px Inter, -apple-system, sans-serif';
+            const bw = ctx.measureText(text).width + 14, bh = 20;
+            let bx = align === 'left' ? x + 6 : align === 'right' ? x - 6 - bw : x - bw / 2;
+            const yMin = state.uiHidden ? 12 : 74, yMax = state.vpH - (state.uiHidden ? 12 : 92);
+            const cy = Math.max(yMin, Math.min(yMax, y));
+            bx = Math.max(4, Math.min(state.vpW - bw - 4, bx));
+            ctx.fillStyle = fill;
+            pillPath(ctx, bx, cy - bh / 2, bw, bh, 10);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, bx + 7, cy + 0.5);
+        }
+
+        function drawMeasureTags(ctx) {
+            const s = state.startWorld, c = state.currWorld, z = state.cam.zoom;
+            const len = px => formatRealLength(worldPxToMeters(px));
+            if (state.mode === 'brush' || (state.mode === 'shape' && state.shape === 'free')) {
+                if (state.pathLenPx * z < 20) return;
+                const p = worldToScreen(c);
+                drawTag(ctx, 'Σ ' + len(state.pathLenPx), p.x, p.y - 46);
+                return;
+            }
+            if (state.mode !== 'shape' && state.mode !== 'scaffold') return;
+            const sp = worldToScreen(s);
+            if (isLineLike()) {
+                const e = applyAngleSnap(s.x, s.y, c.x, c.y, state);
+                const d = Math.hypot(e.x - s.x, e.y - s.y);
+                if (d * z < 16) return;
+                if (state.mode === 'scaffold' && !state.scaffoldOpts.customDimText.trim()) return; // Mållinjen viser selv målet
+                const ep = worldToScreen(e);
+                const mx = (sp.x + ep.x) / 2, my = (sp.y + ep.y) / 2;
+                let nx = -(ep.y - sp.y), ny = ep.x - sp.x;
+                const nl = Math.hypot(nx, ny) || 1;
+                nx /= nl; ny /= nl;
+                // Normal der peger væk fra fingeren (opad på skærmen; for lodrette linjer mod venstre)
+                if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0)) { nx = -nx; ny = -ny; }
+                drawTag(ctx, len(d), mx + nx * 22, my + ny * 22);
+                return;
+            }
+            const L = Math.min(s.x, c.x), R = Math.max(s.x, c.x), T = Math.min(s.y, c.y), B = Math.max(s.y, c.y);
+            const w = R - L, h = B - T;
+            if (state.mode === 'shape' && state.shape === 'circle') {
+                const mid = worldToScreen({ x: (L + R) / 2, y: (T + B) / 2 });
+                if (w * z < 20 && h * z < 20) return;
+                const same = Math.abs(w - h) < Math.max(w, h) * 0.04;
+                drawTag(ctx, same ? 'Ø ' + len(Math.max(w, h)) : len(w) + ' × ' + len(h), mid.x, mid.y);
+                return;
+            }
+            // Firkant-lignende: bredde ved den kant der er længst fra fingeren, højde ved siden
+            const belowStart = c.y >= s.y, rightOfStart = c.x >= s.x;
+            if (w * z >= 24) {
+                const p = worldToScreen({ x: (L + R) / 2, y: belowStart ? T : B });
+                drawTag(ctx, len(w), p.x, p.y + (belowStart ? -18 : 18));
+            }
+            if (h * z >= 24) {
+                const p = worldToScreen({ x: rightOfStart ? L : R, y: (T + B) / 2 });
+                drawTag(ctx, len(h), p.x, p.y, rightOfStart ? 'right' : 'left');
+            }
+        }
+
+        function drawSnapMarker(ctx, info) {
+            const p = worldToScreen(info);
+            ctx.save();
+            ctx.lineJoin = 'round';
+            const shape = () => {
+                ctx.beginPath();
+                if (info.kind === 'grid') ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+                else if (info.kind === 'end') ctx.rect(p.x - 6, p.y - 6, 12, 12);
+                else { ctx.moveTo(p.x, p.y - 8); ctx.lineTo(p.x + 8, p.y + 6); ctx.lineTo(p.x - 8, p.y + 6); ctx.closePath(); }
+            };
+            shape();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
+            shape();
+            ctx.strokeStyle = info.kind === 'grid' ? '#2563eb' : '#d97706'; ctx.lineWidth = 2.2; ctx.stroke();
+            if (info.kind === 'grid') {
+                ctx.beginPath();
+                ctx.moveTo(p.x - 3, p.y); ctx.lineTo(p.x + 3, p.y);
+                ctx.moveTo(p.x, p.y - 3); ctx.lineTo(p.x, p.y + 3);
+                ctx.lineWidth = 1.4; ctx.stroke();
+            }
+            ctx.restore();
+            if (info.kind === 'end' || info.kind === 'mid') {
+                drawTag(ctx, info.kind === 'end' ? 'Endepunkt' : 'Midtpunkt', p.x, p.y - 24, 'center', 'rgba(180,83,9,0.95)');
+            }
+        }
+
+        function drawLoupe(ctx) {
+            const R = 54, Z = 2.6;
+            const target = worldToScreen(state.currWorld);
+            const f = state.pointerScreen;
+            const top = (state.uiHidden ? 8 : 70) + R;
+            let cx = f.x, cy = f.y - 52 - R;
+            if (cy < top) {
+                cx = f.x < state.vpW / 2 ? f.x + R + 52 : f.x - R - 52;
+                cy = f.y - R * 0.6;
+            }
+            cx = Math.max(R + 6, Math.min(state.vpW - R - 6, cx));
+            cy = Math.max(top, Math.min(state.vpH - R - 6, cy));
+            const sw = (2 * R) / Z, dpr = state.dpr;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+            ctx.drawImage(viewportCanvas, (target.x - sw / 2) * dpr, (target.y - sw / 2) * dpr, sw * dpr, sw * dpr,
+                cx - R, cy - R, 2 * R, 2 * R);
+            ctx.strokeStyle = 'rgba(220,38,38,0.9)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx - 9, cy); ctx.lineTo(cx + 9, cy);
+            ctx.moveTo(cx, cy - 9); ctx.lineTo(cx, cy + 9);
+            ctx.stroke();
+            ctx.restore();
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawOverlay(ctx) {
+            if (!state.isDrawing && !state.hover) return;
+            ctx.save();
+            ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+            if (state.isDrawing) {
+                const precision = state.mode === 'shape' || state.mode === 'scaffold';
+                if (state.showMeasure) drawMeasureTags(ctx);
+                if (precision && state.snapInfo) drawSnapMarker(ctx, state.snapInfo);
+                if (precision && state.loupe && inputType === 'touch') drawLoupe(ctx);
+            } else if (state.hover) {
+                drawSnapMarker(ctx, state.hover);
+            }
+            ctx.restore();
+        }
+
+        const erasePreview = document.createElement('canvas');
+        const eraseCtx = erasePreview.getContext('2d');
+        let eraseWidth = 0;
+        let inputType = '';
+        let gestureOnly = false;
+
+        function eraseSegment(ctx, start, end, width) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.lineCap = 'round';
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            if (start.x === end.x && start.y === end.y) {
+                ctx.arc(end.x, end.y, width / 2, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.moveTo(start.x, start.y);
+                ctx.lineTo(end.x, end.y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function beginErase(point) {
+            erasePreview.width = docCanvas.width;
+            erasePreview.height = docCanvas.height;
+            eraseCtx.drawImage(docCanvas, 0, 0);
+            eraseCtx.setTransform(state.docScale, 0, 0, state.docScale, 0, 0);
+            eraseWidth = state.eraserSize / Math.sqrt(Math.max(1, state.cam.zoom));
+            eraseSegment(eraseCtx, point, point, eraseWidth);
+        }
+
+        function cancelStroke() {
+            state.isDrawing = false;
+            state.snapInfo = null;
+            state.pathLenPx = 0;
+            state.points = [];
+            if (erasePreview.width > 1) erasePreview.width = erasePreview.height = 1;
+            isPanning1Finger = false;
+            updateLiveHud('', false);
+            requestRender();
+        }
+
+        function pinchInfo() {
+            const [a,b] = activePointers.values();
+            return { dist:Math.hypot(a.x-b.x,a.y-b.y), mid:{ x:(a.x+b.x)/2, y:(a.y+b.y)/2 } };
+        }
+        function resetPinch() {
+            const info = pinchInfo();
+            lastPinchDist = info.dist;
+            lastPinchMid = info.mid;
+        }
+
+        viewportCanvas.addEventListener('pointerdown', e => {
+            if (!ready || e.button !== 0 || (inputType === 'pen' && e.pointerType === 'touch')) return;
+            e.preventDefault();
+            if (state.activeDrawer) closeDrawer();
+            if (e.pointerType === 'pen' && inputType === 'touch') {
+                cancelStroke();
+                activePointers.clear();
+                gestureOnly = false;
+            }
+            inputType = e.pointerType;
+            viewportCanvas.setPointerCapture(e.pointerId);
+            activePointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+            if (activePointers.size >= 2) {
+                cancelStroke();
+                gestureOnly = true;
+                resetPinch();
+                return;
+            }
+            if (state.mode === 'pan') {
+                isPanning1Finger = !state.cameraLocked;
+                lastPanScreen = {x:e.clientX, y:e.clientY};
+                return;
+            }
+            const raw = screenToWorld(e.clientX, e.clientY);
+            if (raw.x < 0 || raw.y < 0 || raw.x > state.docW || raw.y > state.docH) return;
+            state.exact = snapActive();
+            state.hover = null;
+            state.pathLenPx = 0;
+            state.pointerScreen = { x: e.clientX, y: e.clientY };
+            const snapped = resolveSnap(raw, null);
+            const pos = { x: snapped.x, y: snapped.y };
+            state.snapInfo = snapped.kind ? snapped : null;
+            state.isDrawing = true;
+            state.startWorld = state.currWorld = pos;
+            state.points = [pos];
+            // Skjul toast ved start af streg, så den ikke dækker målene
+            clearTimeout(toastTimer);
+            toastEl.classList.add('opacity-0', '-translate-y-2');
+            toastEl.classList.remove('opacity-100', 'translate-y-0');
+            if (state.mode === 'eraser') beginErase(pos);
+            requestRender();
+        });
+
+        function advanceStroke(e, final = false) {
+            const raw = screenToWorld(e.clientX, e.clientY);
+            state.pointerScreen = { x: e.clientX, y: e.clientY };
+            const snapped = resolveSnap(raw, state.startWorld);
+            const pos = { x: snapped.x, y: snapped.y };
+            state.snapInfo = snapped.kind ? snapped : null;
+            const previous = state.currWorld;
+            const distance = Math.hypot(pos.x-previous.x, pos.y-previous.y);
+            if (!distance || (!final && distance * state.cam.zoom < 0.65)) return;
+            if (state.mode === 'eraser') eraseSegment(eraseCtx, previous, pos, eraseWidth);
+            if (state.mode === 'brush' || state.mode === 'eraser') state.points.push(pos);
+            if (state.mode === 'brush') state.pathLenPx += distance;
+            state.currWorld = pos;
+        }
+
+        // Snap-markør ved svævende mus/pen, så man ser hvor punktet lander før man trykker
+        function updateHover(e) {
+            if (e.pointerType === 'touch' || state.isDrawing || !ready) return;
+            let next = null;
+            if (snapActive()) {
+                const raw = screenToWorld(e.clientX, e.clientY);
+                if (raw.x >= 0 && raw.y >= 0 && raw.x <= state.docW && raw.y <= state.docH) {
+                    const r = resolveSnap(raw, null);
+                    if (r.kind) next = r;
+                }
+            }
+            if (next || state.hover) { state.hover = next; requestRender(); }
+        }
+        viewportCanvas.addEventListener('pointerleave', e => {
+            if (state.hover && e.pointerType !== 'touch') { state.hover = null; requestRender(); }
+        });
+
+        viewportCanvas.addEventListener('pointermove', e => {
+            if (!activePointers.has(e.pointerId)) { updateHover(e); return; }
+            e.preventDefault();
+            activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+            if (gestureOnly) {
+                if (activePointers.size < 2 || state.cameraLocked) return;
+                const info = pinchInfo();
+                const anchor = screenToWorld(lastPinchMid.x,lastPinchMid.y);
+                const factor = lastPinchDist > 4 && info.dist > 4 ? info.dist / lastPinchDist : 1;
+                state.cam.zoom = Math.max(state.cam.minZoom, Math.min(state.cam.maxZoom,state.cam.zoom * factor));
+                state.cam.x = info.mid.x - anchor.x * state.cam.zoom;
+                state.cam.y = info.mid.y - anchor.y * state.cam.zoom;
+                lastPinchMid = info.mid;
+                lastPinchDist = info.dist;
+                updateZoomLabel();
+            } else if (isPanning1Finger) {
+                state.cam.x += e.clientX - lastPanScreen.x;
+                state.cam.y += e.clientY - lastPanScreen.y;
+                lastPanScreen = {x:e.clientX,y:e.clientY};
+            } else if (state.isDrawing) {
+                const samples = e.getCoalescedEvents?.();
+                for (const sample of samples?.length ? samples : [e]) advanceStroke(sample);
+            } else return;
+            requestRender();
+        });
+
+        function handlePointerEnd(e) {
+            if (!activePointers.delete(e.pointerId)) return;
+            if (gestureOnly) {
+                if (activePointers.size >= 2) resetPinch();
+                if (activePointers.size === 0) gestureOnly = false;
+            } else if (state.isDrawing && e.type === 'pointerup') {
+                advanceStroke(e, true);
+                const start = state.startWorld, end = state.currWorld;
+                const style = {brush:state.brush, size:state.size, opacity:state.opacity, color:state.color};
+                if (state.mode === 'brush') commitStep({kind:'brush',points:state.points,...style});
+                else if (state.mode === 'eraser') commitStep({kind:'eraser',points:state.points,width:eraseWidth});
+                else if (Math.hypot(start.x-end.x,start.y-end.y) * state.cam.zoom >= 2) {
+                    commitStep({kind:state.mode, start, end, ...style, shape:state.shape,
+                        scaffoldTool:state.scaffoldTool, scaffoldOpts:{...state.scaffoldOpts},
+                        angleSnap:state.angleSnap, zoom:state.cam.zoom, exact:state.exact});
+                }
+            }
+            cancelStroke();
+            if (!activePointers.size) inputType = '';
+        }
+        for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+            viewportCanvas.addEventListener(type, handlePointerEnd);
+        }
+        document.addEventListener('pointerdown', e => {
+            if (e.target !== viewportCanvas && activePointers.size) resetInput();
+        }, true);
+        function resetInput() {
+            activePointers.clear();
+            gestureOnly = false;
+            inputType = '';
+            cancelStroke();
+        }
+        window.addEventListener('blur', resetInput);
+        window.addEventListener('pagehide', resetInput);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) resetInput(); });
+
+        // Mus-hjul zoom (til desktop/tablet)
+        viewportCanvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (state.cameraLocked) {
+                pulseLockButton();
+                return;
+            }
+            const factor = e.deltaY < 0 ? 1.15 : 0.87;
+            zoomAroundScreenPoint(factor, e.clientX, e.clientY);
+        }, { passive: false });
+
+        // --- UNDERMENUER (BOTTOM SHEET DRAWERS) ---
+        function openDrawer(tab) {
+            if (state.activeDrawer === tab) {
+                closeDrawer();
+                return;
+            }
+            state.activeDrawer = tab;
+            drawerPanel.inert = false;
+            drawerPanel.scrollTop = 0;
+            renderDrawerContent(tab);
+            drawerPanel.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            drawerPanel.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            updateNavHighlights();
+        }
+
+        function closeDrawer() {
+            state.activeDrawer = null;
+            drawerPanel.inert = true;
+            drawerPanel.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            drawerPanel.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            updateNavHighlights();
+        }
+
+        function updateNavHighlights() {
+            navTabs.forEach(btn => {
+                const tab = btn.dataset.tab;
+                const isModeActive =
+                    (tab === 'brushes' && state.mode === 'brush') ||
+                    (tab === 'shapes' && state.mode === 'shape' && state.shape !== 'free') ||
+                    (tab === 'scaffold' && state.mode === 'scaffold') ||
+                    (tab === 'eraser' && state.mode === 'eraser');
+                const isOpen = state.activeDrawer === tab;
+                btn.setAttribute('aria-expanded', String(isOpen));
+                btn.setAttribute('aria-controls', 'drawerPanel');
+
+                btn.classList.remove('bg-blue-600', 'text-white', 'bg-amber-500', 'bg-blue-50', 'text-blue-700');
+                if (tab === 'scaffold' && (isModeActive || isOpen)) {
+                    btn.classList.add('bg-amber-500', 'text-white');
+                } else if (isModeActive) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                } else if (isOpen) {
+                    btn.classList.add('bg-blue-50', 'text-blue-700');
+                }
+            });
+
+            // Hånd-knap highlight
+            if (state.mode === 'pan') {
+                panToolBtn.classList.add('bg-blue-600', 'text-white');
+                panToolBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                viewportCanvas.style.cursor = 'grab';
+            } else {
+                panToolBtn.classList.remove('bg-blue-600', 'text-white');
+                panToolBtn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                viewportCanvas.style.cursor = 'crosshair';
+            }
+
+            const activeBrush = BRUSHES.find(b => b.id === state.brush);
+            document.getElementById('brushTabLabel').textContent = activeBrush ? activeBrush.name : 'Redskab';
+
+            const activeShape = SHAPES.find(s => s.id === state.shape);
+            document.getElementById('shapeTabLabel').textContent = activeShape ? activeShape.name : 'Former';
+
+            const activeScaf = SCAFFOLD_TOOLS.find(s => s.id === state.scaffoldTool);
+            document.getElementById('scaffoldTabLabel').textContent = state.mode === 'scaffold' && activeScaf ? activeScaf.name : 'Stillads';
+
+            document.getElementById('colorDot').style.backgroundColor = state.color;
+            document.getElementById('sizeTabLabel').textContent = (state.size < 10 ? state.size.toLocaleString('da-DK') : Math.round(state.size)) + ' px';
+            updateSnapUI();
+            requestRender();
+        }
+
+        function renderDrawerContent(tab) {
+            if (tab === 'brushes') {
+                drawerContent.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Tegneredskab</h3>
+                            <button id="closeDrawerBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-2 py-1">Luk</button>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            ${BRUSHES.map(b => `
+                                <button data-brush="${b.id}" class="brush-pick text-left p-2.5 rounded-2xl border transition active:scale-95 ${state.brush === b.id && state.mode === 'brush' ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-500' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                                    <div class="text-xs font-bold text-slate-900">${b.name}</div>
+                                    <div class="text-[11px] text-slate-500 leading-snug mt-0.5">${b.desc}</div>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                drawerContent.querySelectorAll('.brush-pick').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const chosen = BRUSHES.find(b => b.id === btn.dataset.brush);
+                        state.mode = 'brush';
+                        state.shape = 'free';
+                        state.brush = chosen.id;
+                        state.size = chosen.defaultSize;
+                        state.opacity = chosen.defaultOpacity;
+                        updateNavHighlights();
+                        closeDrawer();
+                        showToast(chosen.name + ' valgt');
+                    });
+                });
+            }
+            else if (tab === 'shapes') {
+                drawerContent.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Tegnemåde & Lige streger</h3>
+                            <button id="closeDrawerBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-2 py-1">Luk</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            ${SHAPES.map(s => `
+                                <button data-shape="${s.id}" class="shape-pick text-left p-2.5 rounded-2xl border transition active:scale-95 ${(state.shape === s.id && (state.mode === 'shape' || (s.id === 'free' && state.mode === 'brush'))) ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-500' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                                    <div class="text-xs font-bold text-slate-900">${s.name}</div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">${s.desc}</div>
+                                </button>
+                            `).join('')}
+                        </div>
+                        <label class="flex items-center justify-between bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80 cursor-pointer">
+                            <div>
+                                <div class="text-xs font-semibold text-slate-800">Vinkel-hjælp (0° / 45° / 90°)</div>
+                                <div class="text-[11px] text-slate-500">Hjælper dig med helt lige vandrette & lodrette linjer</div>
+                            </div>
+                            <input id="angleSnapToggle" aria-label="Vinkelhjælp" type="checkbox" ${state.angleSnap ? 'checked' : ''} class="w-5 h-5 accent-blue-600">
+                        </label>
+                    </div>
+                `;
+                drawerContent.querySelectorAll('.shape-pick').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.dataset.shape;
+                        state.shape = id;
+                        state.mode = (id === 'free') ? 'brush' : 'shape';
+                        updateNavHighlights();
+                        closeDrawer();
+                        showToast(SHAPES.find(s => s.id === id).name);
+                    });
+                });
+                drawerContent.querySelector('#angleSnapToggle').addEventListener('change', (e) => {
+                    state.angleSnap = e.target.checked;
+                    savePrefs();
+                });
+            }
+            else if (tab === 'scaffold') {
+                const opts = state.scaffoldOpts;
+                drawerContent.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <span hidden>Speciale</span>
+                                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Stillads & Bygning (1:${state.scaleDenom})</h3>
+                            </div>
+                            <button id="closeDrawerBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-2 py-1">Luk</button>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            ${SCAFFOLD_TOOLS.map(t => `
+                                <button data-scaf="${t.id}" class="scaf-pick text-left p-2.5 rounded-2xl border transition active:scale-95 ${state.mode === 'scaffold' && state.scaffoldTool === t.id ? 'border-amber-500 bg-amber-50 ring-1 ring-amber-500' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                                    <div class="text-xs font-bold text-slate-900">${t.name}</div>
+                                    <div class="text-[10px] text-slate-500 leading-tight mt-0.5">${t.desc}</div>
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 space-y-2.5">
+                            ${state.scaffoldTool === 'facade' ? `
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-slate-700">Fagbredde ca.</span>
+                                    <div class="flex gap-1">
+                                        ${[1.5, 2.0, 2.5, 3.0].map(m => `
+                                            <button data-baym="${m}" class="baym-btn px-2 py-1 rounded-lg text-[11px] font-semibold ${opts.bayMeters === m ? 'bg-amber-500 text-white' : 'bg-white border border-slate-300 text-slate-700'}">${String(m).replace('.', ',')} m</button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-3 pt-1">
+                                    <p class="w-full text-xs text-slate-600">Fagene fordeles jævnt over den bredde, du tegner.</p>
+                                    <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                                        <input id="optGuardrails" type="checkbox" ${opts.guardrails ? 'checked' : ''} class="w-4 h-4 accent-amber-500"> Rækværk & fodliste
+                                    </label>
+                                    <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                                        <input id="optBraces" type="checkbox" ${opts.braces ? 'checked' : ''} class="w-4 h-4 accent-amber-500"> Diagonaler
+                                    </label>
+                                    <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                                        <input id="optShowDims" type="checkbox" ${opts.showDims ? 'checked' : ''} class="w-4 h-4 accent-amber-500"> Vis måltekst
+                                    </label>
+                                </div>
+                            ` : ''}
+
+                            ${state.scaffoldTool === 'stairs' ? `
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-slate-700">Etagehøjde ca.</span>
+                                    <div class="flex gap-1">
+                                        ${[1.5, 2.0, 2.5].map(m => `
+                                            <button data-liftm="${m}" class="liftm-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold ${opts.liftMeters === m ? 'bg-amber-500 text-white' : 'bg-white border border-slate-300 text-slate-700'}">${String(m).replace('.', ',')} m</button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            ${state.scaffoldTool === 'building' ? `
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-slate-700">Tagtype</span>
+                                    <div class="flex gap-1">
+                                        ${[['Saddeltag', 'gable'], ['Fladt tag', 'flat'], ['Pulttag', 'shed']].map(([lbl, val]) => `
+                                            <button data-roof="${val}" class="roof-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold ${opts.roofType === val ? 'bg-amber-500 text-white' : 'bg-white border border-slate-300 text-slate-700'}">${lbl}</button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            ${state.scaffoldTool === 'dimension' ? `
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold text-slate-700">Egen måltekst (tom = automatisk i 1:${state.scaleDenom})</label>
+                                    <input id="customDimInput" type="text" aria-label="Egen måltekst" maxlength="96" placeholder="F.eks. 2,50 m eller 3 fag..." class="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            ` : ''}
+
+                            ${['window', 'door', 'brace'].includes(state.scaffoldTool) ? `
+                                <p class="text-[11px] text-slate-600">Tip: Zoom helt tæt ind på detaljen, tryk på <strong>hængelåsen</strong> for skærmlås, og træk elementet præcist ind.</p>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+
+                drawerContent.querySelectorAll('.scaf-pick').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.mode = 'scaffold';
+                        state.scaffoldTool = btn.dataset.scaf;
+                        updateNavHighlights();
+                        renderDrawerContent('scaffold');
+                        showToast('Træk på papiret for at indsætte ' + SCAFFOLD_TOOLS.find(t => t.id === state.scaffoldTool).name.toLowerCase());
+                    });
+                });
+                drawerContent.querySelectorAll('.baym-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.scaffoldOpts.bayMeters = parseFloat(btn.dataset.baym);
+                        renderDrawerContent('scaffold');
+                    });
+                });
+                drawerContent.querySelectorAll('.liftm-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.scaffoldOpts.liftMeters = parseFloat(btn.dataset.liftm);
+                        renderDrawerContent('scaffold');
+                    });
+                });
+                drawerContent.querySelectorAll('.roof-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.scaffoldOpts.roofType = btn.dataset.roof;
+                        renderDrawerContent('scaffold');
+                    });
+                });
+                const optG = drawerContent.querySelector('#optGuardrails');
+                if (optG) optG.addEventListener('change', e => state.scaffoldOpts.guardrails = e.target.checked);
+                const optB = drawerContent.querySelector('#optBraces');
+                if (optB) optB.addEventListener('change', e => state.scaffoldOpts.braces = e.target.checked);
+                const optD = drawerContent.querySelector('#optShowDims');
+                if (optD) optD.addEventListener('change', e => state.scaffoldOpts.showDims = e.target.checked);
+                const dimIn = drawerContent.querySelector('#customDimInput');
+                if (dimIn) dimIn.value = opts.customDimText;
+                if (dimIn) dimIn.addEventListener('input', e => state.scaffoldOpts.customDimText = e.target.value);
+            }
+            else if (tab === 'style') {
+                drawerContent.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Farve, Tykkelse & Dækkeevne</h3>
+                            <button id="closeDrawerBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-2 py-1">Luk</button>
+                        </div>
+
+                        <div class="grid grid-cols-8 gap-2">
+                            ${COLORS.map(c => `
+                                <button aria-label="Farve ${c}" data-color="${c}" class="color-swatch w-full aspect-square rounded-full border-2 transition active:scale-90 ${state.color.toLowerCase() === c ? 'border-blue-600 scale-110 shadow-md' : 'border-slate-200'}" style="background-color: ${c};"></button>
+                            `).join('')}
+                        </div>
+
+                        <div class="flex items-center gap-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+                            <label class="text-xs font-semibold text-slate-700 shrink-0">Valgfri farve:</label>
+                            <input id="customColorInput" aria-label="Valgfri farve" type="color" value="${state.color}" class="w-9 h-8 rounded-lg border-0 bg-transparent cursor-pointer">
+                            <span id="hexPreview" class="text-xs font-mono text-slate-500 uppercase">${state.color}</span>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-semibold text-slate-700">
+                                <span>Stregtykkelse (ned til 0,5 px til fine detaljer)</span>
+                                <span id="sizeValLabel">${state.size} px</span>
+                            </div>
+                            <input id="sizeSlider" aria-label="Stregtykkelse" type="range" min="0.5" max="50" step="0.5" value="${state.size}" class="w-full">
+                            <div class="flex gap-1.5 pt-1">
+                                ${[0.5, 1.5, 3, 8, 20].map(sz => `
+                                    <button data-quicksize="${sz}" class="quick-size flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">${sz}px</button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-semibold text-slate-700">
+                                <span>Dækkeevne</span>
+                                <span id="opacityValLabel">${Math.round(state.opacity * 100)}%</span>
+                            </div>
+                            <input id="opacitySlider" aria-label="Dækkeevne" type="range" min="10" max="100" step="5" value="${Math.round(state.opacity * 100)}" class="w-full">
+                        </div>
+                    </div>
+                `;
+                drawerContent.querySelectorAll('.color-swatch').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.color = btn.dataset.color;
+                        if (state.mode === 'eraser' || state.mode === 'pan') state.mode = 'brush';
+                        updateNavHighlights();
+                        renderDrawerContent('style');
+                    });
+                });
+                drawerContent.querySelector('#customColorInput').addEventListener('input', (e) => {
+                    state.color = e.target.value;
+                    drawerContent.querySelector('#hexPreview').textContent = state.color;
+                    updateNavHighlights();
+                });
+                const sizeSlider = drawerContent.querySelector('#sizeSlider');
+                sizeSlider.addEventListener('input', (e) => {
+                    state.size = parseFloat(e.target.value);
+                    drawerContent.querySelector('#sizeValLabel').textContent = state.size + ' px';
+                    updateNavHighlights();
+                });
+                drawerContent.querySelectorAll('.quick-size').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.size = parseFloat(btn.dataset.quicksize);
+                        sizeSlider.value = state.size;
+                        drawerContent.querySelector('#sizeValLabel').textContent = state.size + ' px';
+                        updateNavHighlights();
+                    });
+                });
+                drawerContent.querySelector('#opacitySlider').addEventListener('input', (e) => {
+                    state.opacity = parseInt(e.target.value, 10) / 100;
+                    drawerContent.querySelector('#opacityValLabel').textContent = e.target.value + '%';
+                });
+            }
+            else if (tab === 'snap') {
+                const chip = (id, main, sub) => `<button type="button" class="snap-opt" data-snapstep="${id}" aria-pressed="${state.snapStepId === id}"><strong>${main}</strong><span>${sub}</span></button>`;
+                const paperChip = mm => chip('p' + mm, mm + ' mm', '= ' + formatRealLength(worldPxToMeters(mm * PX_PER_MM)));
+                const realChip = (id, label, m) => chip(id, label, '= ' + formatPaperMm(metersToWorldPx(m) / PX_PER_MM));
+                const toggleRow = (id, title, desc, checked) => `
+                    <label class="flex items-center justify-between bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80 cursor-pointer">
+                        <div><div class="text-xs font-semibold text-slate-800">${title}</div><div class="text-[11px] text-slate-500">${desc}</div></div>
+                        <input id="${id}" aria-label="${title}" type="checkbox" ${checked ? 'checked' : ''} class="w-5 h-5 accent-blue-600">
+                    </label>`;
+                drawerContent.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Snap & målehjælp (1:${state.scaleDenom})</h3>
+                            <button id="closeDrawerBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-2 py-1">Luk</button>
+                        </div>
+                        ${toggleRow('snapToggle', 'Snap til gitter', 'Gælder lige streg, firkant, cirkel og stillads – ikke frihånd', state.snapToGrid)}
+                        <div>
+                            <div class="snap-group-title">Trin på papiret</div>
+                            <div class="snap-opts" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                                ${chip('auto', 'Auto', 'nu ' + formatRealLength(worldPxToMeters(snapStepWorld('auto'))))}
+                                ${[1, 5, 10].map(paperChip).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="snap-group-title">Trin i virkeligheden</div>
+                            <div class="snap-opts">
+                                ${realChip('r5', '5 cm', 0.05)}${realChip('r10', '10 cm', 0.1)}${realChip('r25', '25 cm', 0.25)}
+                                ${realChip('r50', '50 cm', 0.5)}${realChip('r100', '1 m', 1)}
+                            </div>
+                        </div>
+                        ${toggleRow('snapObjToggle', 'Fang til punkter', 'Endepunkter, hjørner og midtpunkter på det du allerede har tegnet', state.snapObjects)}
+                        ${toggleRow('angleToggle2', 'Vinkel-hjælp (0° / 45° / 90°)', 'Låser lige linjer – og bevarer gitteret', state.angleSnap)}
+                        ${toggleRow('measureToggle', 'Vis mål mens du tegner', 'Lille mærkat med virkelig længde ved streg, bredde/højde ved former', state.showMeasure)}
+                        ${toggleRow('loupeToggle', 'Præcisionslup (touch)', 'Forstørrelse over fingeren, så du kan se hvor punktet lander', state.loupe)}
+                    </div>
+                `;
+                const reopen = () => { savePrefs(); updateSnapUI(); requestRender(); renderDrawerContent('snap'); };
+                drawerContent.querySelector('#snapToggle').addEventListener('change', e => { setSnap(e.target.checked, true); renderDrawerContent('snap'); });
+                drawerContent.querySelectorAll('.snap-opt').forEach(btn => btn.addEventListener('click', () => {
+                    state.snapStepId = btn.dataset.snapstep;
+                    state.snapToGrid = true;
+                    reopen();
+                }));
+                drawerContent.querySelector('#snapObjToggle').addEventListener('change', e => { state.snapObjects = e.target.checked; savePrefs(); });
+                drawerContent.querySelector('#angleToggle2').addEventListener('change', e => { state.angleSnap = e.target.checked; savePrefs(); });
+                drawerContent.querySelector('#measureToggle').addEventListener('change', e => { state.showMeasure = e.target.checked; savePrefs(); });
+                drawerContent.querySelector('#loupeToggle').addEventListener('change', e => { state.loupe = e.target.checked; savePrefs(); });
+            }
+            else if (tab === 'eraser') {
+                state.mode = 'eraser';
+                updateNavHighlights();
+                drawerContent.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Viskelæder</h3>
+                            <button id="closeDrawerBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-2 py-1">Luk</button>
+                        </div>
+                        <p class="text-xs text-slate-500">Sletter kun dine egne streger – gitteret og papirskabelonen forbliver helt intakt.</p>
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-semibold text-slate-700">
+                                <span>Størrelse</span>
+                                <span id="eraserValLabel">${state.eraserSize} px</span>
+                            </div>
+                            <input id="eraserSlider" aria-label="Viskelæderstørrelse" type="range" min="6" max="80" step="2" value="${state.eraserSize}" class="w-full">
+                        </div>
+                    </div>
+                `;
+                drawerContent.querySelector('#eraserSlider').addEventListener('input', (e) => {
+                    state.eraserSize = parseInt(e.target.value, 10);
+                    drawerContent.querySelector('#eraserValLabel').textContent = state.eraserSize + ' px';
+                });
+            }
+
+            const closeBtn = drawerContent.querySelector('#closeDrawerBtn');
+            if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+        }
+
+        // --- HÆNDELSER FOR BUND-, TOP- OG ZOOM-KNAPPER ---
+        navTabs.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                if (tab === 'eraser' && state.mode !== 'eraser') {
+                    state.mode = 'eraser';
+                    updateNavHighlights();
+                } else if (state.mode === 'pan' && tab !== 'style') {
+                    state.mode = tab === 'scaffold' ? 'scaffold' : (tab === 'shapes' && state.shape !== 'free' ? 'shape' : 'brush');
+                    updateNavHighlights();
+                }
+                openDrawer(tab);
+            });
+        });
+
+        // Fuld skærm (Skjul / Vis alle værktøjer)
+        function toggleFullscreenUi(hide) {
+            state.uiHidden = hide;
+            fullscreenPill.inert = !hide;
+            draftStatus.hidden = hide && !draftFailed;
+            if (hide) {
+                closeDrawer();
+                topBar.classList.add('ui-top-hidden');
+                bottomBar.classList.add('ui-bottom-hidden');
+                zoomBar.classList.add('ui-right-hidden');
+                snapChip.classList.add('ui-bottom-hidden');
+                fullscreenPill.classList.remove('opacity-0', 'pointer-events-none', 'scale-90');
+                fullscreenPill.classList.add('opacity-100', 'pointer-events-auto', 'scale-100');
+                showToast('Fuld skærm – tryk øverst til højre for værktøjer');
+            } else {
+                topBar.classList.remove('ui-top-hidden');
+                bottomBar.classList.remove('ui-bottom-hidden');
+                zoomBar.classList.remove('ui-right-hidden');
+                snapChip.classList.remove('ui-bottom-hidden');
+                fullscreenPill.classList.add('opacity-0', 'pointer-events-none', 'scale-90');
+                fullscreenPill.classList.remove('opacity-100', 'pointer-events-auto', 'scale-100');
+            }
+        }
+
+        hideUiBtn.addEventListener('click', () => toggleFullscreenUi(true));
+        showUiBtn.addEventListener('click', () => toggleFullscreenUi(false));
+        fsLockIndicator.addEventListener('click', toggleCameraLock);
+
+        // Zoom, Hånd & Skærmlås
+        lockViewBtn.addEventListener('click', toggleCameraLock);
+        zoomInBtn.addEventListener('click', () => zoomAroundScreenPoint(1.4, state.vpW / 2, state.vpH / 2));
+        zoomOutBtn.addEventListener('click', () => zoomAroundScreenPoint(0.71, state.vpW / 2, state.vpH / 2));
+        zoomResetBtn.addEventListener('click', () => fitDocumentToScreen(true));
+
+        panToolBtn.addEventListener('click', () => {
+            if (state.cameraLocked) {
+                pulseLockButton();
+                return;
+            }
+            if (state.mode === 'pan') {
+                state.mode = state.prevModeBeforePan || 'brush';
+                showToast('Tilbage til tegning');
+            } else {
+                state.prevModeBeforePan = state.mode;
+                state.mode = 'pan';
+                closeDrawer();
+                showToast('Flyt papiret med én finger (eller brug 2 fingre når som helst)');
+            }
+            updateNavHighlights();
+        });
+
+        // Fortryd, Gentag, Snap
+        undoBtn.addEventListener('click', () => { if (historyIndex >= 0) restoreHistory(historyIndex - 1); });
+        redoBtn.addEventListener('click', () => { if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1); });
+
+        // --- SNAP: til/fra, valg af trin, huskes mellem besøg ---
+        const PREF_KEY = 'skitsebraet.prefs.v1';
+        function loadPrefs() {
+            try {
+                const p = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
+                if (!p || typeof p !== 'object') return;
+                if (typeof p.snapToGrid === 'boolean') state.snapToGrid = p.snapToGrid;
+                if (SNAP_STEPS.some(s => s.id === p.snapStepId)) state.snapStepId = p.snapStepId;
+                for (const k of ['snapObjects', 'showMeasure', 'loupe', 'angleSnap']) {
+                    if (typeof p[k] === 'boolean') state[k] = p[k];
+                }
+            } catch { /* privat tilstand eller blokeret lager: kør uden husket valg */ }
+        }
+        function savePrefs() {
+            try {
+                localStorage.setItem(PREF_KEY, JSON.stringify({
+                    snapToGrid: state.snapToGrid, snapStepId: state.snapStepId, snapObjects: state.snapObjects,
+                    showMeasure: state.showMeasure, loupe: state.loupe, angleSnap: state.angleSnap
+                }));
+            } catch { /* ignorér */ }
+        }
+
+        function updateSnapUI() {
+            const on = state.snapToGrid;
+            const applicable = state.mode === 'shape' || state.mode === 'scaffold';
+            snapBtn.setAttribute('aria-pressed', String(on));
+            snapBtn.title = on ? 'Snap er TIL – tryk for at slå fra (G)' : 'Slå snap til (G)';
+            snapChip.hidden = !on;
+            snapChip.dataset.dim = String(on && !applicable);
+            if (!on) return;
+            const w = snapStepWorld();
+            snapChipText.textContent = (state.snapStepId === 'auto' ? 'Snap auto ' : 'Snap ') + formatRealLength(worldPxToMeters(w));
+            snapChipSub.textContent = applicable ? formatPaperMm(w / PX_PER_MM) + ' papir'
+                : (state.mode === 'brush' ? 'ikke i frihånd' : 'inaktiv her');
+        }
+
+        function setSnap(on, quiet = false) {
+            state.snapToGrid = on;
+            state.hover = null;
+            savePrefs();
+            updateSnapUI();
+            requestRender();
+            if (quiet) return;
+            if (!on) { showToast('Snap FRA'); return; }
+            const w = snapStepWorld();
+            const base = `Snap TIL · ${formatRealLength(worldPxToMeters(w))} (${formatPaperMm(w / PX_PER_MM)} på papir)`;
+            showToast(state.mode === 'shape' || state.mode === 'scaffold' ? base
+                : base + ' – gælder lige streg, firkant, cirkel og stillads, ikke frihånd');
+        }
+        function toggleSnap() { setSnap(!state.snapToGrid); }
+        snapBtn.addEventListener('click', toggleSnap);
+        snapChip.addEventListener('click', () => openDrawer('snap'));
+
+        // --- PAPIR, FORMAT & MÅLESTOK MODAL ---
+        function renderPaperModalContent() {
+            const p = state.pending;
+
+            // Stående / Liggende
+            if (p.orientation === 'portrait') {
+                orientPortraitBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-blue-600 shadow-sm transition';
+                orientLandscapeBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500 transition';
+            } else {
+                orientLandscapeBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-blue-600 shadow-sm transition';
+                orientPortraitBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500 transition';
+            }
+
+            // Papirstørrelser (A4–A0 & XL)
+            paperSizeGrid.innerHTML = PAPER_SIZES.map(sz => `
+                <button data-paper="${sz.id}" class="paper-sz-btn p-2 rounded-2xl border-2 text-left transition active:scale-95 ${p.paperId === sz.id ? 'border-blue-600 bg-blue-50/70' : 'border-slate-200 bg-white hover:border-slate-300'}">
+                    <div class="text-xs font-bold text-slate-900">${sz.name}</div>
+                    <div class="text-[10px] text-slate-500">${sz.desc}</div>
+                </button>
+            `).join('');
+
+            paperSizeGrid.querySelectorAll('.paper-sz-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    p.paperId = btn.dataset.paper;
+                    renderPaperModalContent();
+                });
+            });
+
+            // Målestoksforhold (1:10 – 1:200)
+            const activeScaleObj = SCALES.find(s => s.denom === p.scaleDenom) || SCALES[4];
+            scaleHintText.textContent = `1 cm på papir = ${activeScaleObj.cmMeters}`;
+
+            document.getElementById('scaleChangeNote').hidden = p.scaleDenom === state.scaleDenom;
+            scaleGrid.innerHTML = SCALES.map(sc => `
+                <button data-scale="${sc.denom}" class="scale-btn py-2 px-1 rounded-xl border text-center transition active:scale-95 ${p.scaleDenom === sc.denom ? 'border-blue-600 bg-blue-600 text-white font-bold shadow-sm' : 'border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50'}">
+                    <div class="text-xs">${sc.label}</div>
+                </button>
+            `).join('');
+
+            scaleGrid.querySelectorAll('.scale-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    p.scaleDenom = parseInt(btn.dataset.scale, 10);
+                    renderPaperModalContent();
+                });
+            });
+
+            // Skabeloner
+            templateGrid.innerHTML = TEMPLATES.map(t => `
+                <button data-tpl="${t.id}" class="tpl-card text-left p-2 rounded-2xl border-2 transition active:scale-95 ${p.template === t.id ? 'border-blue-600 bg-blue-50/60' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+                    <div class="w-full h-11 rounded-xl mb-1.5 border border-slate-200/80 shadow-inner" style="background-color:${t.bg}; ${t.style}"></div>
+                    <div class="text-[11px] font-bold text-slate-900 leading-tight">${t.name}</div>
+                    <div class="text-[10px] text-slate-500 leading-tight truncate">${t.desc}</div>
+                </button>
+            `).join('');
+
+            templateGrid.querySelectorAll('.tpl-card').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    p.template = btn.dataset.tpl;
+                    renderPaperModalContent();
+                });
+            });
+        }
+
+        function openPaperModal() {
+            closeDrawer();
+            state.pending = {
+                paperId: state.paperId,
+                orientation: state.orientation,
+                scaleDenom: state.scaleDenom,
+                template: state.template
+            };
+            projTitleInput.value = state.projectTitle;
+            renderPaperModalContent();
+            paperModal.classList.remove('hidden');
+            paperModal.classList.add('flex');
+            paperModal.showModal();
+        }
+
+        function closePaperDialog() {
+            paperModal.close();
+            paperModal.classList.add('hidden');
+            paperModal.classList.remove('flex');
+        }
+
+        function matchPaperContrast(previousTemplate) {
+            if (previousTemplate === state.template) return;
+            if (state.template === 'blueprint' && ['#1e293b','#000000'].includes(state.color))
+                state.color = '#ffffff';
+            else if (previousTemplate === 'blueprint' && state.color === '#ffffff')
+                state.color = '#1e293b';
+            updateNavHighlights();
+        }
+
+        function applyPaperSettings(startBlank) {
+            const p = state.pending;
+            const previousTemplate = state.template;
+            const sizeChanged = (p.paperId !== state.paperId || p.orientation !== state.orientation);
+
+            const paper = { ...p, projectTitle:projTitleInput.value.trim() || 'Stilladsplan' };
+            const changed = Object.entries(paper).some(([key,value]) => state[key] !== value);
+            if (changed || startBlank) commitStep({kind:'paper', paper, blank:startBlank});
+            if (sizeChanged || startBlank) fitDocumentToScreen(false, true);
+
+            matchPaperContrast(previousTemplate);
+            updateSnapUI();
+
+            showToast(startBlank ? `Nyt ${state.paperId}-ark i 1:${state.scaleDenom}` : `Opdateret: ${state.paperId} · 1:${state.scaleDenom}`);
+            closePaperDialog();
+        }
+
+        paperBtn.addEventListener('click', openPaperModal);
+        closePaperModal.addEventListener('click', closePaperDialog);
+        orientPortraitBtn.addEventListener('click', () => { state.pending.orientation = 'portrait'; renderPaperModalContent(); });
+        orientLandscapeBtn.addEventListener('click', () => { state.pending.orientation = 'landscape'; renderPaperModalContent(); });
+        applyPaperKeepBtn.addEventListener('click', () => applyPaperSettings(false));
+        applyPaperNewBtn.addEventListener('click', () => {
+            if (historyIndex < 0) applyPaperSettings(true);
+            else openClearDialog(true);
+        });
+
+        // --- RYD TEGNING MODAL ---
+        let clearForNewPaper = false;
+        function openClearDialog(newPaper) {
+            clearForNewPaper = newPaper;
+            closeDrawer();
+            document.getElementById('clearModalTitle').textContent = newPaper ? 'Start på et blankt ark?' : 'Ryd hele tegningen?';
+            clearModal.querySelector('p').textContent = newPaper ? 'Den nuværende tegning kan hentes tilbage med Fortryd.' : 'Stregerne fjernes. Du kan fortryde rydningen.';
+            confirmClearBtn.textContent = newPaper ? 'Nyt blankt ark' : 'Ryd alt';
+            clearModal.classList.remove('hidden');
+            clearModal.classList.add('flex');
+            clearModal.showModal();
+            cancelClearBtn.focus();
+        }
+        function closeClearDialog() {
+            clearModal.close();
+            clearModal.classList.add('hidden');
+            clearModal.classList.remove('flex');
+        }
+        clearBtn.addEventListener('click', () => openClearDialog(false));
+        cancelClearBtn.addEventListener('click', closeClearDialog);
+        clearModal.addEventListener('cancel', e => { e.preventDefault(); closeClearDialog(); });
+        paperModal.addEventListener('cancel', e => { e.preventDefault(); closePaperDialog(); });
+        confirmClearBtn.addEventListener('click', () => {
+            closeClearDialog();
+            if (clearForNewPaper) applyPaperSettings(true);
+            else {
+                commitStep({kind:'clear'});
+                showToast('Tegningen blev ryddet');
+            }
+        });
+
+        // --- EKSPORTÉR HELE ARKET SOM HØJOPLØSELIG PNG ---
+                // A portable copy contains the application and its editable drawing history.
+        // Capture the unopened interface so an export never inherits open dialogs.
+        const seedNode = document.getElementById('skitseData');
+        const seedText = seedNode.textContent;
+        seedNode.textContent = '';
+        const portableDocument = document.documentElement.cloneNode(true);
+        portableDocument.querySelectorAll('[data-pwa]').forEach(node => node.remove());
+        const portableSource = '<!DOCTYPE html>\n' + portableDocument.outerHTML;
+        const seedMarker = '<script id="skitseData" type="application/json">';
+        function downloadBlob(blob, filename) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        }
+        function downloadName() {
+            return (state.projectTitle || 'skitse').toLowerCase().replace(/[^a-z0-9æøå]+/g, '-') + '-' + state.paperId + '-1-' + state.scaleDenom;
+        }
+        function portableHistory() {
+            let paper = initialPaper;
+            let resetAt = -1;
+            let resetPaper = initialPaper;
+            for (let i = 0; i <= historyIndex; i++) {
+                const step = history[i];
+                if (step.kind === 'paper') paper = step.paper;
+                if (step.kind === 'clear' || (step.kind === 'paper' && step.blank)) {
+                    resetAt = i;
+                    resetPaper = paper;
+                }
+            }
+            const steps = history.slice(resetAt + 1, historyIndex + 1);
+            if (resetAt >= 0) steps.unshift({kind:'paper', paper:resetPaper, blank:true});
+            return steps;
+        }
+        function exportEditable() {
+            try {
+                const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16)).join('-');
+                const steps = portableHistory();
+                const encoded = JSON.stringify({version:1,id,steps,cursor:steps.length - 1})
+                    .replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+                const position = portableSource.indexOf(seedMarker) + seedMarker.length;
+                downloadBlob(new Blob([portableSource.slice(0,position),encoded,portableSource.slice(position)],
+                    {type:'text/html;charset=utf-8'}),downloadName() + '-redigerbar.html');
+                closeExport();
+                showToast('Åbn HTML-kopien for at tegne videre');
+            } catch {
+                showToast('Kunne ikke hente kopien');
+            }
+        }
+        const exportDialog = document.getElementById('exportDialog');
+        function closeExport() { exportDialog.close(); }
+        saveBtn.addEventListener('click', () => { closeDrawer(); exportDialog.showModal(); });
+        document.getElementById('exportEditable').addEventListener('click', exportEditable);
+        document.getElementById('closeExport').addEventListener('click', closeExport);
+
+        document.getElementById('exportPng').addEventListener('click', async () => {
+            closeExport();
+            if (saveBtn.disabled) return;
+            saveBtn.disabled = true;
+            try {
+                const exportCanvas = document.createElement('canvas');
+                exportCanvas.width = docCanvas.width;
+                exportCanvas.height = docCanvas.height;
+                const eCtx = exportCanvas.getContext('2d');
+
+                eCtx.save();
+                eCtx.scale(state.docScale, state.docScale);
+                drawPaperTemplate(eCtx, true);
+                eCtx.restore();
+                eCtx.drawImage(docCanvas, 0, 0);
+                const filename = downloadName() + '.png';
+                const blob = await new Promise(resolve => exportCanvas.toBlob(resolve, 'image/png'));
+                exportCanvas.width = exportCanvas.height = 1;
+                if (!blob) throw new Error('PNG-eksport mislykkedes');
+                downloadBlob(blob, filename);
+                showToast('PNG klar til download');
+            } catch (err) {
+                console.error(err);
+                showToast('Kunne ikke gemme billedet');
+            } finally { saveBtn.disabled = false; }
+        });
+
+        // --- TASTATUR-GENVEJE ---
+        window.addEventListener('keydown', (e) => {
+            if (!ready || exportDialog.open || paperModal.open || clearModal.open || e.target.matches('input,textarea,select')) return;
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                if (e.shiftKey) { if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1); }
+                else { if (historyIndex >= 0) restoreHistory(historyIndex - 1); }
+            } else if (e.key === 'Escape') {
+                if (state.uiHidden) toggleFullscreenUi(false);
+                else closeDrawer();
+            } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'g') {
+                toggleSnap();
+            }
+        });
+
+        // --- OPSTART ---
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(resizeViewport, 100);
+        });
+
+        function loadHistory(steps, index) {
+            if (!Array.isArray(steps) || !Number.isInteger(index) || index < -1 || index >= steps.length)
+                throw new Error('Ugyldig kladde');
+            checkpointIndex = -1;
+            history = steps;
+            historyIndex = index;
+            rebuildInk(index);
+        }
+
+        async function start() {
+            let fallbackSteps = [];
+            let fallbackCursor = -1;
+            loadPrefs();
+            resizeViewport();
+            setupDocument(state.paperId, state.orientation);
+            updateNavHighlights();
+            updateUndoRedoButtons();
+            try {
+                const seed = seedText.trim() ? JSON.parse(seedText) : null;
+                if (seed) {
+                    if (seed.version !== 1 || typeof seed.id !== 'string' || !Array.isArray(seed.steps) ||
+                        !Number.isInteger(seed.cursor) || seed.cursor < -1 || seed.cursor >= seed.steps.length) {
+                        throw new Error('Ugyldig skitsefil');
+                    }
+                    loadHistory(seed.steps, seed.cursor);
+                    fallbackSteps = seed.steps;
+                    fallbackCursor = seed.cursor;
+                    fitDocumentToScreen(false,true);
+                }
+                draftDB = await openDraftDB(seed?.id);
+                const { meta, steps } = await readDraft(draftDB);
+                if (meta) {
+                    if (!Number.isInteger(meta.cursor) || meta.cursor < -1 || meta.cursor >= steps.length ||
+                        !Number.isInteger(meta.revision)) throw new Error('Ugyldig kladde');
+                    loadHistory(steps, meta.cursor);
+                    draftRevision = meta.revision;
+                    fitDocumentToScreen(false, true);
+                }
+                if (!meta && seed) persistStep(historyIndex,history.slice());
+                else setStatus(meta ? 'Gemt på enheden' : 'Ny kladde');
+            } catch (error) {
+                draftFailed = true;
+                loadHistory(fallbackSteps, fallbackCursor);
+                fitDocumentToScreen(false,true);
+                setStatus('Kladde utilgængelig · hent kopi', true);
+            } finally {
+                updateUndoRedoButtons();
+                updateSnapUI();
+                matchPaperContrast(initialPaper.template);
+                ready = true;
+                document.body.inert = false;
+                requestRender();
+            }
+        }
+        start();
+    })();
+    </script></body></html>

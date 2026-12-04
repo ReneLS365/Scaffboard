@@ -1,0 +1,118 @@
+{
+  "stack": {
+    "target": 4.12,
+    "jack": 12,
+    "frames": [
+      200,
+      200
+    ],
+    "ys": [
+      2.12,
+      4.12
+    ],
+    "socket": 25,
+    "tip": 25,
+    "clash": ""
+  },
+  "open": "Angiv spindlens tilladte min. og maks. under Materiel. Rammer og spindler afventer.",
+  "plan": [
+    2,
+    -0.0
+  ],
+  "front": [
+    2,
+    -3
+  ],
+  "rows": [
+    {
+      "key": "foot|12",
+      "name": "Bundspindel",
+      "spec": "Indstil 12 cm (0,12 m)",
+      "base": 10,
+      "group": 0,
+      "delta": 0,
+      "qty": 10,
+      "packed": 0
+    },
+    {
+      "key": "frame|0.7|2|25",
+      "name": "Ramme",
+      "spec": "0,70 m bred · 2,00 m netto · 25 cm indstik",
+      "base": 10,
+      "group": 1,
+      "delta": 0,
+      "qty": 10,
+      "packed": 0
+    },
+    {
+      "key": "deck|3|0.7|2",
+      "name": "Dæk",
+      "spec": "3,00 m · 2 pr. felt, bredde 0,70 m",
+      "base": 16,
+      "group": 2,
+      "delta": 0,
+      "qty": 16,
+      "packed": 0
+    },
+    {
+      "key": "guard|3",
+      "name": "Dobbeltrækværk",
+      "spec": "3,00 m",
+      "base": 8,
+      "group": 3,
+      "delta": 0,
+      "qty": 8,
+      "packed": 0
+    },
+    {
+      "key": "endlock|0.7",
+      "name": "Endegelænder med dæklås",
+      "spec": "0,70 m",
+      "base": 2,
+      "group": 3,
+      "delta": 0,
+      "qty": 2,
+      "packed": 0
+    },
+    {
+      "key": "endguard|0.7",
+      "name": "Enderækværk",
+      "spec": "0,70 m",
+      "base": 2,
+      "group": 3,
+      "delta": 0,
+      "qty": 2,
+      "packed": 0
+    },
+    {
+      "key": "lpost|0.7",
+      "name": "L-rør med dæklås",
+      "spec": "0,70 m · top",
+      "base": 3,
+      "group": 3,
+      "delta": 0,
+      "qty": 3,
+      "packed": 0
+    },
+    {
+      "key": "toe|3",
+      "name": "Fodliste",
+      "spec": "3,00 m",
+      "base": 8,
+      "group": 4,
+      "delta": 0,
+      "qty": 8,
+      "packed": 0
+    },
+    {
+      "key": "brace|3|2",
+      "name": "Diagonal",
+      "spec": "Felt 3,00 m × 2,00 m",
+      "base": 2,
+      "group": 5,
+      "delta": 0,
+      "qty": 2,
+      "packed": 0
+    }
+  ]
+}
