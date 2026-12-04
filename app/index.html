@@ -996,16 +996,26 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             }
             if (step.kind === 'clear' || step.kind === 'paper') {
                 docCtx.clearRect(0, 0, state.docW, state.docH);
-            } else if (step.kind === 'brush') {
-                drawStrokePath(docCtx, step.points, step.brush, step.color, step.size, step.opacity);
+            } else {
+                return drawInkStep(docCtx, step, state.scaleDenom, state.template);
+            }
+        }
+
+        function drawInkStep(ctx, step, paperScale, template, showLabels = true) {
+            if (step.kind === 'brush') {
+                drawStrokePath(ctx, step.points, step.brush, step.color, step.size, step.opacity);
             } else if (step.kind === 'eraser') {
                 const points = step.points;
                 for (let i = 0; i < points.length; i++) {
-                    eraseSegment(docCtx, points[Math.max(0,i-1)], points[i], step.width);
+                    eraseSegment(ctx, points[Math.max(0, i - 1)], points[i], step.width);
                 }
             } else if (step.kind === 'shape' || step.kind === 'scaffold') {
-                const draw = step.kind === 'shape' ? drawShapeGeometry : drawScaffoldElement;
-                return draw(docCtx, step.start.x, step.start.y, step.end.x, step.end.y, false, step);
+                const { start, end } = step;
+                if (step.kind === 'shape') {
+                    return drawShapeGeometry(ctx, start.x, start.y, end.x, end.y, false, step);
+                }
+                return drawScaffoldElement(ctx, start.x, start.y, end.x, end.y, false, step,
+                    { paperScale, template, showLabels });
             } else {
                 throw new Error('Ukendt handling i kladden');
             }
@@ -1295,11 +1305,17 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
 
         // --- OPSÆTNING AF DOKUMENTSTØRRELSE (A4–A0 & XL) OG KAMERA ---
-        function setupDocument(paperId, orientation, preserveDrawing = false, fit = true) {
+        function paperDimensions(paperId, orientation) {
             const spec = PAPER_SIZES.find(p => p.id === paperId) || PAPER_SIZES[1];
-            const isLandscape = orientation === 'landscape';
-            const newDocW = (isLandscape ? spec.mmH : spec.mmW) * PX_PER_MM;
-            const newDocH = (isLandscape ? spec.mmW : spec.mmH) * PX_PER_MM;
+            const landscape = orientation === 'landscape';
+            return {
+                width: (landscape ? spec.mmH : spec.mmW) * PX_PER_MM,
+                height: (landscape ? spec.mmW : spec.mmH) * PX_PER_MM
+            };
+        }
+
+        function setupDocument(paperId, orientation, preserveDrawing = false, fit = true) {
+            const { width: newDocW, height: newDocH } = paperDimensions(paperId, orientation);
 
             // Gem eksisterende tegning midlertidigt hvis vi skal beholde den
             let oldImg = null;
@@ -1466,16 +1482,16 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
 
         // --- VEKTOR-TEGNING AF PAPIRSKABELONER (UENDELIGT SKARPT VED ENHVER ZOOM!) ---
-        function drawPaperTemplate(ctx, fullPage = false) {
+        function drawPaperTemplate(ctx, fullPage = false, view = viewportView()) {
             const w = state.docW;
             const h = state.docH;
-            const zoom = fullPage ? state.docScale : state.cam.zoom;
+            const zoom = fullPage ? state.docScale : view.zoom;
 
             // Beregn synligt udsnit i verdens-koordinater (så kæmpe A0/XL ark tegnes lynhurtigt)
-            const visLeft = fullPage ? 0 : Math.max(0, Math.floor((-state.cam.x) / zoom));
-            const visTop = fullPage ? 0 : Math.max(0, Math.floor((-state.cam.y) / zoom));
-            const visRight = fullPage ? w : Math.min(w, Math.ceil((state.vpW - state.cam.x) / zoom));
-            const visBottom = fullPage ? h : Math.min(h, Math.ceil((state.vpH - state.cam.y) / zoom));
+            const visLeft = fullPage ? 0 : Math.max(0, Math.floor(-view.x / zoom));
+            const visTop = fullPage ? 0 : Math.max(0, Math.floor(-view.y / zoom));
+            const visRight = fullPage ? w : Math.min(w, Math.ceil((view.width - view.x) / zoom));
+            const visBottom = fullPage ? h : Math.min(h, Math.ceil((view.height - view.y) / zoom));
 
             // 1. Papirbundfarve
             const bgMap = {
@@ -1872,11 +1888,12 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         }
 
         // --- SPECIALE: STILLADS- & BYGNINGSMOTOR (100% SKALERET EFTER MÅLESTOK) ---
-        function drawScaffoldElement(ctx, x1, y1, x2, y2, isPreview = false, settings = state) {
+        function drawScaffoldElement(ctx, x1, y1, x2, y2, isPreview = false, settings = state,
+            { paperScale = state.scaleDenom, template = state.template, showLabels = true } = {}) {
             const tool = settings.scaffoldTool;
             const opts = settings.scaffoldOpts;
             // Replay supplies the historical paper scale for steps created before scale pinning.
-            const scaleDenom = settings.scaleDenom ?? state.scaleDenom;
+            const scaleDenom = settings.scaleDenom ?? paperScale;
             const toWorld = meters => metersToWorldPx(meters, scaleDenom);
             const toMeters = px => worldPxToMeters(px, scaleDenom);
             const baseLine = Math.max(1.2, Math.min(settings.size, 8));
@@ -1984,7 +2001,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 // 4. Måltekst
                 const totalW = formatRealLength(toMeters(w));
                 const totalH = formatRealLength(toMeters(h));
-                if (opts.showDims && w > 40) {
+                if (showLabels && opts.showDims && w > 40) {
                     const fontSize = Math.max(11, Math.min(22, baseLine * 4.5));
                     ctx.font = `700 ${fontSize}px Inter, sans-serif`;
                     ctx.textAlign = 'center';
@@ -2214,28 +2231,30 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                     ? opts.customDimText.trim()
                     : formatRealLength(toMeters(dist));
 
-                const mx = (x1 + ex) / 2;
-                const my = (y1 + ey) / 2;
-                const fontSize = Math.max(12, Math.min(26, baseLine * 5));
+                if (showLabels) {
+                    const mx = (x1 + ex) / 2;
+                    const my = (y1 + ey) / 2;
+                    const fontSize = Math.max(12, Math.min(26, baseLine * 5));
 
-                ctx.save();
-                ctx.translate(mx, my);
-                let textAngle = angle;
-                if (textAngle > Math.PI / 2 || textAngle < -Math.PI / 2) textAngle += Math.PI;
-                ctx.rotate(textAngle);
-                ctx.font = `700 ${fontSize}px Inter, sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'bottom';
+                    ctx.save();
+                    ctx.translate(mx, my);
+                    let textAngle = angle;
+                    if (textAngle > Math.PI / 2 || textAngle < -Math.PI / 2) textAngle += Math.PI;
+                    ctx.rotate(textAngle);
+                    ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
 
-                const tw = ctx.measureText(label).width + 10;
-                ctx.fillStyle = state.template === 'blueprint' ? '#123c69' : '#ffffff';
-                ctx.globalAlpha = 0.88;
-                ctx.fillRect(-tw / 2, -fontSize - 6, tw, fontSize + 4);
+                    const tw = ctx.measureText(label).width + 10;
+                    ctx.fillStyle = template === 'blueprint' ? '#123c69' : '#ffffff';
+                    ctx.globalAlpha = 0.88;
+                    ctx.fillRect(-tw / 2, -fontSize - 6, tw, fontSize + 4);
 
-                ctx.globalAlpha = 1;
-                ctx.fillStyle = settings.color;
-                ctx.fillText(label, 0, -4);
-                ctx.restore();
+                    ctx.globalAlpha = 1;
+                    ctx.fillStyle = settings.color;
+                    ctx.fillText(label, 0, -4);
+                    ctx.restore();
+                }
 
                 if (isPreview) {
                     updateLiveHud(`Mål (1:${scaleDenom}): ${label}  •  ${snapped.angleDeg}°`, true);
@@ -2256,71 +2275,87 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
         const paperLayer = document.createElement('canvas');
         const paperCtx = paperLayer.getContext('2d');
         let paperViewKey = '';
+
+        function viewportView() {
+            return { ...state.cam, width: state.vpW, height: state.vpH, dpr: state.dpr, left: 0, top: 0 };
+        }
+
+        function setSceneTransform(ctx, view) {
+            const { dpr, left, top } = view;
+            ctx.setTransform(dpr, 0, 0, dpr, left * dpr, top * dpr);
+        }
+
+        function drawScenePaper(ctx, view, showGridSnap) {
+            ctx.save();
+            setSceneTransform(ctx, view);
+            ctx.fillStyle = '#d5dde7';
+            ctx.fillRect(0, 0, view.width, view.height);
+            ctx.translate(view.x, view.y);
+            ctx.scale(view.zoom, view.zoom);
+            ctx.save();
+            ctx.fillStyle = '#fff';
+            ctx.shadowColor = '#26374c38';
+            ctx.shadowBlur = 12 * view.dpr;
+            ctx.shadowOffsetY = 3 * view.dpr;
+            ctx.fillRect(0, 0, state.docW, state.docH);
+            ctx.restore();
+            ctx.beginPath();
+            ctx.rect(0, 0, state.docW, state.docH);
+            ctx.clip();
+            drawPaperTemplate(ctx, false, view);
+            if (showGridSnap) drawSnapDots(ctx, view);
+            ctx.restore();
+        }
+
+        function drawScenePreview(ctx, showLabels) {
+            const s = state.startWorld, e = state.currWorld;
+            if (state.mode === 'brush' || (state.mode === 'shape' && state.shape === 'free')) {
+                drawStrokePath(ctx, state.points, state.brush, state.color, state.size, state.opacity);
+            } else if (state.mode === 'shape') {
+                drawShapeGeometry(ctx, s.x, s.y, e.x, e.y, showLabels);
+            } else if (state.mode === 'scaffold') {
+                drawScaffoldElement(ctx, s.x, s.y, e.x, e.y, showLabels, state, { showLabels });
+            }
+        }
+
+        function renderScene(ctx, view, { paper, drawInk, showLabels = true }) {
+            if (paper) ctx.drawImage(paper, 0, 0);
+            else drawScenePaper(ctx, view, snapActive());
+            ctx.save();
+            setSceneTransform(ctx, view);
+            ctx.translate(view.x, view.y);
+            ctx.scale(view.zoom, view.zoom);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, state.docW, state.docH);
+            ctx.clip();
+            drawInk(ctx);
+            if (state.isDrawing) drawScenePreview(ctx, showLabels);
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+            ctx.lineWidth = 1 / view.zoom;
+            ctx.strokeRect(0, 0, state.docW, state.docH);
+            ctx.restore();
+        }
+
         function renderViewport() {
             renderScheduled = false;
-            const ctx = vpCtx;
-            const key = [state.cam.x,state.cam.y,state.cam.zoom,state.vpW,state.vpH,state.dpr,
-                state.docW,state.docH,state.paperId,state.template,state.scaleDenom,state.projectTitle,
-                snapActive(),state.snapStepId,
-                new Date().getDate()].join('|');
+            const view = viewportView();
+            const key = [view.x, view.y, view.zoom, view.width, view.height, view.dpr,
+                state.docW, state.docH, state.paperId, state.template, state.scaleDenom, state.projectTitle,
+                snapActive(), state.snapStepId, new Date().getDate()].join('|');
             if (key !== paperViewKey) {
                 if (paperLayer.width !== viewportCanvas.width) paperLayer.width = viewportCanvas.width;
                 if (paperLayer.height !== viewportCanvas.height) paperLayer.height = viewportCanvas.height;
-                paperCtx.save();
-                paperCtx.setTransform(state.dpr,0,0,state.dpr,0,0);
-                paperCtx.fillStyle = '#d5dde7';
-                paperCtx.fillRect(0,0,state.vpW,state.vpH);
-                paperCtx.translate(state.cam.x,state.cam.y);
-                paperCtx.scale(state.cam.zoom,state.cam.zoom);
-                paperCtx.save();
-                paperCtx.fillStyle = '#fff';
-                paperCtx.shadowColor = '#26374c38';
-                paperCtx.shadowBlur = 12 * state.dpr;
-                paperCtx.shadowOffsetY = 3 * state.dpr;
-                paperCtx.fillRect(0,0,state.docW,state.docH);
-                paperCtx.restore();
-                paperCtx.beginPath();
-                paperCtx.rect(0,0,state.docW,state.docH);
-                paperCtx.clip();
-                drawPaperTemplate(paperCtx);
-                if (snapActive()) drawSnapDots(paperCtx);
-                paperCtx.restore();
+                drawScenePaper(paperCtx, view, snapActive());
                 paperViewKey = key;
             }
-            ctx.drawImage(paperLayer,0,0);
-            ctx.save();
-            ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
-            ctx.translate(state.cam.x,state.cam.y);
-            ctx.scale(state.cam.zoom,state.cam.zoom);
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(0,0,state.docW,state.docH);
-            ctx.clip();
             const ink = state.isDrawing && state.mode === 'eraser' ? erasePreview : docCanvas;
-            ctx.drawImage(ink,0,0,state.docW,state.docH);
-
-            // 4c. Live forhåndsvisning af aktiv streg, form eller stillads
-            if (state.isDrawing) {
-                if (state.mode === 'brush' || (state.mode === 'shape' && state.shape === 'free')) {
-                    drawStrokePath(ctx, state.points, state.brush, state.color, state.size, state.opacity);
-                } else if (state.mode === 'shape') {
-                    drawShapeGeometry(ctx, state.startWorld.x, state.startWorld.y, state.currWorld.x, state.currWorld.y, true);
-                } else if (state.mode === 'scaffold') {
-                    drawScaffoldElement(ctx, state.startWorld.x, state.startWorld.y, state.currWorld.x, state.currWorld.y, true);
-                }
-            }
-
-            ctx.restore();
-
-            // 5. Diskret kant omkring arket
-            ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
-            ctx.lineWidth = 1 / state.cam.zoom;
-            ctx.strokeRect(0, 0, state.docW, state.docH);
-
-            ctx.restore();
-
-            // 6. Skærm-overlay: mål-mærkater, snap-markør og præcisionslup (aldrig en del af tegningen/eksport)
-            drawOverlay(ctx);
+            renderScene(vpCtx, view, {
+                paper: paperLayer,
+                drawInk: ctx => ctx.drawImage(ink, 0, 0, state.docW, state.docH)
+            });
+            drawOverlay(vpCtx);
         }
 
         // --- OVERLAY: SNAP-PRIKKER, MÅL-MÆRKATER, SNAP-MARKØR OG LUP ---
@@ -2328,12 +2363,12 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             return { x: p.x * state.cam.zoom + state.cam.x, y: p.y * state.cam.zoom + state.cam.y };
         }
 
-        function drawSnapDots(ctx) {
-            const step = snapStepWorld(), z = state.cam.zoom;
+        function drawSnapDots(ctx, view) {
+            const z = view.zoom, step = snapStepWorld();
             if (step * z < 7) return;
-            const l = Math.max(0, -state.cam.x / z), t = Math.max(0, -state.cam.y / z);
-            const r = Math.min(state.docW, (state.vpW - state.cam.x) / z);
-            const b = Math.min(state.docH, (state.vpH - state.cam.y) / z);
+            const l = Math.max(0, -view.x / z), t = Math.max(0, -view.y / z);
+            const r = Math.min(state.docW, (view.width - view.x) / z);
+            const b = Math.min(state.docH, (view.height - view.y) / z);
             if (((r - l) / step + 2) * ((b - t) / step + 2) > 14000) return;
             const size = 1.8 / z;
             ctx.fillStyle = state.template === 'blueprint' ? 'rgba(255,255,255,0.6)' : 'rgba(37,99,235,0.5)';
@@ -2418,8 +2453,7 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             }
         }
 
-        function drawSnapMarker(ctx, info) {
-            const p = worldToScreen(info);
+        function drawSnapMarker(ctx, info, p = worldToScreen(info), showLabel = true) {
             ctx.save();
             ctx.lineJoin = 'round';
             const shape = () => {
@@ -2439,16 +2473,59 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
                 ctx.lineWidth = 1.4; ctx.stroke();
             }
             ctx.restore();
-            if (info.kind === 'end' || info.kind === 'mid') {
+            if (showLabel && (info.kind === 'end' || info.kind === 'mid')) {
                 drawTag(ctx, info.kind === 'end' ? 'Endepunkt' : 'Midtpunkt', p.x, p.y - 24, 'center', 'rgba(180,83,9,0.95)');
             }
         }
 
+        const loupeInk = document.createElement('canvas');
+        const loupeInkCtx = loupeInk.getContext('2d');
+
+        function replayLoupeInk(view) {
+            // Keep the alpha mask on a separate layer so legacy erasers only remove ink.
+            const ctx = loupeInkCtx, { dpr, width, height, zoom } = view;
+            loupeInk.width = Math.ceil(width * dpr);
+            loupeInk.height = Math.ceil(height * dpr);
+            const left = -view.x / zoom, top = -view.y / zoom;
+            const right = left + width / zoom, bottom = top + height / zoom;
+            ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, view.x * dpr, view.y * dpr);
+            let paper = initialPaper;
+            let from = 0;
+            for (let i = historyIndex; i >= 0; i--) {
+                const step = history[i];
+                if (step.kind === 'paper' && !step.blank) continue;
+                if (step.kind !== 'clear' && step.kind !== 'paper') continue;
+                from = i + 1;
+                for (let j = i; j >= 0; j--) {
+                    if (history[j].kind === 'paper') { paper = history[j].paper; break; }
+                }
+                break;
+            }
+            let size = paperDimensions(paper.paperId, paper.orientation);
+            for (let i = from; i <= historyIndex; i++) {
+                const step = history[i];
+                if (step.kind === 'paper') {
+                    paper = step.paper;
+                    size = paperDimensions(paper.paperId, paper.orientation);
+                    if (right > size.width) ctx.clearRect(size.width, top, right - size.width, bottom - top);
+                    if (bottom > size.height) ctx.clearRect(left, size.height, right - left, bottom - size.height);
+                } else {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(0, 0, size.width, size.height);
+                    ctx.clip();
+                    drawInkStep(ctx, step, paper.scaleDenom, paper.template, false);
+                    ctx.restore();
+                }
+            }
+        }
+
         function drawLoupe(ctx) {
-            const R = 54, Z = 2.6;
-            const target = worldToScreen(state.currWorld);
+            const marginTop = state.uiHidden ? 8 : 70;
+            const R = Math.min(54, (state.vpW - 12) / 2, (state.vpH - marginTop - 6) / 2);
+            if (R < 16) return;
             const f = state.pointerScreen;
-            const top = (state.uiHidden ? 8 : 70) + R;
+            const top = marginTop + R;
             let cx = f.x, cy = f.y - 52 - R;
             if (cy < top) {
                 cx = f.x < state.vpW / 2 ? f.x + R + 52 : f.x - R - 52;
@@ -2456,15 +2533,27 @@ input[type=text] { font-size:16px; user-select:text; touch-action:auto }
             }
             cx = Math.max(R + 6, Math.min(state.vpW - R - 6, cx));
             cy = Math.max(top, Math.min(state.vpH - R - 6, cy));
-            const sw = (2 * R) / Z, dpr = state.dpr;
+            const zoom = state.cam.zoom * 2.6;
+            const { dpr, currWorld } = state;
+            const view = {
+                x: R - currWorld.x * zoom, y: R - currWorld.y * zoom, zoom, dpr,
+                width: 2 * R, height: 2 * R, left: cx - R, top: cy - R
+            };
+            replayLoupeInk(view);
             ctx.save();
             ctx.beginPath();
             ctx.arc(cx, cy, R, 0, Math.PI * 2);
             ctx.clip();
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-            ctx.drawImage(viewportCanvas, (target.x - sw / 2) * dpr, (target.y - sw / 2) * dpr, sw * dpr, sw * dpr,
-                cx - R, cy - R, 2 * R, 2 * R);
+            renderScene(ctx, view, {
+                drawInk: inkCtx => {
+                    inkCtx.save();
+                    setSceneTransform(inkCtx, view);
+                    inkCtx.drawImage(loupeInk, 0, 0, loupeInk.width / dpr, loupeInk.height / dpr);
+                    inkCtx.restore();
+                },
+                showLabels: false
+            });
+            if (state.snapInfo) drawSnapMarker(ctx, state.snapInfo, { x: cx, y: cy }, false);
             ctx.strokeStyle = 'rgba(220,38,38,0.9)';
             ctx.lineWidth = 1;
             ctx.beginPath();
