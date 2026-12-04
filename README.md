@@ -1,10 +1,21 @@
-# SkitseBræt + StilladsSkitse · fase 0
+# Scaffboard · SkitseBræt + StilladsSkitse
 
+Arbejdskopien i `app/` indeholder SkitseBræt med rettelserne fra fase 1. StilladsSkitse ligger som kørbar reference i `baseline/`.
+
+- [Fase 1 og verifikation](PHASE_1.md)
 - [Baseline-resultater](BASELINE_RESULTS.md)
 - [Kildekort](SOURCE_MAP.md)
 - [Migrations- og regressionsmatrix](MIGRATION_REGRESSION.md)
 - [Filmanifest med SHA-256](baseline/SHA256SUMS)
 - [Vedhæftet plan](PLAN.md)
+
+## Kør arbejdskopien lokalt
+
+```bash
+python -m http.server 8765 --bind 127.0.0.1 --directory app
+```
+
+Åbn `http://127.0.0.1:8765/` i Chromium. Brug `PYTHONDONTWRITEBYTECODE=1 python tests/phase1.py` fra projektroden til regressionstesten med Python, Playwright og Chromium.
 
 ## Kør referencerne lokalt
 
@@ -39,4 +50,4 @@ python -m http.server 8765 --bind 127.0.0.1 --directory baseline
 | [StilladsSkitse modelresultat](fixtures/stilladsskitse/model-reference.json) · [Højde](fixtures/stilladsskitse/height-reference.json) | Sammenligningsgrundlag for koordinater, fag, højder, åbne punkter, noter og pakkeliste |
 | [Plan](fixtures/stilladsskitse/view-plan.png) · [Facade](fixtures/stilladsskitse/view-front.png) · [3D](fixtures/stilladsskitse/view-iso.png) · [CSV](fixtures/stilladsskitse/packing.csv) | Originale eksporter til visuel og faglig regression |
 
-Den fastfrosne kode er på Git-tagget `phase-0-inputs`. Den lokale integrationsgren har hverken fjernlager eller live-pipeline.
+Den fastfrosne kode er på Git-tagget `phase-0-inputs`.
