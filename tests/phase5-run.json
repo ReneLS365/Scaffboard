@@ -2,14 +2,24 @@
   "chromium": "156.0.8078.79",
   "tests": [
     {
-      "test": "F5-første-åbning",
+      "test": "opdatering-første-åbning-6",
       "status": "PASS",
-      "detail": "Fra 6207155 til ny onlineversion. Efter klarstatus og lukning af alle faner kom hele den nye HTML fra service workeren på første navigation uden net. Kladden var identisk."
+      "detail": "Fra shell-6 til den nye onlineversion. Efter klarstatus og lukning af alle faner kom hele den nye HTML fra service workeren på første navigation uden net. Kladden var identisk."
     },
     {
-      "test": "F5-afbrudt",
+      "test": "opdatering-afbrudt-6",
       "status": "PASS",
-      "detail": "Sidste ikon fik HTTP 503. Ny worker blev afvist. Efter lukning af alle faner åbnede fase 4 offline på første navigation med den oprindelige kladde."
+      "detail": "Sidste ikon fik HTTP 503. Den forrige version åbnede offline på første navigation med den oprindelige kladde."
+    },
+    {
+      "test": "opdatering-første-åbning-7",
+      "status": "PASS",
+      "detail": "Fra shell-7 til den nye onlineversion. Efter klarstatus og lukning af alle faner kom hele den nye HTML fra service workeren på første navigation uden net. Kladden var identisk."
+    },
+    {
+      "test": "opdatering-afbrudt-7",
+      "status": "PASS",
+      "detail": "Sidste ikon fik HTTP 503. Den forrige version åbnede offline på første navigation med den oprindelige kladde."
     },
     {
       "test": "F1-03",
@@ -29,7 +39,7 @@
     {
       "test": "F5-opgradering",
       "status": "PASS",
-      "detail": "Shell-2 til shell-7, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde."
+      "detail": "Shell-2 til shell-8, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde."
     },
     {
       "test": "F5-fil",

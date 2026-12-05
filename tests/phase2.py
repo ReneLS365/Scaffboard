@@ -319,7 +319,7 @@ def geometry_and_offline(browser, base):
     page.on("pageerror",lambda error:errors.append(str(error)))
     url = base+"/app/"
     page.goto(url,wait_until="domcontentloaded")
-    page.wait_for_function("() => sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-7') === '1'")
+    page.wait_for_function("() => sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-8') === '1'")
     ready(page)
     change_paper(page,template="white")
     tool(page,"shapes",'[data-shape="circle"]')
@@ -351,9 +351,9 @@ def geometry_and_offline(browser, base):
     open_board(offline,url)
     frame(offline)
     assert read(offline) == current and digest_canvas(offline,BOARD) == painted
-    assert offline.evaluate("async () => (await (await caches.open('skitsebraet-shell-7')).keys()).length") == 6
+    assert offline.evaluate("async () => (await (await caches.open('skitsebraet-shell-8')).keys()).length") == 6
     context.close()
-    record("F2-05","PASS","Touch ramte ellipsens kant, mens det tomme felt gav intet trin. Facadens geometri kunne slettes og gendannes. Shell-7 genåbnede koldt offline med identisk kladde og canvas.")
+    record("F2-05","PASS","Touch ramte ellipsens kant, mens det tomme felt gav intet trin. Facadens geometri kunne slettes og gendannes. Shell-8 genåbnede koldt offline med identisk kladde og canvas.")
 
 
 def legacy_resize(browser, base):

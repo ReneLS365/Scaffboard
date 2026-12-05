@@ -30,7 +30,7 @@
     {
       "test": "F2-05",
       "status": "PASS",
-      "detail": "Touch ramte ellipsens kant, mens det tomme felt gav intet trin. Facadens geometri kunne slettes og gendannes. Shell-7 genåbnede koldt offline med identisk kladde og canvas."
+      "detail": "Touch ramte ellipsens kant, mens det tomme felt gav intet trin. Facadens geometri kunne slettes og gendannes. Shell-8 genåbnede koldt offline med identisk kladde og canvas."
     },
     {
       "test": "F2-06",

@@ -2,7 +2,16 @@
 
 Arbejdskopien i `app/` indeholder SkitseBræt med objektredigering, tekst, skitseoversigt, baggrundsfoto og målfast PDF samt integreret Stilladsvisning fra fase 4. StilladsSkitse ligger som kørbar reference i `baseline/`.
 
-- [Hent SkitseBraet.zip](SkitseBraet.zip)
+## Hus og stillads
+
+Vælg **Sag → Stillads → Husmål**. Indtast bygningens grundform og mål, og angiv tagfod ved hver sides start og slut. Gavlsider har desuden felter til kiphøjde og kippens placering. Under **Fælles højder for huset** kan tagfod og gavlenes kip indsættes samlet og derefter justeres for hver side.
+
+I plantegningen kan en side med stillads åbnes forfra ved at trykke på muren. Brug facadevisningen til at tilpasse fag og dele. Vælg **Kamera → 3D / Fri** for at dreje modellen med mus eller én finger og zoome med hjul eller to fingre. Kameraet er en drejelig modelvisning.
+
+Rektangulære gavlhuse med to modsatte gavle og sammenhængende tagmål vises med tagflader, når der ikke er indtastet udhæng eller ekstra højdepunkter. Øvrige former vises med vægge og gavlprofiler. De oprindelige fagregler og åbne punkter skal stadig gennemgås.
+
+- [Hent appen med husværktøjer](SkitseBraet-hus.zip)
+- [Fase 5-udgaven](SkitseBraet.zip)
 - [Fase 5, testresultater og tilbageførsel](PHASE_5.md) · [Ændringslog](CHANGELOG.md)
 - [Fase 4 og kravstatus](PHASE_4.md)
 - [Fase 3 og verifikation](PHASE_3.md)

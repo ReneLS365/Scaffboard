@@ -38,16 +38,16 @@ class Phase5Handler(ReleaseHandler):
         super().do_GET()
 
 
-def phase4_handoff(browser, server, url, path):
+def phase4_handoff(browser, server, url, path, prior='phase4', old_shell='6'):
     address = url + '/handoff/'
     database = 'SkitseBraet-v4:/handoff/'
     for interrupted in (False, True):
-        server.handoff = 'phase4'
+        server.handoff = prior
         server.disconnected = server.interrupted = False
         context = browser.new_context(viewport={'width': 900, 'height': 900})
         page = context.new_page()
         open_board(page, address)
-        page.wait_for_function("sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-6')==='1'")
+        page.wait_for_function(f"sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-{old_shell}')==='1'")
         expect(page.locator('body')).not_to_have_attribute('inert', '')
         draw(page, (255, 245), (360, 275))
         original = read(page, database, cursor=0)
@@ -72,10 +72,10 @@ def phase4_handoff(browser, server, url, path):
                 await reg.update();
                 return result;
             }""")
-            assert result == 'redundant' and page.evaluate('caches.keys()') == ['skitsebraet-shell-6']
+            assert result == 'redundant' and page.evaluate('caches.keys()') == ['skitsebraet-shell-' + old_shell]
         else:
             page.reload()
-            expect(page.locator('meta[name=skitsebraet-shell]')).to_have_attribute('content', 'skitsebraet-shell-7')
+            expect(page.locator('meta[name=skitsebraet-shell]')).to_have_attribute('content', 'skitsebraet-shell-8')
             expect(page.locator('#offlineState')).to_have_text('Klar til offlinebrug', timeout=20000)
 
         for tab in context.pages:
@@ -86,7 +86,7 @@ def phase4_handoff(browser, server, url, path):
         navigations = []
         cold.on('framenavigated', lambda f: navigations.append(f.url) if f == cold.main_frame else None)
         response = cold.goto(address)
-        build = 'phase4' if interrupted else 'app'
+        build = prior if interrupted else 'app'
         assert response.from_service_worker and response.body() == (path/build/'index.html').read_bytes(), build
         assert read(cold, database, cursor=0) == original
         if not interrupted:
@@ -94,9 +94,9 @@ def phase4_handoff(browser, server, url, path):
         assert navigations == [address], navigations
         context.close()
         if interrupted:
-            record('F5-afbrudt', 'PASS', 'Sidste ikon fik HTTP 503. Ny worker blev afvist. Efter lukning af alle faner åbnede fase 4 offline på første navigation med den oprindelige kladde.')
+            record('opdatering-afbrudt-' + old_shell, 'PASS', 'Sidste ikon fik HTTP 503. Den forrige version åbnede offline på første navigation med den oprindelige kladde.')
         else:
-            record('F5-første-åbning', 'PASS', 'Fra 6207155 til ny onlineversion. Efter klarstatus og lukning af alle faner kom hele den nye HTML fra service workeren på første navigation uden net. Kladden var identisk.')
+            record('opdatering-første-åbning-' + old_shell, 'PASS', 'Fra shell-' + old_shell + ' til den nye onlineversion. Efter klarstatus og lukning af alle faner kom hele den nye HTML fra service workeren på første navigation uden net. Kladden var identisk.')
 
 
 def upgrade_and_rollback(browser,server,url):
@@ -120,15 +120,15 @@ def upgrade_and_rollback(browser,server,url):
     page.wait_for_function("""async()=>{
         const r=await navigator.serviceWorker.getRegistration();
         const keys=await caches.keys();
-        return r?.active?.state==='activated' && keys.includes('skitsebraet-shell-7') && !keys.includes('skitsebraet-shell-2');
+        return r?.active?.state==='activated' && keys.includes('skitsebraet-shell-8') && !keys.includes('skitsebraet-shell-2');
     }""")
-    page.wait_for_function("window.installedVersion==='skitsebraet-shell-7'")
+    page.wait_for_function("window.installedVersion==='skitsebraet-shell-8'")
     context.set_offline(True)
     page.close()
     page=context.new_page()
     open_board(page,address)
     expect(page.locator('#draftMessage')).to_have_text('Gemt på enheden')
-    expect(page.locator("meta[name=skitsebraet-shell]")).to_have_attribute("content","skitsebraet-shell-7")
+    expect(page.locator("meta[name=skitsebraet-shell]")).to_have_attribute("content","skitsebraet-shell-8")
     state=read(page,'SkitseBraet-v4:/upgrade/',cursor=0)
     assert state['steps'][0]['object']['points']==before['steps'][0]['points']
     click(page,'#caseButton');click(page,'#caseScaffold')
@@ -147,7 +147,7 @@ def upgrade_and_rollback(browser,server,url):
     click(restored,'#redoBtn')
     assert draft(restored,0)['steps']==before['steps']
     context.close()
-    record('F5-opgradering','PASS','Shell-2 til shell-7, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde.')
+    record('F5-opgradering','PASS','Shell-2 til shell-8, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde.')
 
 
 def combined_backup(browser,url,path):
@@ -276,7 +276,7 @@ def update_gesture(browser,server,url):
     page.wait_for_function('!!navigator.serviceWorker.controller')
     assert not page.evaluate('skitsebraetCanReload()') and len(navigations)==1
     page.mouse.up()
-    page.wait_for_function("sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-7')==='1'")
+    page.wait_for_function("sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-8')==='1'")
     expect(page.locator('#draftMessage')).to_have_text('Gemt på enheden')
     assert len(navigations)==2 and len(read(page,'SkitseBraet-v4:/gesture/',cursor=0)['steps'])==1
     context.close()
@@ -293,7 +293,7 @@ def install_signal(pw, url, path):
         addEventListener('beforeinstallprompt',()=>promptSeen++);
     }""")
     open_board(page,url+'/app/')
-    page.wait_for_function("() => sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-7')==='1'")
+    page.wait_for_function("() => sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-8')==='1'")
     click(page,'#caseButton')
     manifest=context.new_cdp_session(page).send('Page.getAppManifest')
     assert not manifest['errors'] and json.loads(manifest['data'])['display']=='standalone'
@@ -354,6 +354,10 @@ def main():
         for name in PWA_FILES:
             (path/'phase4'/name).write_bytes(subprocess.check_output(
                 ['git', 'show', '6207155:app/' + name], cwd=ROOT))
+        (path/'phase5previous').mkdir()
+        for name in PWA_FILES:
+            (path/'phase5previous'/name).write_bytes(subprocess.check_output(
+                ['git', 'show', '5afac05:app/' + name], cwd=ROOT))
         (path/'baseline').symlink_to(ROOT/'baseline',target_is_directory=True)
         for original in (ROOT/'baseline').iterdir():
             if original.name in ('SkitseBraet','StilladsSkitse-v3.html'):
@@ -365,6 +369,7 @@ def main():
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
         checks = [
             (phase4_handoff, (browser, server, url, path)),
+            (phase4_handoff, (browser, server, url, path, 'phase5previous', '7')),
             (responsive, (browser, url)),
             (loupe_edges, (browser, url)),
             (upgrade_and_rollback, (browser, server, url)),
