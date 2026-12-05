@@ -1,10 +1,14 @@
 # Scaffboard · SkitseBræt + StilladsSkitse
 
-Arbejdskopien i `app/` indeholder SkitseBræt med objektredigering, tekst, skitseoversigt, baggrundsfoto og målfast PDF samt integreret Stilladsvisning fra fase 4. StilladsSkitse ligger som kørbar reference i `baseline/`.
+[Hent den samlede ScaffBoard-app](ScaffBoard.zip)
+
+Åbn **Sag** fra tegnearket eller stilladseditoren for at skifte mellem Tegneark, Husmål, Facade forfra, 3D-visning og Pakkeliste i samme sag. **Luk** og **Escape** fører tilbage til arbejdsområdet bag oversigten. **Hent hele sagen som HTML** gemmer tegning, fotos og fagplan i én redigérbar fil.
+
+Pak ZIP-filen ud og servér mappen på HTTPS eller på localhost. Frigivelsesprøven køres fra repositoryets rod med `python tests/phase5.py ScaffBoard.zip`. Den afprøver appfilerne fra arkivet, inklusive områdeskift og offline-genåbning af to separate sager. [Resultater fra den udpakkede app](tests/phase5-run.json).
 
 ## Hus og stillads
 
-Vælg **Sag → Stillads → Husmål**. Indtast bygningens grundform og mål, og angiv tagfod ved hver sides start og slut. Gavlsider har desuden felter til kiphøjde og kippens placering. Under **Fælles højder for huset** kan tagfod og gavlenes kip indsættes samlet og derefter justeres for hver side.
+Vælg **Sag → Husmål**. Indtast bygningens grundform og mål, og angiv tagfod ved hver sides start og slut. Gavlsider har desuden felter til kiphøjde og kippens placering. Under **Fælles højder for huset** kan tagfod og gavlenes kip indsættes samlet og derefter justeres for hver side.
 
 I plantegningen kan en side med stillads åbnes forfra ved at trykke på muren. Brug facadevisningen til at tilpasse fag og dele. Vælg **Kamera → 3D / Fri** for at dreje modellen med mus eller én finger og zoome med hjul eller to fingre. Kameraet er en drejelig modelvisning.
 

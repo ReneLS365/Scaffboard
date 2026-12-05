@@ -22,6 +22,21 @@
       "detail": "Sidste ikon fik HTTP 503. Den forrige version åbnede offline på første navigation med den oprindelige kladde."
     },
     {
+      "test": "opdatering-første-åbning-8",
+      "status": "PASS",
+      "detail": "Fra shell-8 til den nye onlineversion. Efter klarstatus og lukning af alle faner kom hele den nye HTML fra service workeren på første navigation uden net. Kladden var identisk."
+    },
+    {
+      "test": "opdatering-afbrudt-8",
+      "status": "PASS",
+      "detail": "Sidste ikon fik HTTP 503. Den forrige version åbnede offline på første navigation med den oprindelige kladde."
+    },
+    {
+      "test": "Sagsnavigation",
+      "status": "PASS",
+      "detail": "Alle fem områder i to sager. Luk og Escape bevarede pakkelisten. Tegning og tagfod i A overlevede offline-genindlæsning. B var identisk."
+    },
+    {
       "test": "F1-03",
       "status": "PASS",
       "detail": "Ingen overlap eller afskåret chip i 16 viewportprøver. 320, 360, 390 og 430 CSS-px stående, de tilsvarende liggende og to lave højder."
@@ -39,7 +54,7 @@
     {
       "test": "F5-opgradering",
       "status": "PASS",
-      "detail": "Shell-2 til shell-8, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde."
+      "detail": "Shell-2 til shell-9, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde."
     },
     {
       "test": "F5-fil",

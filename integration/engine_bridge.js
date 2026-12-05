@@ -68,6 +68,15 @@
   }
   window.caseEngine={
     validateCase, validateCaseProject, snapshot, loadCase, sectionLines,
+    openArea(area) {
+      switch (area) {
+        case 'house': planner.action('quickHouse'); break;
+        case 'plan': desk.handle('cam-top'); break;
+        case 'front': if (p.runs.length) planner.action('facade', {id:run().id,bid:run().buildingId}); break;
+        case 'iso': desk.handle('cam-free'); break;
+        case 'pack': mobileNav('pack'); break;
+      }
+    },
     active:()=>M.copy(p),
     create(){ if(!caseRecords.has(prefix+p.id)) save(); },
     add(plan){

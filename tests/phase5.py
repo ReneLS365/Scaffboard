@@ -18,6 +18,7 @@ from baseline import (ROOT, FIXTURES, RESULTS, ThreadingHTTPServer, click, draft
 from phase1 import ReleaseHandler, TRACE_2D, frame, responsive, with_viewport
 from phase2 import import_file, read
 from phase4 import PLAN
+from case_navigation import case_navigation
 
 
 PWA_FILES = ('index.html', 'install.js', 'sw.js', 'manifest.webmanifest',
@@ -75,7 +76,7 @@ def phase4_handoff(browser, server, url, path, prior='phase4', old_shell='6'):
             assert result == 'redundant' and page.evaluate('caches.keys()') == ['skitsebraet-shell-' + old_shell]
         else:
             page.reload()
-            expect(page.locator('meta[name=skitsebraet-shell]')).to_have_attribute('content', 'skitsebraet-shell-8')
+            expect(page.locator('meta[name=skitsebraet-shell]')).to_have_attribute('content', 'skitsebraet-shell-9')
             expect(page.locator('#offlineState')).to_have_text('Klar til offlinebrug', timeout=20000)
 
         for tab in context.pages:
@@ -120,15 +121,15 @@ def upgrade_and_rollback(browser,server,url):
     page.wait_for_function("""async()=>{
         const r=await navigator.serviceWorker.getRegistration();
         const keys=await caches.keys();
-        return r?.active?.state==='activated' && keys.includes('skitsebraet-shell-8') && !keys.includes('skitsebraet-shell-2');
+        return r?.active?.state==='activated' && keys.includes('skitsebraet-shell-9') && !keys.includes('skitsebraet-shell-2');
     }""")
-    page.wait_for_function("window.installedVersion==='skitsebraet-shell-8'")
+    page.wait_for_function("window.installedVersion==='skitsebraet-shell-9'")
     context.set_offline(True)
     page.close()
     page=context.new_page()
     open_board(page,address)
     expect(page.locator('#draftMessage')).to_have_text('Gemt på enheden')
-    expect(page.locator("meta[name=skitsebraet-shell]")).to_have_attribute("content","skitsebraet-shell-8")
+    expect(page.locator("meta[name=skitsebraet-shell]")).to_have_attribute("content","skitsebraet-shell-9")
     state=read(page,'SkitseBraet-v4:/upgrade/',cursor=0)
     assert state['steps'][0]['object']['points']==before['steps'][0]['points']
     click(page,'#caseButton');click(page,'#caseScaffold')
@@ -147,7 +148,7 @@ def upgrade_and_rollback(browser,server,url):
     click(restored,'#redoBtn')
     assert draft(restored,0)['steps']==before['steps']
     context.close()
-    record('F5-opgradering','PASS','Shell-2 til shell-8, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde.')
+    record('F5-opgradering','PASS','Shell-2 til shell-9, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde.')
 
 
 def combined_backup(browser,url,path):
@@ -276,7 +277,7 @@ def update_gesture(browser,server,url):
     page.wait_for_function('!!navigator.serviceWorker.controller')
     assert not page.evaluate('skitsebraetCanReload()') and len(navigations)==1
     page.mouse.up()
-    page.wait_for_function("sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-8')==='1'")
+    page.wait_for_function("sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-9')==='1'")
     expect(page.locator('#draftMessage')).to_have_text('Gemt på enheden')
     assert len(navigations)==2 and len(read(page,'SkitseBraet-v4:/gesture/',cursor=0)['steps'])==1
     context.close()
@@ -293,7 +294,7 @@ def install_signal(pw, url, path):
         addEventListener('beforeinstallprompt',()=>promptSeen++);
     }""")
     open_board(page,url+'/app/')
-    page.wait_for_function("() => sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-8')==='1'")
+    page.wait_for_function("() => sessionStorage.getItem('skitsebraet.reloaded.skitsebraet-shell-9')==='1'")
     click(page,'#caseButton')
     manifest=context.new_cdp_session(page).send('Page.getAppManifest')
     assert not manifest['errors'] and json.loads(manifest['data'])['display']=='standalone'
@@ -350,14 +351,11 @@ def main():
         with ZipFile(sys.argv[1]) as archive:
             for name in PWA_FILES:
                 archive.extract(name,app)
-        (path/'phase4').mkdir()
-        for name in PWA_FILES:
-            (path/'phase4'/name).write_bytes(subprocess.check_output(
-                ['git', 'show', '6207155:app/' + name], cwd=ROOT))
-        (path/'phase5previous').mkdir()
-        for name in PWA_FILES:
-            (path/'phase5previous'/name).write_bytes(subprocess.check_output(
-                ['git', 'show', '5afac05:app/' + name], cwd=ROOT))
+        for folder, commit in [('phase4', '6207155'), ('phase5previous', '5afac05'), ('house', '5c210d3')]:
+            (path/folder).mkdir()
+            for name in PWA_FILES:
+                (path/folder/name).write_bytes(subprocess.check_output(
+                    ['git', 'show', commit + ':app/' + name], cwd=ROOT))
         (path/'baseline').symlink_to(ROOT/'baseline',target_is_directory=True)
         for original in (ROOT/'baseline').iterdir():
             if original.name in ('SkitseBraet','StilladsSkitse-v3.html'):
@@ -370,6 +368,8 @@ def main():
         checks = [
             (phase4_handoff, (browser, server, url, path)),
             (phase4_handoff, (browser, server, url, path, 'phase5previous', '7')),
+            (phase4_handoff, (browser, server, url, path, 'house', '8')),
+            (case_navigation, (browser, url)),
             (responsive, (browser, url)),
             (loupe_edges, (browser, url)),
             (upgrade_and_rollback, (browser, server, url)),
