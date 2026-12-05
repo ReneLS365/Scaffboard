@@ -1,0 +1,21 @@
+{
+  "chromium": "156.0.8078.79",
+  "headless": true,
+  "tests": [
+    {
+      "test": "F1-06",
+      "status": "PASS",
+      "detail": "Shell-3 afviste en HTML-loginside i stedet for et ikon. Shell-2, fremmed cache og gemt IndexedDB-kladde blev bevaret."
+    },
+    {
+      "test": "F1-07",
+      "status": "PASS",
+      "detail": "Shell-2→shell-3. Aktivering afventede ikke fanens lukning. Reload ventede på gemt måltekst og skete én gang. Begge tegnetrin blev bevaret."
+    },
+    {
+      "test": "F1-08",
+      "status": "PASS",
+      "detail": "Kold offline start genåbnede kladden. Alle seks shell-ressourcer kom fra CacheStorage med netværket slået fra."
+    }
+  ]
+}

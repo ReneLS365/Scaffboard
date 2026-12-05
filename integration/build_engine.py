@@ -19,7 +19,7 @@ def engine_html():
     replace_once("  const seed=getProject($('sketchSeed')?.textContent);", 
                  (ROOT / 'integration/engine_bridge.js').read_text()+"\n  const seed=null;")
     replace_once("}else boot();", "}else { p=M.makeProject('blank','Ny fagplan'); }")
-    replace_once("case 'portable':portable();break;", "case 'portable':parent.scaffboard.exportCase();break;")
+    replace_once("case 'portable':portable();break;", "case 'portable':closeDialog();parent.scaffboard.exportCase();break;")
     replace_once("const loaded=planner.restore(JSON.parse(await file.text()))", "const loaded=validateCaseProject(JSON.parse(await file.text()))")
     replace_once("SketchRelease.watch({portable:true,busy:()=>!!document.querySelector('dialog[open]')||desk.busy()||!!interaction||!!draft||!stored});",
                  "document.getElementById('buildState').textContent='00b112105119';")

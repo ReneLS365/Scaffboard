@@ -72,7 +72,10 @@
     create(){ if(!caseRecords.has(prefix+p.id)) save(); },
     add(plan){
       const other=caseRecords.get(prefix+plan.id);
-      if(other) {openProject(JSON.parse(other),true);return;}
+      if(other) {
+        if(plan.id!==p.id) openProject(JSON.parse(other),true);
+        return;
+      }
       openProject(validateCaseProject(plan));
     },
     busy:()=>!!document.querySelector('dialog[open]') || desk.busy() || !!interaction || !!draft,

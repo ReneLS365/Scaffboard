@@ -2,6 +2,8 @@
 
 Arbejdskopien i `app/` indeholder SkitseBræt med objektredigering, tekst, skitseoversigt, baggrundsfoto og målfast PDF samt integreret Stilladsvisning fra fase 4. StilladsSkitse ligger som kørbar reference i `baseline/`.
 
+- [Hent SkitseBraet.zip](SkitseBraet.zip)
+- [Fase 5, testresultater og tilbageførsel](PHASE_5.md) · [Ændringslog](CHANGELOG.md)
 - [Fase 4 og kravstatus](PHASE_4.md)
 - [Fase 3 og verifikation](PHASE_3.md)
 - [Fase 2 og verifikation](PHASE_2.md)

@@ -1,0 +1,80 @@
+{
+  "chromium": "156.0.8078.79",
+  "tests": [
+    {
+      "test": "F5-første-åbning",
+      "status": "PASS",
+      "detail": "Fra 6207155 til ny onlineversion. Efter klarstatus og lukning af alle faner kom hele den nye HTML fra service workeren på første navigation uden net. Kladden var identisk."
+    },
+    {
+      "test": "F5-afbrudt",
+      "status": "PASS",
+      "detail": "Sidste ikon fik HTTP 503. Ny worker blev afvist. Efter lukning af alle faner åbnede fase 4 offline på første navigation med den oprindelige kladde."
+    },
+    {
+      "test": "F1-03",
+      "status": "PASS",
+      "detail": "Ingen overlap eller afskåret chip i 16 viewportprøver. 320, 360, 390 og 430 CSS-px stående, de tilsvarende liggende og to lave højder."
+    },
+    {
+      "test": "F1-04",
+      "status": "PASS",
+      "detail": "Projektnavn i fokus ved 620→310→620 px: identisk zoom og verdenspunkt under visuelt centrum. Layoutrotation refittede igen."
+    },
+    {
+      "test": "F5-lup",
+      "status": "PASS",
+      "detail": "Fire hjørner med touch, kantklip og vektorlup uden kopiering af viewport."
+    },
+    {
+      "test": "F5-opgradering",
+      "status": "PASS",
+      "detail": "Shell-2 til shell-7, kold offline-start i begge visninger og tilbageførsel på samme adresse. Originalen kunne åbne, fortryde og gendanne sin oprindelige kladde."
+    },
+    {
+      "test": "F5-fil",
+      "status": "BLOKERET",
+      "detail": "Cloud Chromium blokerer file://. Fallback leverer alene HTML-filen via Playwright-route i offline kontekst."
+    },
+    {
+      "test": "F5-backup",
+      "status": "PASS",
+      "detail": "Hele sagen hentet fra Stillads-menuen og gendannet offline i en frisk profil med JPEG, note, fagplan og 160 px mållinje ved 1:50. PDF-teksten angav 2,00 m."
+    },
+    {
+      "test": "F5-lokal-fil",
+      "status": "PASS",
+      "detail": "Firefox 153.0 åbnede selve HTML-filen fra disken i en frisk offlineprofil. Fagplan, foto, note, mållinje og et nyt gemt strøg verificeret. Ingen HTTP-kald."
+    },
+    {
+      "test": "F5-papir",
+      "status": "PASS",
+      "detail": "A4, A3, A2, A1, A0 og Kæmpe eksporteret stående og liggende. Alle 12 PDF-filer havde de forventede fysiske sidemål og en vektorstreg på 100 mm."
+    },
+    {
+      "test": "F5-installationssignal",
+      "status": "IKKE OBSERVERET",
+      "detail": "Gyldigt manifest og aktiv worker. Headless Chromium afgav intet installationssignal i testvinduet."
+    },
+    {
+      "test": "F5-installationsknap",
+      "status": "PASS",
+      "detail": "Simuleret installationssignal viste knappen i Sag. Et tryk åbnede prompten én gang."
+    },
+    {
+      "test": "F5-fotolager",
+      "status": "PASS",
+      "detail": "Et foto med Gendan-reference blev bevaret. Da en ny streg erstattede Gendan-grenen, blev kun det forældede foto fjernet fra IndexedDB."
+    },
+    {
+      "test": "F5-opdatering",
+      "status": "PASS",
+      "detail": "Aktivering under tegning ventede på pointerup og gemt transaktion. Ét strøg og én genindlæsning."
+    },
+    {
+      "test": "G-01",
+      "status": "PASS",
+      "detail": "Begge syntetiske lagersnapshots indlæst i nye, adskilte Chromium-kontekster. Gendan-gren, fagmodel, præferencer og uafsluttet målkladde blev bevaret."
+    }
+  ]
+}
