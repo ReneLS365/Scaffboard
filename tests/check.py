@@ -59,6 +59,9 @@ def verify(tmp):
     archive = tmp / "termux.zip"
     package(archive)
     with ZipFile(archive) as z:
+        version = re.search(rb"skitsebraet-flow-\d+", files["sw.js"])[0]
+        assert version in z.read("VERSION.txt")
+        assert b'name="skitsebraet-shell" content="' + version + b'"' in files['index.html']
         assert set(z.namelist()) == set(RUNTIME) | {"SHA256SUMS.json", "VERSION.txt", "start.sh", "TERMUX.txt"}
         hashes = json.loads(z.read("SHA256SUMS.json"))
         assert set(hashes) == set(z.namelist()) - {"SHA256SUMS.json"}
@@ -113,6 +116,7 @@ def main():
 
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             list(pool.map(run, checks))
+        run(("content_build", app))
         if args.history:
             v = re.search(r"skitsebraet-flow-(\d+)", (app/"sw.js").read_text())[1]
             for previous in ("12", "15"):
@@ -120,7 +124,7 @@ def main():
             (tmp/"saved").mkdir()
             for mode in ("base", "verify"):
                 run(("profile_upgrade", mode, tmp/"saved", app, tmp/"12"))
-        print("PASS", len(checks) + (4 if args.history else 0), "browserkørsler")
+        print("PASS", len(checks) + 1 + (4 if args.history else 0), "browserkørsler")
 
 
 if __name__ == "__main__":

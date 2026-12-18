@@ -1,4 +1,5 @@
 const cacheName = '@@VERSION@@';
+const expected = @@HASHES@@;
 const scope = new URL(self.registration.scope);
 const files = new Map([
     ['./', /^(text\/html|application\/xhtml\+xml)$/i],
@@ -14,22 +15,10 @@ async function verified(url, response) {
     if (!response.ok || response.redirected || new URL(response.url, scope).origin !== scope.origin ||
         response.url !== url || !files.get(url)?.test(type || '')) return false;
 
-    const path = new URL(url).pathname;
-    if (url === scope.href) {
-        const html = await response.clone().text();
-        return html.includes('id="viewportCanvas"') && html.includes('id="skitseData"') &&
-            html.includes('name="skitsebraet-shell" content="' + cacheName + '"');
-    }
-    if (path.endsWith('.webmanifest')) {
-        const manifest = await response.clone().json();
-        return manifest?.name === 'SkitseBræt' && manifest.start_url === './' && manifest.scope === './';
-    }
-    if (path.endsWith('.png')) {
-        const png = new Uint8Array(await response.clone().arrayBuffer());
-        return [137, 80, 78, 71, 13, 10, 26, 10].every((byte, i) => png[i] === byte);
-    }
-    await response.clone().arrayBuffer();
-    return true;
+    const name = url === scope.href ? 'index.html' : new URL(url).pathname.split('/').pop();
+    const bytes = await response.clone().arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return expected[name] === Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 self.addEventListener('install', event => {
@@ -60,8 +49,11 @@ self.addEventListener('activate', event => {
     event.waitUntil((async () => {
         await self.clients.claim();
         for (const key of await caches.keys()) {
-            if (!key.startsWith('skitsebraet-flow-') || key === cacheName) continue;
+            if (!/^skitsebraet-flow-\d+$/.test(key) || key === cacheName) continue;
             const old = await caches.open(key);
+            // CacheStorage is shared by all apps and scopes on this origin.
+            const page = await old.match(scope.href);
+            if (!page || !(await page.text()).includes('name="skitsebraet-shell" content="' + key + '"')) continue;
             const requests = await old.keys();
             for (const request of requests) {
                 if (files.has(request.url) || [2,3,4].some(v => request.url === new URL('./install.js?v=' + v, scope).href)) await old.delete(request);
@@ -89,7 +81,9 @@ self.addEventListener('fetch', event => {
             try {
                 const response = await fetch(request, { cache: 'no-store' });
                 // Keep login, redirects and authorization visible to the browser.
-                if (response.status < 500) return response;
+                if (response.redirected || (!response.ok && response.status < 500)) return response;
+                // Navigation can race a deployment. Only boot this worker's complete shell.
+                if (await verified(scope.href, response)) return response;
             } catch {
                 // Use the last completely installed shell if the network is unavailable.
             }

@@ -1,3 +1,4 @@
+from time import monotonic
 from runtime import CHROMIUM
 import mobile as ui
 from mobile import (APP, add, cell, errors, field, fill, generate, loc, ok, qty, record, review, step, sync_playwright, tap)
@@ -23,7 +24,15 @@ with sync_playwright() as pw:
  generate();photo('red');qty({75:3});before,pics=snapshot()
  assert len(pics)==2 and len(set(map(tuple,pics.values())))==2 and len(review())==1
  print('photos',*[bytes(x).hex() for x in pics.values()])
- server.app=APP;server.fail=True
+ ui.p.evaluate("""async()=>{
+  for (const key of ['other-app','skitsebraet-flow-999']){
+   const cache=await caches.open(key);
+   await cache.put('./',new Response('unrelated'));
+  }
+ }""")
+ # Exercise an interrupted response between content builds, and a 503 from legacy builds.
+ content_update='const expected = ' in (old/'sw.js').read_text()
+ server.app=APP;server.truncate=content_update;server.fail=not content_update
  # Reopening the icon while the server is only partly available must not run a mixed build.
  original=ui.p; ui.p=ui.c.new_page();ui.p.goto(url);assert server.hit.wait(30)
  check(start);qty({76:11});assert snapshot()==(other,pics)
@@ -32,9 +41,18 @@ with sync_playwright() as pw:
  ui.p.close();server.shutdown();server.server_close();ui.c.set_offline(True)
  for where,want,counts in [(main,before,{75:3}),(url,other,{76:11})]:
   opening(where,start);qty(counts);assert snapshot()==(want,pics);ui.p.close()
- ok('503 last icon, offline checks both cases and all six cache digests')
+ ok(('truncated' if content_update else '503')+' last icon, offline checks both cases and all six cache digests')
  opening(main,start);step(1)
- server=serve(APP,port);server.hold=True;ui.c.set_offline(False)
+ server=serve(APP,port);server.wrong_icon=True;ui.c.set_offline(False)
+ if not content_update:  # Older installers do not listen for the online event.
+  ui.p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).catch(()=>{})')
+ assert server.hit.wait(30)
+ ui.p.wait_for_function('async()=>!(await navigator.serviceWorker.getRegistration()).installing')
+ check(start)
+ assert not ui.p.evaluate('v=>caches.has(v)', 'skitsebraet-flow-'+str(end))
+ assert snapshot()==(before,pics)
+ ok('wrong PNG with HTTP 200 rejected before creating the new cache')
+ server.hit.clear();server.wrong_icon=False;server.hold=True
  icon=ui.c.new_page();opens=[]
  icon.on('framenavigated',lambda f:opens.append(f.url) if f==icon.main_frame else None)
  icon.goto(url);assert server.hit.wait(30)
@@ -44,7 +62,15 @@ with sync_playwright() as pw:
  add(75,2);expected=record()
  assert not ui.p.evaluate('skitsebraetCanReload()')
  server.resume.set()
- ui.p.wait_for_function("v=>caches.keys().then(keys=>keys.includes(v)&&keys.length===1)",arg='skitsebraet-flow-'+str(end),timeout=30000)
+ deadline=monotonic()+30
+ while True:
+  keys=ui.p.evaluate('caches.keys()')
+  if 'skitsebraet-flow-'+str(end) in keys and 'skitsebraet-flow-'+str(start) not in keys:break
+  assert monotonic()<deadline,keys
+  ui.p.wait_for_timeout(100)
+ for key in ['other-app','skitsebraet-flow-999']:
+  assert ui.p.evaluate("async key=>(await caches.match('./',{cacheName:key}))?.text()",key)=='unrelated'
+ ok('only previous app cache removed')
  ui.p.wait_for_timeout(900);assert ui.nav==[main] and ui.p.evaluate('holdSave')
  with ui.p.expect_navigation(timeout=30000):ui.p.evaluate('window.holdSave=false')
  check(end);qty({75:5});assert snapshot()==(expected,pics) and ui.nav==[main,main],ui.nav

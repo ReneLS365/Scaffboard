@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import base64
 import hashlib
+import json
 import re
 from build_engine import engine_html
 from flow_profile import load_profile, inline
@@ -32,7 +33,6 @@ if out.resolve() in (ROOT, assets, ROOT/'integration', ROOT/'baseline', ROOT/'ev
     parser.error('Vælg en separat outputmappe')
 
 lookup='const profile='+inline(profile)+';\n'+component('catalog.js')+'\n'
-version='skitsebraet-flow-16' if not profile.get('synthetic') else 'skitsebraet-flow-15001'
 source=engine_html()
 review_validator=next(line for line in component('reconcile.js').splitlines() if line.startswith('function flowReviewValid'))
 source=once(source, '<script id="sketchCode">','<script id="sketchCode">'+review_validator+'\n')
@@ -140,17 +140,26 @@ html = (assets/'index.template.html').read_text(encoding='utf-8')
 if profile.get('synthetic'):
     html = html.replace('<title>', '<title>SYNTETISK TEST · ').replace('class="brand">','class="brand">SYNTETISK TEST · ')
 for key, value in {
-    'VERSION': version, 'SHELL': component('shell.js'), 'STYLE': component('style.css'),
+    'SHELL': component('shell.js'), 'STYLE': component('style.css'),
     'ENGINE': base64.b64encode(source.encode()).decode(), 'UI': ui
 }.items():
     html = once(html, '@@' + key + '@@', value)
 
-worker = once((assets/'sw.js').read_text(encoding='utf-8'), '@@VERSION@@', version)
+worker = (assets/'sw.js').read_text(encoding='utf-8')
 files = {name: (assets/name).read_bytes() for name in
          ('install.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png')}
 files['icon-512-maskable.png'] = files['icon-512.png']
-files['index.html'] = html.encode()
-files['sw.js'] = worker.encode()
+# Hash the rendered application before stamping it to avoid a self-reference.
+# Decimal digits keep the version readable by already installed workers.
+def hashes(contents):
+    return {name: hashlib.sha256(contents[name]).hexdigest() for name in sorted(contents)}
+
+canonical = hashes({**files, 'index.html': html.encode(), 'sw.js': worker.encode()})
+digest = hashlib.sha256(json.dumps(canonical, sort_keys=True).encode()).digest()
+version = 'skitsebraet-flow-' + str(int.from_bytes(digest[:16], 'big'))
+files['index.html'] = once(html, '@@VERSION@@', version).encode()
+worker = once(worker, '@@VERSION@@', version)
+files['sw.js'] = once(worker, '@@HASHES@@', json.dumps(hashes(files))).encode()
 out.mkdir(parents=True, exist_ok=True)
 for name, data in files.items():
     dest = out / name

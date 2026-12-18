@@ -43,11 +43,23 @@ class Site(Quiet):
  def do_GET(self):
   del self.headers['If-Modified-Since']
   if self.path=='/icon-512-maskable.png':
+   if self.server.truncate:
+    self.send_response(200)
+    self.send_header('Content-type','image/png')
+    self.send_header('Content-Length',str((self.server.app/'icon-512-maskable.png').stat().st_size))
+    self.end_headers()
+    self.wfile.write(b'\x89PNG')
+    self.close_connection=True
+    self.server.hit.set()
+    return
+   if self.server.wrong_icon:
+    self.path='/icon-192.png'  # Valid PNG and HTTP 200, but from the wrong asset.
+    self.server.hit.set()
    if self.server.fail:self.server.hit.set();self.send_error(503);return
    if self.server.hold:self.server.hit.set();self.server.resume.wait(35)
   super().do_GET()
 def serve(app,port=0):
- s=ThreadingHTTPServer(('127.0.0.1',port),Site);s.app=app;s.fail=s.hold=False
+ s=ThreadingHTTPServer(('127.0.0.1',port),Site);s.app=app;s.truncate=s.wrong_icon=s.fail=s.hold=False
  s.hit=threading.Event();s.resume=threading.Event()
  threading.Thread(target=s.serve_forever,daemon=True).start()
  return s
