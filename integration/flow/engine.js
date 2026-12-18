@@ -87,8 +87,10 @@ function flowManualRule(r,added){return {removed:{deck:r.decks,guard:1000,brace:
     },
     flowView(view,side,focus){
       if(focus&&!previewOrigin){
-        previewOrigin=p;
-        p=M.copy(p);
+        // The native frame handles keyboard history even while previewing.
+        // Keep both stacks with the real project until the preview closes.
+        previewOrigin={project:p,undo,redo};
+        p=M.copy(p);undo=[];redo=[];
       }
       flowFocus=focus;
       document.body.classList.add('flow-view');
@@ -99,7 +101,12 @@ function flowManualRule(r,added){return {removed:{deck:r.decks,guard:1000,brace:
       requestAnimationFrame(()=>{if(flowFocus){resetCamera();renderUI();}});
     },
     flowLegacy(){
-      if(previewOrigin){clearGesture();p=previewOrigin;previewOrigin=null;resetCamera();}
+      if(previewOrigin){
+        clearGesture();
+        ({project:p,undo,redo}=previewOrigin);
+        previewOrigin=null;
+        resetCamera();
+      }
       flowFocus=null;document.body.classList.remove('flow-view');
     },
   });

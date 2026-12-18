@@ -33,6 +33,25 @@ def back():
 def snapshot():
     return eng('caseEngine.snapshot()')
 
+def preview_history():
+    # The focused native frame receives desktop shortcuts even on a touch device.
+    def shortcut(key):
+        tap('[data-view=plan]')
+        current = eng('caseEngine.active()')
+        loc('#scaffoldFrame').focus()
+        ui.p.keyboard.press(key)
+        assert eng('caseEngine.active()') == current, key
+        back()
+
+    before = runs()
+    shortcut('Control+z')
+    tap('[data-action=undo]')
+    assert len(runs()[0]['bays'][1]['parts']['1']['added']) == 2
+    shortcut('Control+y')
+    tap('[data-action=redo]')
+    assert runs() == before
+    ok('preview shortcuts left the actual undo and redo steps intact')
+
 def check_views(width):
     ui.p.set_viewport_size(dict(width=width,height=780))
     layout()
@@ -85,6 +104,7 @@ with sync_playwright() as pw:
     assert not ui.p.locator('[data-seat=in]').count()
     back()
     register(99,deckSeat='in',deckInset=0,deckWidth=190)
+    preview_history()
     check_views(360);check_views(320)
     original=snapshot()
     step(2);content=download();step(1)
