@@ -1,5 +1,7 @@
 # Scaffboard · SkitseBræt + StilladsSkitse
 
+**Ny separat bygningsudgave:** [Hent ZIP](SkitseBraet-bygning.zip) · [Flow, test og Termux](BUILDING_FLOW.md). Åbner med Tilføj bygning og fører gennem Bygning → Stillads → Pakning. Kilde i `app-flow/`; den tidligere `app/` er bevaret.
+
 [Hent den samlede ScaffBoard-app](ScaffBoard.zip)
 
 Åbn **Sag** fra tegnearket eller stilladseditoren for at skifte mellem Tegneark, Husmål, Facade forfra, 3D-visning og Pakkeliste i samme sag. **Luk** og **Escape** fører tilbage til arbejdsområdet bag oversigten. **Hent hele sagen som HTML** gemmer tegning, fotos og fagplan i én redigérbar fil.
@@ -69,3 +71,14 @@ python -m http.server 8765 --bind 127.0.0.1 --directory baseline
 | [Plan](fixtures/stilladsskitse/view-plan.png) · [Facade](fixtures/stilladsskitse/view-front.png) · [3D](fixtures/stilladsskitse/view-iso.png) · [CSV](fixtures/stilladsskitse/packing.csv) | Originale eksporter til visuel og faglig regression |
 
 Den fastfrosne kode er på Git-tagget `phase-0-inputs`.
+
+## Tidligere prøveudgivelse 7
+
+[SkitseBraet-proeve-7.zip](SkitseBraet-proeve-7.zip) indeholder den eksisterende app med manuel sammensætning af fag fra firmaets 99 dele. Se [Termux og afprøvning](PROEVEUDGIVELSE.md) og [ændringslog](CHANGELOG-PROEVE.md). Ingen live-publicering; uafklarede BOSTA-montagevalg er fortsat slået fra.
+
+
+## SkitseBræt 1.0 · Opgave 2 af 5 · Bygning
+
+[Hent ZIP](SkitseBraet-1.0-opgave-2.zip) · [Start og mobilprøve](BYGNING-OPGAVE-2.md) · [Ændringer](CHANGELOG-BYGNING.md)
+
+Byg med `python -B integration/build_flow.py` og pak med `python -B integration/package_trial.py`. Testprogrammerne i [testrapporten](tests/trial-release-results.json) kan køres med stien til den udpakkede mappe som argument.
