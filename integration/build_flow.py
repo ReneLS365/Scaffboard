@@ -32,7 +32,7 @@ if out.resolve() in (ROOT, assets, ROOT/'integration', ROOT/'baseline', ROOT/'ev
     parser.error('Vælg en separat outputmappe')
 
 lookup='const profile='+inline(profile)+';\n'+component('catalog.js')+'\n'
-version='skitsebraet-flow-16' if not profile.get('synthetic') else 'skitsebraet-flow-15001'
+version='skitsebraet-flow-17' if not profile.get('synthetic') else 'skitsebraet-flow-15001'
 source=engine_html()
 review_validator=next(line for line in component('reconcile.js').splitlines() if line.startswith('function flowReviewValid'))
 source=once(source, '<script id="sketchCode">','<script id="sketchCode">'+review_validator+'\n')
