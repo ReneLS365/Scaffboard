@@ -9,7 +9,7 @@ function partName(a){
 }
 // Native runs have side IDs. A bay and a level are addressed by their
 // indices within that run. Never clamp a missing selection onto a neighbour.
-let missingTarget=false;
+let missingTarget=false,explicitTarget=false;
 function assemblyTarget(){
   const rr=runs().filter(r=>r.bays.length);
   if(!assemblyRun&&rr.length)assemblyRun=rr[0].id;
@@ -20,7 +20,11 @@ function assemblyTarget(){
 // A regenerated run can reuse an index even though the old bay is gone.
 // Match the same footprint and elevation, as in flowReconcile.
 function trackTarget(before,after){
-  if(!before||missingTarget)return;
+  if(missingTarget)return;
+  // Until a user picks a location or registers parts, the first cell is
+  // only the initial cursor. It must not block a new building proposal.
+  if(!explicitTarget){assemblyRun='';assemblyBay=assemblyLevel=0;return;}
+  if(!before)return;
   const r=after.find(x=>x.id===before.r.id);
   const mm=n=>Math.round(n*1000);
   const start=before.r.bays.slice(0,assemblyBay).reduce((sum,f)=>sum+mm(f.length),0);
@@ -38,7 +42,7 @@ function trackTarget(before,after){
   }
 }
 function chooseRun(id){
-  assemblyRun=id;assemblyBay=0;missingTarget=false;
+  assemblyRun=id;assemblyBay=0;missingTarget=false;explicitTarget=true;
   if(!Number.isFinite(runs().find(r=>r.id===id)?.bays[0]?.ys?.[assemblyLevel]))assemblyLevel=0;
   assemblyEdit=-1;copying=null;assemblyNotice='';
 }
@@ -113,7 +117,7 @@ root.addEventListener('change',e=>{
     }
     rememberAssembly();updateSideFields();$('assemblyNameRow').hidden=assemblyForm.id!=='custom';}
   if(['assemblyRun','assemblyBay','assemblyLevel'].includes(e.target.id)){
-    assemblyNotice='';rememberAssembly();assemblyEdit=-1;if(assemblyForm.id!=='custom'&&catalogIssue({catalogId:assemblyForm.id}))assemblyForm.id=profile.anchors[0]||profile.initial;
+    explicitTarget=true;assemblyNotice='';rememberAssembly();assemblyEdit=-1;if(assemblyForm.id!=='custom'&&catalogIssue({catalogId:assemblyForm.id}))assemblyForm.id=profile.anchors[0]||profile.initial;
     if(e.target.id==='assemblyRun')chooseRun(e.target.value);
     if(e.target.id==='assemblyBay')assemblyBay=+e.target.value;
     if(e.target.id==='assemblyLevel')assemblyLevel=+e.target.value;
@@ -131,6 +135,7 @@ root.addEventListener('click',e=>{
     if(['place','discard'].includes(action)){
       const item=JSON.parse(proposal().building).flowReview.find(x=>x.id===btn.dataset.review);
       if(action==='place'&&!t)throw Error('Opret eller vælg et fag først.');
+      if(action==='place')explicitTarget=true;
       const destination=action==='place'?`${t.r.name}, fag ${assemblyBay+1}, niveau ${assemblyLevel+1}`:'fjernes fra sagen';
       if(!confirm(`${item.part.qty} × ${partName(item.part)}: ${action==='place'?'placér på '+destination:destination}?`))return;
       const result=engine().flowResolve(item.id,proposal().id,action==='place'?{rid:t.r.id,bi:assemblyBay,li:assemblyLevel}:null);snapshot();refreshAssembly(result);return;
@@ -141,6 +146,7 @@ root.addEventListener('click',e=>{
       return;
     }
     if(!t)throw Error('Vælg et fag først.');
+    explicitTarget=true;
     const rows=clone(t.bay.parts?.[assemblyLevel]?.added||[]);
     if(['role','page','cell','copy','target','copyPage','closeCopy','confirmCopy'].includes(action)){
       changePlacement(action,btn,t,rows);return;

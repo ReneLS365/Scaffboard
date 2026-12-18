@@ -85,7 +85,7 @@ function changePlacement(action,btn,t,rows){
     }
   }else{
     const bi=+btn.dataset.bay,li=+btn.dataset.level;
-    if(action==='cell'){missingTarget=false;assemblyBay=bi;assemblyLevel=li;}
+    if(action==='cell'){explicitTarget=true;missingTarget=false;assemblyBay=bi;assemblyLevel=li;}
     if(action==='target'){
       const c=copying,key=locationKey(c.rid,bi,li);
       if(!c.targets.delete(key))c.targets.set(key,{rid:c.rid,bi,li});
