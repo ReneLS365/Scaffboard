@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "entries": 99,
+  "preservedIds": 97,
+  "tests": [
+    "dimension provenance and conservative unknowns",
+    "mobile search and layout",
+    "old drawing, case and BOM unchanged",
+    "standalone offline HTML",
+    "offline reopening"
+  ],
+  "unverified": [
+    "Physical Samsung",
+    "Physical manufacturer match"
+  ]
+}

@@ -27,9 +27,24 @@ window.addEventListener('appinstalled', () => {
     installButton.hidden = true;
 });
 
+const offlineState = document.getElementById('offlineState');
 if ('serviceWorker' in navigator) {
     const workers = navigator.serviceWorker;
     let reloadTimer;
+    const pageVersion = document.querySelector('meta[name="skitsebraet-shell"]').content;
+
+    // A populated cache can belong to a worker that has not taken control yet.
+    // Ask the controller serving this tab once the activation transaction has finished.
+    async function checkOfflineState() {
+        const registration = await workers.ready;
+        const controller = workers.controller;
+        if (!controller || registration.active !== controller) return;
+        if (controller.state === 'activating') {
+            controller.addEventListener('statechange', checkOfflineState, { once: true });
+            return;
+        }
+        if (controller.state === 'activated') controller.postMessage({ type: 'offline-readiness' });
+    }
 
     function reloadWhenIdle(controller, version) {
         if (workers.controller !== controller) return;
@@ -49,18 +64,28 @@ if ('serviceWorker' in navigator) {
     }
 
     workers.addEventListener('controllerchange', () => {
+        offlineState.textContent = 'Klargør offlinebrug …';
+        checkOfflineState();
         clearTimeout(reloadTimer);
         workers.controller?.postMessage({ type: 'skitsebraet-shell-version' });
     });
     workers.addEventListener('message', event => {
         const { type, version } = event.data || {};
+        if (event.source !== workers.controller) return;
+        if (type === 'offline-readiness' && version === pageVersion) {
+            offlineState.textContent = 'Klar til offlinebrug';
+            return;
+        }
         if (type !== 'skitsebraet-shell-version' || typeof version !== 'string' ||
-            !/^skitsebraet-shell-\d+$/.test(version) || event.source !== workers.controller) return;
+            !/^skitsebraet-shell-\d+$/.test(version)) return;
         clearTimeout(reloadTimer);
         reloadWhenIdle(event.source, version);
     });
 
-    workers.register('./sw.js', { updateViaCache: 'none' }).catch(error => {
+    workers.register('./sw.js', { updateViaCache: 'none' }).then(checkOfflineState).catch(error => {
+        offlineState.textContent = 'Offlineadgang kunne ikke klargøres';
         console.error('Kunne ikke klargøre offlineadgang', error);
     });
+} else {
+    offlineState.textContent = 'Offlineinstallation kræver HTTPS eller localhost';
 }

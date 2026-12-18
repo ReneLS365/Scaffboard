@@ -1,0 +1,41 @@
+{
+  "chromium": "156.0.8078.79",
+  "headless": true,
+  "tests": [
+    {
+      "test": "F2-01",
+      "status": "PASS",
+      "detail": "Original v3 IndexedDB byteværdier og cursor bevaret. V4-replay matchede legacy-canvas, målestok, gammel måltekst og begge pixelmasker. Helt væk/halvt væk snap, Gendan og ny sletning bestod efter reload."
+    },
+    {
+      "test": "F2-02-fil",
+      "status": "BLOKERET",
+      "detail": "Cloud Chromium blokerer file://. Fallback leverer alene HTML-filen via Playwright-route i offline kontekst."
+    },
+    {
+      "test": "F2-02",
+      "status": "PASS",
+      "detail": "To objekter slettet atomisk. Tomt viskelæderstrøg gav intet trin. Undo/redo, grenafkortning, stabile ID'er og fuld v2 offline-eksport med Gendan bestod (offline isoleret HTML-route)."
+    },
+    {
+      "test": "F2-03",
+      "status": "PASS",
+      "detail": "Ugyldig Gendan-handling afvist før skrivning. Importerede v1/v2 som særskilte kladder uden dubletter. HTML hentede ingen indlejrede ressourcer. Flyttet objekt snappede kun på ny placering og kunne udelukkes via ID."
+    },
+    {
+      "test": "F2-04",
+      "status": "PASS",
+      "detail": "Fanekonflikt og afbrudt skrivetransaktion bevarede både gemt cursor og trin. Ændringer i hukommelsen kunne hentes som kopi."
+    },
+    {
+      "test": "F2-05",
+      "status": "PASS",
+      "detail": "Touch ramte ellipsens kant, mens det tomme felt gav intet trin. Facadens geometri kunne slettes og gendannes. Shell-4 genåbnede koldt offline med identisk kladde og canvas."
+    },
+    {
+      "test": "F2-06",
+      "status": "PASS",
+      "detail": "Legacy A3→A4 liggende→A3 matchede originalens rasterflytning og pixelmasker byte for byte."
+    }
+  ]
+}

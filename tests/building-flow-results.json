@@ -1,0 +1,20 @@
+{
+  "passed": [
+    "12 × 8 m, 26.6°, proposal, three shared views and qualified packing",
+    "Edited dimension invalidates all results; recalculation and reusable profile",
+    "No horizontal scrolling at 320, 360, 390 and 430 px",
+    "Closed all tabs; first reopening offline retains the complete case",
+    "Two cases retain their own dimensions and proposal",
+    "Offset ridge and unequal eaves produce separate roof angles",
+    "Special scaffolding requires explicit manual bays and deck heights",
+    "Editable HTML opens in fresh offline browser without runtime dependencies",
+    "L-house has six measured sides; explicit gable placement and individual terrain",
+    "Mouse and simulated touch orbit, undo/redo, and saved case list",
+    "Legacy project imported and preserved when adding a new building"
+  ],
+  "unverified": [
+    "Physical Samsung/Chrome",
+    "Physical print at 100%",
+    "Direct Android file opening"
+  ]
+}

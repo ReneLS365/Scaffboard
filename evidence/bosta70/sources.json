@@ -1,0 +1,82 @@
+{
+  "system": "Hünnebeck BOSTA 70",
+  "automaticAssemblyEnabled": false,
+  "hardwareMatch": "pending",
+  "danishRequirementsReview": "pending",
+  "sources": [
+    {
+      "id": "bosta70-de-2019-04",
+      "url": "https://www.huennebeck.com/uploads/files/bosta_70_aufbauanleitung_de_2019-04_2.pdf",
+      "edition": "1100 DE 2019-04-05 · Stand April 2019",
+      "pages": 132,
+      "sha256": "bd717763198bd490612383c804e2d4394c79625a97e748b1c1b6ed1e99e5c18a",
+      "retrieved": "2026-12-10",
+      "type": "manufacturer_assembly_manual"
+    },
+    {
+      "id": "bosta70-de-2024-09",
+      "url": "https://products.huennebeck.com/fileadmin/redakteur/bilder/produkte/Scaffolding_systems/BOSTA_70/DE_BOSTA_70_aufbauanleitung.pdf",
+      "edition": "AuV 2046 DE 2024-09-16",
+      "pages": 168,
+      "sha256": "6a7fe1eab9ac943420e950acd1a0a40842635346ef7d55a0406c0140acb7ad6e",
+      "retrieved": "2026-12-10",
+      "type": "manufacturer_assembly_manual"
+    }
+  ],
+  "reviewedFacts": [
+    {
+      "fact": "Let stål: 200/70 652044; 150/70 652070; 100/70 652067; 66/70 652064",
+      "references": [
+        {
+          "source": "bosta70-de-2019-04",
+          "section": "3.1",
+          "page": 9
+        },
+        {
+          "source": "bosta70-de-2024-09",
+          "section": "5.1",
+          "page": 13
+        }
+      ],
+      "conditions": "Faktiske varenummer/mærkning skal matches; ikke en blanketgodkendelse af kombinationer."
+    },
+    {
+      "fact": "Ældre stål: 200/70 119000; 150/70 552320; 100/70 119010; 66/70 132982",
+      "references": [
+        {
+          "source": "bosta70-de-2019-04",
+          "section": "3.1",
+          "page": 9
+        }
+      ],
+      "conditions": "2019 angiver ikke længere fremstillet; omfattet anvendelse under nyere udgave skal afklares."
+    },
+    {
+      "fact": "Rammeoversigten viser 2000 mm og særskilt 150 mm-dimension samt 740 mm systembredde.",
+      "references": [
+        {
+          "source": "bosta70-de-2019-04",
+          "section": "3.1",
+          "page": 9
+        },
+        {
+          "source": "bosta70-de-2024-09",
+          "section": "5.1",
+          "page": 13
+        }
+      ],
+      "conditions": "Fodmålets referencepunkt og dækkets anlæg/overside skal identificeres før beregning af faktisk dækkote. Ingen automatisk addition af 150 mm."
+    },
+    {
+      "fact": "Konsol 35 indvendigt omtales på hver dæketage; der følger betingelser om sikring og forankring.",
+      "references": [
+        {
+          "source": "bosta70-de-2019-04",
+          "section": "10.4",
+          "page": 95
+        }
+      ],
+      "conditions": "Kun dokumentregistrering; intet automatisk valg. Match konsol, belægning, sikringer, last, forankring og danske krav."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "passed": [
+    "Explicit ridge, rise 2 m, run 4 m, 26.565°, separate overhang and shared datum. Ambiguity suppresses slope",
+    "Touch rectangle, 10 cm snap, first tap to scaffold, facade without ridge, same walls in all three views and packing",
+    "Mouse drag, stable side IDs, plan zoom and keyboard height simulation 800 → 470 → 800",
+    "All six L corners, live wall labels, one-step undo, invalid notch input and drag rejected, retained IDs in all views",
+    "320–430 px, offline reopening and editable offline Blob with identical L geometry, workflow and proposal",
+    "Wall shortened 12 to 6 m, 2 retained, 5 pending once after two calculations, offline export includes both",
+    "ec9e639 draft and old editable HTML, matching dimensions, three decks, full engine and workflow preserved on upgrade and re-export"
+  ],
+  "unverified": [
+    "physical Samsung keyboard and Chrome",
+    "direct Android file opening",
+    "physical print at 100%"
+  ]
+}

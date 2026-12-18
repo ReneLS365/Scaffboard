@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "PWA.install and OS registration in isolated Chromium profile",
+    "Full browser restart offline, local server stopped, create and edit 2 -> 6",
+    "Second offline PWA.launch after full restart, same draft ID, dimensions, buildings, placements and 6 parts",
+    "Interrupted 11 -> 12, final icon HTTP 503, first offline opening retained RC1 and its 6 parts",
+    "Same address, completed RC1 -> RC, first offline opening retained draft ID, dimensions, buildings, placements and 6 parts"
+  ],
+  "standaloneMediaOffline": [
+    false,
+    false
+  ],
+  "previousSha256": "5c4a47747d312cb4870af9b758cf3f8cb7deb2143a19364130eabf3663ffa47e"
+}

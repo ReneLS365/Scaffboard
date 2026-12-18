@@ -1,0 +1,3 @@
+PASS archive CRC, 7 app files against tested SHA-256 and commit, print PDF and HTML hashes
+PASS 360 px Chromium touch backup import from case.html and offline reopening with server stopped, exact geometry, placements, review and 16 parts
+SHA256 5c4a47747d312cb4870af9b758cf3f8cb7deb2143a19364130eabf3663ffa47e SkitseBraet-1.0-rc.1.zip

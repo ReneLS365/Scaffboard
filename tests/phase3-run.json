@@ -1,0 +1,40 @@
+{
+  "chromium": "156.0.8078.79",
+  "tests": [
+    {
+      "test": "F3-05",
+      "status": "PASS",
+      "detail": "Øverste objekt ved 18 CSS-px, ingen træffer ved 22 CSS-px i to zoomtrin. Annulleret touchtræk og to-finger-gestus skrev ingen ændringer."
+    },
+    {
+      "test": "F3-01",
+      "status": "PASS",
+      "detail": "Fem objekttyper, målestok, sektionens faktiske fagbredde, areal, løb og udklipsholder."
+    },
+    {
+      "test": "F3-02",
+      "status": "PASS",
+      "detail": "Flerlinjet dansk tekst, kontrastplade, flyt med ét trin, duplikering, sletning, Fortryd/Gendan og tekstredigering."
+    },
+    {
+      "test": "F3-03",
+      "status": "PASS",
+      "detail": "PDF 1.4 med og uden JPEG, 50 % transparens, danske tegn, vektor-kontrolstreg, byte-xref, streamlængder og A3 MediaBox. Begge filer rasteriseret af Poppler."
+    },
+    {
+      "test": "F3-fil",
+      "status": "BLOKERET",
+      "detail": "Cloud Chromium blokerer file://. Fallback leverer alene HTML-filen via Playwright-route i offline kontekst."
+    },
+    {
+      "test": "F3-04",
+      "status": "PASS",
+      "detail": "Foto komprimeret til 2048 px. 2 m ved 1:50 fordoblede 80 px til 160 px omkring A. Lagersvigt bevarede foto og cursor. PNG med og uden foto, lås, genåbning, Gendan og PDF fra offline HTML med indlejret JPEG bestod."
+    },
+    {
+      "test": "F3-06",
+      "status": "PASS",
+      "detail": "Liggende A3, mærkning af forskellige objektmålestokke og forklaringer ved gamle pixelmasker eller tegn uden for WinAnsi."
+    }
+  ]
+}
