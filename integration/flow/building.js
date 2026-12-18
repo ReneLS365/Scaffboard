@@ -141,15 +141,17 @@ function planSvg(){
     const [c,e]=screen[(i+1)%pts.length],vertical=a===c;
     const offset=d.shape==='l'&&(i===2||i===3)?-17:17;
     const px=(a+c)/2+Math.sign(e-b)*offset,py=(b+e)/2-Math.sign(c-a)*offset;
-    return `<text class="wall-label" data-side="${i}" transform="translate(${px} ${py}) rotate(${vertical?-90:0})" text-anchor="middle" dominant-baseline="central">${letter(i)} ${fmt(sideLength(i))} m</text>`;
+    return `<g data-side="${i}" class="wall-target${i===side?' active':''}" transform="translate(${px} ${py}) rotate(${vertical?-90:0})">
+      <rect x="-46" y="-35" width="92" height="70" fill="transparent"/>
+      <text class="wall-label" text-anchor="middle" dominant-baseline="central">${letter(i)} ${fmt(sideLength(i))} m</text></g>`;
   }).join('');
-  const dots=screen.map(([a,b],i)=>`<g transform="translate(${a} ${b})"><circle r="8" fill="#184e41" stroke="white" stroke-width="2"/><circle data-corner="${i}" r="17" fill="transparent"/></g>`).join('');
+  const dots=screen.map(([a,b],i)=>`<g transform="translate(${a} ${b})"><circle r="8" fill="#184e41" stroke="white" stroke-width="2"/><rect data-corner="${i}" x="-34" y="-34" width="68" height="68" rx="10" fill="transparent"/></g>`).join('');
   return head+outline+`<polygon id="wallOutline" points="${screen.join(' ')}" fill="#8bbba943" stroke="#214e42" stroke-width="2"/>${labels}${dots}</svg>`;
 }
 function preview(){
   const {denom}=window.flowHost.paper();
   return `<div id="planPaper">${planSvg()}</div><div class="plan-controls"><button data-plan="out" aria-label="Zoom ud">−</button><button data-plan="fit">Tilpas</button><button data-plan="in" aria-label="Zoom ind">+</button><select id="planSnap" aria-label="Snap på plan">${[[0,'Snap fra'],[.05,'5 cm'],[.1,'10 cm'],[.25,'25 cm'],[.5,'50 cm']].map(([n,label])=>`<option value="${n}" ${planSnap===n?'selected':''}>${label}</option>`).join('')}</select></div>
-  <small>Papir 1:${denom} · Mur i grønt · Udhæng stiplet</small><small>Træk i et hjørne for at rette mål. Træk i papiret for at flytte planen.</small>
+  <small>Papir 1:${denom} · Mur i grønt · Udhæng stiplet</small><small>Træk i hjørnerne for at rette murmål.</small>
   <div id="planError" role="alert" class="error">${invalidGeometry()?'Ikke gemt. '+esc(invalidGeometry()):''}</div>`;
 }
 function paintMeasure(){
@@ -180,7 +182,10 @@ root.addEventListener('wheel',e=>{
 },{passive:false});
 root.addEventListener('pointerdown',e=>{
   const svg=e.target.closest('#measurePlan');if(!svg||e.button!==0||measureDrag||!$('wallOutline')||e.target.closest('[data-side]'))return;
-  const c=e.target.closest('[data-corner]');
+  // Small returns on an L can put several hit circles under the finger.
+  const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const distance=c=>Math.hypot(point.x-c.parentNode.transform.baseVal[0].matrix.e,point.y-c.parentNode.transform.baseVal[0].matrix.f);
+  const c=e.target.closest('[data-corner]') && [...svg.querySelectorAll('[data-corner]')].sort((a,b)=>distance(a)-distance(b))[0];
   const camera=readCamera(svg);
   measureDrag={id:e.pointerId,x:e.clientX,y:e.clientY,ratio:svg.getScreenCTM().a,camera,original:{...camera},corner:c?+c.dataset.corner:null,before:clone(data),moved:false};
   root.setPointerCapture(e.pointerId);
@@ -194,6 +199,7 @@ root.addEventListener('pointermove',e=>{
   const old=g.before.input,L=num(old.length),D=num(old.depth),isL=old.shape==='l';
   const xs=[0,L-num(old.notchWidth),L],ys=[0,D-num(old.notchDepth),D];
   const [i,j]=(isL?[[0,0],[2,0],[2,1],[1,1],[1,2],[0,2]]:[[0,0],[2,0],[2,2],[0,2]])[g.corner];
+  if(!g.moved&&!g.error&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<3)return;
   const snap=n=>cm(planSnap?Math.round(n/planSnap)*planSnap:n);
   xs[i]=snap(xs[i]+dx/scale);ys[j]=snap(ys[j]+dy/scale);
   const d=data.input;
@@ -219,13 +225,27 @@ function endMeasure(e,cancel=false){
 root.addEventListener('pointerup',e=>endMeasure(e));
 root.addEventListener('pointercancel',e=>endMeasure(e,true));
 root.addEventListener('lostpointercapture',e=>endMeasure(e,true));
+function showOverrides(){
+  const d=data.input;
+  root.querySelectorAll('.side-tabs button').forEach((b,i)=>{
+    const keys=['overhang',...(isGable(i)?['ridge']:[]),...(!isGable(i)||d.shape==='l'?['eave']:[]),...(d.shape==='l'?['endEave']:[])];
+    b.querySelector('.own-value').textContent=keys.some(k=>present(d.sides[i][k]))?' •':'';
+  });
+  if(side<0)return;
+  for(const key of ['overhang','eave','endEave','ridge']){
+    const input=root.querySelector(`[data-field="sides.${side}.${key}"]`);
+    if(!input)continue;
+    const value=key==='endEave'?nside(side,'eave'):num(d[key]);
+    input.placeholder=Number.isFinite(value)?fmt(value)+' m':'Mangler mål';
+  }
+}
 function building(){
   const d=data.input,l=d.shape==='l',roof=d.job==='roof',common=d.measurementMode==='common-datum';
   return `<h1>${proposal()?'Bygningens mål':'Tilføj bygning'}</h1>
   <div class="card building-grid"><div class="wall-fields">
-    <div class="grid building-kind">${select('job','Opgavetype',[['roof','Tagudskiftning'],['facade','Facaderenovering'],['other','Specialstillads']],d.job)}
-    ${select('shape','Grundform',[['rect','Rektangel'],['l','L-hus']],d.shape)}</div>
-    <div class="grid spaced">
+    <div class="grid building-kind">${select('shape','Grundform',[['rect','Rektangel'],['l','L-hus']],d.shape)}
+    ${select('job','Opgavetype',[['roof','Tagudskiftning'],['facade','Facaderenovering'],['other','Specialstillads']],d.job)}</div>
+    <h3 class="spaced">Fælles mål</h3><div class="grid spaced">
     ${field('length',l?'Ydre længde (m)':'Murlængde A / C (m)',d.length)}
     ${field('depth',l?'Ydre bredde (m)':'Murbredde B / D (m)',d.depth)}
     ${l?field('notchWidth','Indhak bredde (m)',d.notchWidth)+field('notchDepth','Indhak dybde (m)',d.notchDepth):''}
@@ -233,13 +253,15 @@ function building(){
     ${field('eave',common?'Tagfod (m)':d.measurementMode==='terrain-underside'?'Tagfod fra terræn (m)':'Tagfodskote (m)',d.eave)}
     </div>
     <small class="spaced">Murmål uden udhæng. ${common?'Tagfod måles fra terrænnul til undersiden af udhænget.'+(roof?' Brug samme nulpunkt til kip.':''):'Ældre sag. De oprindelige højder og koter er bevaret.'}</small>
-    </div><div class="preview" id="flowPreview">${preview()}</div>
+    </div>
     <div class="roof-fields">${roof?`<div class="grid">${field('ridge',common?'Kiphøjde (m)':'Kipkote (m)',d.ridge)}
     ${l?'':`<div id="ridgePosition" ${d.centered?'hidden':''}>${field('ridgePosition','Mur A til kip (m)',d.ridgePosition)}</div>`}</div>
     ${l?'<small>Vælg sidetyper og placér kippen på hver gavl under planen.</small>':`<div class="row"><label><input data-field="centered" type="checkbox" ${d.centered?'checked':''}>Centreret kip</label></div>`}
     <div id="runChoice" ${roofSides().some(s=>s.overhang>0)?'':'hidden'}>${select('runReference','Vandret løb til kip',[['','Vælg målepunkt'],['wall','Fra mur'],...(l?[]:[['edge','Fra udhængets kant']])],d.runReference||'')}</div>`:''}
-    <div id="flowSlopes">${slopes()}</div></div></div>
-    <div class="row side-tabs" aria-label="Vælg side">${d.sides.map((s,i)=>`<button data-side="${i}" aria-pressed="${side===i}">${letter(i)}${l&&roof?' · '+({eave:'langside',gable:'gavl',wall:'mur'}[s.kind]||'vælg type'):''}</button>`).join('')}</div>
+    <div id="flowSlopes">${slopes()}</div></div>
+    <div class="preview" id="flowPreview">${preview()}</div></div>
+    <h3>Afvigelser pr. side</h3><small>Vælg en side på planen eller herunder. • viser egne mål.</small>
+    <div class="row side-tabs${l&&roof?' with-types':''}" aria-label="Vælg side">${d.sides.map((s,i)=>`<button data-side="${i}" aria-pressed="${side===i}">${letter(i)}<span class="own-value"></span>${l&&roof?' · '+({eave:'langside',gable:'gavl',wall:'mur'}[s.kind]||'vælg type'):''}</button>`).join('')}</div>
     ${sidebar()}<div id="flowMissing" aria-live="polite">${missing()}</div>
     <button class="primary" data-step="1">Videre til stillads →</button>
     <div class="spaced">${field('name','Bygningens navn',d.name,'search')}</div>
