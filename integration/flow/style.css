@@ -121,3 +121,31 @@ body.flow-preview #scaffoldDialog header{flex-wrap:wrap}body.flow-preview #scaff
 @media(max-width:500px){
   #flowRoot .side-tabs.with-types {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Shared scaffold preview, including the end elevation. */
+body.flow-preview #scaffoldDialog header{display:grid;grid-template-columns:auto 1fr;padding:6px 10px 10px;gap:6px 8px}
+body.flow-preview #flowViews{display:contents}
+body.flow-preview #backToDrawing,body.flow-preview #flowFacade{background:#fff1;color:#fff;border:1px solid #ffffff59;border-radius:8px;font:600 14px system-ui}
+#flowFacade option{color:#173c48;background:white}
+body.flow-preview #backToDrawing{grid-column:1;grid-row:1}
+body.flow-preview #flowFacade{grid-column:2;grid-row:1;min-width:0;width:100%}
+body.flow-preview :is(#viewLocation,.view-tabs,#scaffoldMessage){grid-column:1/-1}
+body.flow-preview #viewLocation{text-align:center;background:none;color:white;padding:2px;font:650 16px system-ui}
+.view-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+#flowViews .view-tabs button{font:600 14px system-ui;padding:0 2px;color:white;background:transparent;border:0;border-radius:7px}
+#flowViews .view-tabs button[aria-pressed=true]{color:#173c48;background:#eff8ff}
+body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
+#sideElevation{flex:1;overflow:auto;background:#f3f5f1;color:#173c48;font:15px/1.45 system-ui}
+.end-sheet{max-width:560px;margin:auto;padding:16px}
+.end-sheet h2,.end-title{font-size:14px;font-weight:600;margin:0}
+.end-title{margin-bottom:14px}
+#wallDistance{display:block;font-size:26px;line-height:1.3}
+.end-sheet svg{display:block;width:100%;margin:12px 0;background:white;border-radius:12px}
+.end-sheet text{font:600 13px system-ui;text-anchor:middle;stroke:none}
+.end-notes{margin:12px 0;border-block:1px solid #bccbc5}
+.end-sheet p{margin:9px 0;overflow-wrap:anywhere}
+@media(max-height:500px){
+  body.flow-preview #scaffoldDialog header{grid-template-columns:auto 100px 1fr;padding-block:2px;gap:3px}
+  body.flow-preview #viewLocation{grid-column:3;grid-row:1;font-size:13px}
+}
+#scaffoldFrame[hidden],#sideElevation[hidden],#deckGeometry[hidden]{display:none}

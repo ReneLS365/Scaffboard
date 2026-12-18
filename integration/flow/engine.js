@@ -1,4 +1,4 @@
-let flowFocus=null;
+let flowFocus=null, previewOrigin=null;
 function flowManualRule(r,added){return {removed:{deck:r.decks,guard:1000,brace:1000,toe:1000,screen:1000,endguard:1000,endtoe:1000},added};}
   let flowDraft = null;
   function validFlow(value) {
@@ -20,7 +20,7 @@ function flowManualRule(r,added){return {removed:{deck:r.decks,guard:1000,brace:
     return structuredClone(value);
   }
   Object.assign(window.caseEngine, {
-    flowSetAssembly(rid,bi,li,rows,edited=-1){
+    flowSetAssembly(rid,bi,li,rows,edited=-1,shift){
       const r=p.runs.find(r=>r.id===rid),bay=r?.bays[bi];
       if(!bay||!Number.isInteger(li)||li<0||li>=bay.ys.length||!Array.isArray(rows)||rows.length>50)throw Error('Ugyldigt fag eller niveau.');
       // Preserve exact existing rows once each, including obsolete IDs and old names.
@@ -37,15 +37,36 @@ function flowManualRule(r,added){return {removed:{deck:r.decks,guard:1000,brace:
         if(!item||!Number.isInteger(a.qty)||a.qty<1||a.qty>1000||a.consoleMm!=null&&(!Number.isInteger(a.consoleMm)||a.consoleMm<1||a.consoleMm>2000))throw Error('Angiv et gyldigt antal og eventuel konsoldybde i hele mm.');
         let slot=a.slot;if(slot==='auto')slot=/^(Gulvplade|Ståldæk|Smalt ståldæk|Stigedæk)/.test(item.label)?'deck':/^(Gelænder|Dob\.|Tvær Gel)/.test(item.label)?'guard':item.label.startsWith('Diagonaler')?'brace':item.label.startsWith('Fodspark')?'toe':item.label.startsWith('Kanthæk')?'screen':'extra';
         if(!['deck','guard','brace','toe','screen','extra','endguard','endtoe'].includes(slot))throw Error('Ugyldig anvendelse.');
-        return currentChoice({catalogId:item.id,name:retained?old.name:item.label,qty:a.qty,slot,spec:retained?old.spec:typeof a.spec==='string'?a.spec:'Manuelt valgt',...(a.consoleMm?{consoleMm:a.consoleMm}:{})});});
+        const geometry={};
+        if(a.consoleDirection){
+          if(!['in','out','unknown'].includes(a.consoleDirection)||slot!=='extra')throw Error('Registrér konsolretning på en konsol under Øvrig del.');
+          geometry.consoleDirection=a.consoleDirection;
+        }
+        if(a.deckSeat||a.deckInsetMm!=null||a.deckWidthMm!=null){
+          if(slot!=='deck'||!['frame','in','out'].includes(a.deckSeat))throw Error('Vælg hvor dækket ligger.');
+          geometry.deckSeat=a.deckSeat;
+          for(const k of ['deckInsetMm','deckWidthMm']){
+            if(a[k]==null)continue;
+            if(!Number.isInteger(a[k])||a[k]<(k==='deckWidthMm'?1:0)||a[k]>6000)throw Error('Angiv dækmål i hele mm.');
+            geometry[k]=a[k];
+          }
+        }
+        return currentChoice({...geometry,catalogId:item.id,name:retained?old.name:item.label,qty:a.qty,slot,spec:retained?old.spec:typeof a.spec==='string'?a.spec:'Manuelt valgt',...(a.consoleMm?{consoleMm:a.consoleMm}:{})});});
       const retired=legacyAnchor;
       const oldQty=(bay.parts?.[li]?.added||[]).filter(retired).reduce((n,a)=>n+a.qty,0);
       if(added.filter(retired).reduce((n,a)=>n+a.qty,0)>oldQty)throw Error(profile.anchorHelp||'Udgået del.');
       if(added.some(a=>a.catalogId===null&&/anker/i.test(a.name.replace(/\bplanker\b/gi,''))&&added.filter(x=>x.catalogId===null&&x.name===a.name).reduce((n,x)=>n+x.qty,0)>(bay.parts?.[li]?.added||[]).filter(x=>x.catalogId==null&&x.name===a.name).reduce((n,x)=>n+x.qty,0)))throw Error('Vælg et røranker fra kataloget.');
-      const edits=M.copy(bay.parts||{});edits[li]=flowManualRule(r,added);
+      const edits=M.copy(bay.parts||{});const previousShift=edits[li]?.wallShiftMm;
+      edits[li]=flowManualRule(r,added);
+      const wall=shift===undefined?previousShift:String(shift).trim()?Number(shift):null;
+      if(wall!=null){
+        if(!Number.isInteger(wall)||Math.abs(wall)>10000)throw Error('Angiv murforskydning i hele mm.');
+        edits[li].wallShiftMm=wall;
+      }
       if(!ScaffoldParts.valid(edits))throw Error('Delene kunne ikke gemmes.');
       const next=M.copy(p),nr=next.runs.find(x=>x.id===rid);ScaffoldParts.write(next,nr,bi,edits);if(!M.validProject(next))throw Error('Fagvalget kunne ikke valideres.');const draft=structuredClone(flowDraft);if(draft?.proposal?.id===r.buildingId)draft.proposal.building=JSON.stringify(next.buildings.find(b=>b.id===r.buildingId));const checked=validFlow(draft);const ok=commit(()=>{p=next;flowDraft=checked;});if(ok===false)throw Error('Delene kunne ikke gemmes i fagmodellen.');
     },
+    isFlowPreview:()=>previewOrigin!==null,
     flowOverlay:()=>flowFocus?.gables,
     flowRead:()=>structuredClone(flowDraft),
     flowWrite(value){flowDraft=validFlow(value);save();changedCase();},
@@ -65,11 +86,27 @@ function flowManualRule(r,added){return {removed:{deck:r.decks,guard:1000,brace:
       return flowCommit(next,b);
     },
     flowView(view,side,focus){
+      if(focus&&!previewOrigin){
+        // The native frame handles keyboard history even while previewing.
+        // Keep both stacks with the real project until the preview closes.
+        previewOrigin={project:p,undo,redo};
+        p=M.copy(p);undo=[];redo=[];
+      }
       flowFocus=focus;
       document.body.classList.add('flow-view');
       if(side && p.runs.some(r=>r.id===side))p.selected=side;
       mobileArea='board';panel='build';
-      window.caseEngine.openArea(view);requestAnimationFrame(()=>{resetCamera();renderUI();});
+      window.caseEngine.openArea(view);
+      tool='pan';
+      requestAnimationFrame(()=>{if(flowFocus){resetCamera();renderUI();}});
     },
-    flowLegacy(){flowFocus=null;document.body.classList.remove('flow-view');},
+    flowLegacy(){
+      if(previewOrigin){
+        clearGesture();
+        ({project:p,undo,redo}=previewOrigin);
+        previewOrigin=null;
+        resetCamera();
+      }
+      flowFocus=null;document.body.classList.remove('flow-view');
+    },
   });

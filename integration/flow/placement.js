@@ -18,7 +18,7 @@ function gridSketch(r,b,copy=false){
     bays.forEach((f,i)=>{
       const n=first+i;if(l>=f.ys.length){cells+='<span></span>';return;}
       const qty=(f.parts?.[l]?.added||[]).reduce((sum,a)=>sum+a.qty,0);
-      const key=locationKey(r.id,n,l),source=assemblyRun===r.id&&assemblyBay===n&&assemblyLevel===l;
+      const key=locationKey(r.id,n,l),source=!missingTarget&&assemblyRun===r.id&&assemblyBay===n&&assemblyLevel===l;
       const active=copy?copying.targets.has(key):source;
       const label=`${r.name}, fag ${n+1}, niveau ${l+1}, ${roleTitle(role)}, ${qty} dele`;
       cells+=`<button data-assembly="${copy?'target':'cell'}" data-bay="${n}" data-level="${l}" aria-label="${esc(label)}" aria-pressed="${active}" ${copy&&source?'disabled':''}>${copy&&source?'Kilde':(active?'✓ ':'')+(qty||'·')}</button>`;
@@ -85,7 +85,7 @@ function changePlacement(action,btn,t,rows){
     }
   }else{
     const bi=+btn.dataset.bay,li=+btn.dataset.level;
-    if(action==='cell'){assemblyBay=bi;assemblyLevel=li;}
+    if(action==='cell'){explicitTarget=true;missingTarget=false;assemblyBay=bi;assemblyLevel=li;}
     if(action==='target'){
       const c=copying,key=locationKey(c.rid,bi,li);
       if(!c.targets.delete(key))c.targets.set(key,{rid:c.rid,bi,li});
