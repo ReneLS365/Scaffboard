@@ -1,6 +1,13 @@
 # Hünnebeck BOSTA 70 · producentens originaler
 
-Her er direkte links til producenten. Der er ikke verificeret tilladelse til at videredistribuere PDF-filerne. Appen behøver ingen af dem for at køre offline.
+## PDF-filer i projektet
+
+- [BOSTA 70 · engelsk produktbrochure, 7 sider](pdf/EN_BOSTA_70_product_brochure.pdf)
+- [Gerüst / Scaffolding · tysk og engelsk produkthåndbog, 1. august 2025, 90 sider](pdf/DE_EN_product_handbook_scaffolding_2025-08-01.pdf). Afsnittet om BOSTA 70 begynder på side 4.
+
+Filerne er bevaret i den modtagne udgave med de oprindelige PDF-indstillinger. De ligger uden for appens offlinepakke.
+
+## Links til Hünnebeck
 
 - [Aufbau- und Verwendungsanleitung, tysk, AuV 2046 DE 2024-09-16](https://products.huennebeck.com/fileadmin/redakteur/bilder/produkte/Scaffolding_systems/BOSTA_70/DE_BOSTA_70_aufbauanleitung.pdf). Filen matcher den registrerede SHA-256 i [sources.json](sources.json).
 - [User manual, engelsk](https://products.huennebeck.com/fileadmin/redakteur/bilder/produkte/Scaffolding_systems/BOSTA_70/EN_BOSTA_70_user_manual.pdf).
