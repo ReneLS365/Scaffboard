@@ -1,0 +1,31 @@
+SkitseBræt 1.0-rc.1 · Hurtig start i Termux
+
+Før opdatering
+Åbn dine vigtige sager én ad gangen i den gamle app. Vælg Pakning →
+Hent hele sagen · redigérbar HTML. Gem en kopi uden for telefonen.
+Notér Chrome-profil, adresse og port. Ryd aldrig browserens lager ved opdatering.
+Stop den gamle server med Ctrl+C, hvis du vil bruge samme port.
+
+Gem SkitseBraet-Termux.zip i Downloads.
+Kør disse kommandoer én ad gangen. Tillad filadgang, når Android spørger.
+
+pkg install python unzip
+termux-setup-storage
+mkdir -p ~/skitsebraet-rc1-termux
+unzip -n ~/storage/downloads/SkitseBraet-Termux.zip -d ~/skitsebraet-rc1-termux
+bash ~/skitsebraet-rc1-termux/start.sh 8766
+
+Ved første prøve kan du bruge port 8766, hvis den er ledig.
+Ved opdatering skal du bruge din oprindelige port i sidste kommando,
+fx 8765, og åbne præcis samme adresse og Chrome-profil som før.
+localhost og 127.0.0.1 har hver deres lokale sager.
+Brug en ny mappe, hvis mappen allerede indeholder en anden udgave.
+
+Åbn http://127.0.0.1:8766/ i Chrome ved en ny prøve.
+Vent på “Klar til offlinebrug”. Vælg ⋮ → Føj til startskærm → Installer.
+Tjek sagerne, før du stopper serveren. Brug Ctrl+C til at stoppe den.
+
+Næste gang skal du kun bruge den sidste bash-kommando, hvis du vil starte
+serveren igen. Appen kan åbnes fra startskærmen offline efter installation.
+
+Se også LAES-MIG.md for backup, manuel serverstart og Samsung-test.

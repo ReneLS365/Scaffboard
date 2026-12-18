@@ -1,0 +1,110 @@
+#flowRoot{position:fixed;inset:0;z-index:90;overflow:auto;background:#f3f5f1;color:#203e39;font:16px/1.5 system-ui,sans-serif;overscroll-behavior:contain}
+#flowRoot *{box-sizing:border-box;min-width:0}#flowRoot[hidden]{display:none}#flowRoot button,#flowRoot input,#flowRoot select{font:inherit;min-height:46px;border-radius:10px;border:1px solid #bacbc3;padding:10px 12px;color:#203e39;background:white;max-width:100%}#flowRoot button{cursor:pointer;font-weight:650}#flowRoot button:disabled{opacity:.5;cursor:default}#flowRoot button.primary,#flowRoot button[aria-pressed=true]{background:#214e42;color:white;border-color:#214e42}#flowRoot button:focus-visible,#flowRoot input:focus-visible,#flowRoot select:focus-visible{outline:3px solid #ce8a3d;outline-offset:2px}
+#flowRoot .shell{max-width:1000px;margin:auto;padding:20px 20px 60px}#flowRoot header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}#flowRoot .brand{font-weight:800;font-size:23px}#flowRoot small,#flowRoot .muted{color:#5d7169}#flowRoot small{display:block;font-size:13px}#flowRoot nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:20px 0}#flowRoot h1{font-size:30px;line-height:1.15;margin:0 0 10px}#flowRoot h2{font-size:21px;margin:0 0 14px}#flowRoot h3{font-size:17px;margin:0 0 8px}#flowRoot p{margin:8px 0 16px}#flowRoot .card{background:white;border:1px solid #dce5dd;border-radius:18px;padding:24px;margin:16px 0}#flowRoot .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#flowRoot .building-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:24px}#flowRoot label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}#flowRoot .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}#flowRoot .row label{flex-direction:row;align-items:center}#flowRoot input[type=checkbox]{width:24px;min-height:24px}#flowRoot input,#flowRoot select{width:100%}#flowRoot .row input[type=checkbox]{width:24px}#flowRoot .preview{align-self:start;position:sticky;top:15px;background:#eff4ee;border-radius:14px;padding:16px}#flowRoot svg{width:100%;height:auto;max-height:230px;display:block}#flowRoot svg text{font:14px system-ui;fill:#214e42}#flowRoot svg [data-side]{cursor:pointer}#flowRoot .notice{background:#fff5da;border-left:4px solid #bc892e;padding:12px 15px;border-radius:8px;margin:14px 0;overflow-wrap:anywhere}#flowRoot .good{background:#e8f4e9;border-color:#428561}#flowRoot .error{color:#8f3025}#flowRoot details{margin:18px 0;border-top:1px solid #dce5dd;padding-top:14px}#flowRoot summary{cursor:pointer;font-weight:650;padding:7px 0}#flowRoot .side-tabs{margin:14px 0}#flowRoot table{width:100%;border-collapse:collapse;font-size:14px}#flowRoot td,#flowRoot th{text-align:left;padding:10px 5px;border-bottom:1px solid #e0e7e1;overflow-wrap:anywhere}#flowRoot ul{padding-left:22px}#flowRoot .spaced{margin-top:16px}#flowRoot .kicker{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:#6b7b68;margin-bottom:10px}
+#flowReturn{position:fixed;z-index:99;bottom:15px;left:15px;min-height:44px;background:#214e42;color:white;border-radius:12px;padding:10px 15px}#flowReturn[hidden]{display:none}
+body.flow-preview #scaffoldDialog header{flex-wrap:wrap}body.flow-preview #scaffoldCaseMenu,body.flow-preview #insertReference{display:none}#flowViews{display:flex;flex-wrap:wrap;gap:5px}#flowViews button,#flowViews select{min-height:40px;padding:6px 12px}body:not(.flow-preview) #flowViews{display:none}
+@media(max-width:600px){#flowRoot .shell{padding:14px 12px 40px}#flowRoot .card{padding:17px 14px}#flowRoot .building-grid{grid-template-columns:minmax(0,1fr)}#flowRoot .preview{position:static}#flowRoot h1{font-size:26px}#flowRoot nav button{padding:10px 3px;font-size:14px}#flowRoot .grid{gap:12px}#flowRoot header .brand{font-size:21px}}
+
+#measurePlan{touch-action:none;user-select:none;overflow:visible}#measurePlan [data-corner]{cursor:grab}#flowRoot .preview{overflow:hidden}
+
+#flowRoot .catalog-items{padding:0;list-style:none}#flowRoot .catalog-items>li{padding:14px 0;border-bottom:1px solid #dce5dd;overflow-wrap:anywhere}#flowRoot .catalog-items h4{margin:16px 0 8px}#flowRoot .catalog-dimension{padding:8px 0;border-bottom:1px solid #edf0ec}#flowRoot .catalog-dimension dt{font-weight:600}#flowRoot .catalog-dimension dd{margin:2px 0}#flowRoot .catalog-measures{background:#f7f9f5;padding:12px;border-radius:10px}
+
+#flowRoot .assembly-context{position:sticky;top:0;z-index:2;background:#214e42;color:white;padding:12px;border-radius:10px;margin-bottom:16px;box-shadow:0 2px 6px #0002}#flowRoot .assembly-context span{display:block;font-size:14px}#flowRoot .assembly-rows{padding:0;list-style:none}#flowRoot .assembly-rows li{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-bottom:1px solid #dce5dd;padding:10px 0;overflow-wrap:anywhere}#flowRoot #assemblyReview li{margin:18px 0}#flowRoot .part-total{font-weight:750;font-size:18px}#flowRoot #manualPacking details{margin:2px 0;padding:0;border:0}#flowRoot #manualPacking summary{font-size:12px}
+
+#flowRoot button,#flowRoot summary{touch-action:manipulation}
+#flowRoot nav[aria-label="Sagens trin"]{position:sticky;top:0;z-index:4;background:#f3f5f1;padding:8px 0;margin-top:8px}#flowRoot .assembly-context{top:64px}#flowRoot #assemblyPanel,#flowRoot #assemblyReview{scroll-margin-top:72px}
+#flowRoot .building-grid{align-items:start}
+#flowRoot #flowPreview{padding:10px;top:76px;background:#eef5f1}
+#flowRoot #planPaper{background:white;border:1px solid #c1d5ca;border-radius:10px;overflow:hidden}
+#flowRoot #measurePlan{display:block;width:100%;height:auto;max-height:none;overflow:hidden;cursor:grab}
+#flowRoot .wall-label{font-size:15px;fill:#123e34;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;cursor:pointer}
+#flowRoot .plan-controls{display:grid;grid-template-columns:46px auto 46px minmax(78px,1fr);gap:5px;margin:9px 0}
+#flowRoot .plan-controls>*{padding:5px;font-size:14px}
+#flowRoot .plan-controls button:first-child,#flowRoot .plan-controls button:nth-child(3){font-size:22px}
+#flowRoot #flowSlopes:not(:empty){border-top:1px solid #c4d6ce;padding-top:8px;margin-top:8px;font-size:14px}
+#flowRoot [data-gable]+[data-gable]{margin-top:8px}
+#flowRoot #flowPreview #planError{font-weight:650}
+#flowRoot #buildingOptions input{margin-bottom:10px}
+#flowRoot .building-grid input,#flowRoot .building-grid select{font-size:16px}
+#flowRoot .building-grid .grid{align-items:end}
+#flowRoot .building-grid .grid label{overflow-wrap:anywhere}
+#flowRoot .building-grid .row{margin-top:12px}
+#flowRoot .building-grid .row label{min-height:44px}
+#flowRoot #runChoice[hidden],#flowRoot #ridgePosition[hidden]{display:none}
+@media(max-width:600px){#flowRoot #flowPreview{position:static;padding:7px}#flowRoot .building-grid{gap:14px}#flowRoot .building-grid select{padding-inline:6px;font-size:14px}#flowRoot .building-grid .grid{gap:10px}}
+#flowRoot .roof-fields:has(#flowSlopes:empty){display:none}
+#flowRoot .building-grid .building-kind{grid-template-columns:1.45fr 1fr}
+#flowRoot .building-grid .preview{grid-column:2;grid-row:1 / span 2}
+@media(max-width:600px){
+  #flowRoot .building-grid .preview{grid-column:1;grid-row:auto}
+  #flowRoot .shell:has(.wall-fields) header{gap:4px;margin-bottom:4px}
+  #flowRoot .shell:has(.wall-fields) header small{display:none}
+  #flowRoot .shell:has(.wall-fields) header .row{gap:4px}
+  #flowRoot .shell:has(.wall-fields) header button{font-size:14px;padding:5px 8px}
+  #flowRoot .shell:has(.wall-fields) nav{margin:0 0 6px}
+  #flowRoot .shell:has(.wall-fields) h1{font-size:23px}
+  #flowRoot .card.building-grid{margin:8px 0;padding:12px 10px;gap:12px}
+  #flowRoot .wall-fields .spaced{margin-top:10px}
+  #flowRoot .wall-fields .grid label{font-size:13px;gap:3px}
+  #flowRoot .wall-fields .building-kind select{font-size:13px}
+}
+
+/* Mobile placement, one cell per actual bay/level. */
+#flowRoot summary,#flowRoot label:has(input[type=checkbox]),#flowViews button,#flowViews select{min-height:44px;min-width:44px}
+#flowRoot .row label:has(input[type=checkbox]){gap:4px}
+#flowRoot #assemblyPanel{overflow-wrap:anywhere}
+#flowRoot #assemblyPanel button{min-width:44px;min-height:44px}
+#flowRoot .pickers{display:grid;grid-template-columns:1fr 1.15fr 1.15fr;gap:6px}
+#flowRoot .pickers select{padding:7px 3px;font-size:14px}
+#flowRoot .bay-sketch{margin:14px 0;padding:10px 6px;background:#f0f5f2;border-radius:12px}
+#flowRoot .sketch-title{font-size:14px;font-weight:700;margin:0 4px 8px}
+#flowRoot .bay-grid{display:grid;grid-template-columns:41px repeat(var(--cols),minmax(44px,1fr));gap:3px;align-items:stretch;margin-bottom:8px}
+#flowRoot .bay-grid span{display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:14px;font-weight:700}
+#flowRoot .bay-grid small{font-size:11px;line-height:1.25}
+#flowRoot .bay-grid button{padding:0;border-radius:5px;border-bottom:3px solid #6b897e;font-size:14px;line-height:1.2}
+#flowRoot .bay-grid button[aria-pressed=true]{background:#075b87;border-color:#073b59}
+#flowRoot .level-tag{border-radius:5px;background:#d7e8df}
+#flowRoot .level-tag.montage{background:#ffdfab}
+#flowRoot .grid-pager{display:flex;align-items:center;justify-content:space-between;font-size:14px;margin-bottom:6px}
+#flowRoot .role-pair{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
+#flowRoot .role-pair button{padding:6px 2px;font-size:14px}
+#flowRoot .role-pair [data-role=assembly][aria-pressed=true]{background:#ffdfab;color:#5a3500;border-color:#975c16}
+#flowRoot .copy-part{flex-direction:row;align-items:center;gap:10px;border-bottom:1px solid #dae3df;padding:5px 0}
+#flowRoot .copy-part input{flex-shrink:0}
+#flowRoot #copyPreview ul{list-style:none;padding:0}
+#flowRoot #copyPreview li{padding:10px 0;border-bottom:1px solid #d6e1d8}
+#flowRoot .copy-skip{color:#8e3c00;background:#fff2de;padding:5px}
+#flowRoot #assemblyPanel :is(input,button,select,summary),#flowRoot #assemblyComposer{scroll-margin-block:165px 32px}
+#flowViews{align-items:center;max-width:100%}
+#viewLocation{color:#075b87;font-size:14px;background:#eff8ff;padding:6px;border-radius:6px}
+@media(max-width:360px){
+  #flowRoot #assemblyPanel{padding:12px 9px}
+  #flowRoot .role-pair button,#flowRoot .pickers select{font-size:13px}
+  #flowRoot #assemblyPanel .row button{font-size:14px;padding:7px}
+}
+
+#flowRoot .assembly-context button{float:right;padding:4px 8px;font-size:14px;margin-left:6px}
+#flowRoot #assemblyList{scroll-margin-top:180px}
+#flowRoot .shell a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;overflow-wrap:anywhere}
+
+/* Packing uses the same case navigation and keeps its filters and copy control on screen. */
+#flowRoot #packOverview{margin-top:0;overflow-wrap:anywhere}
+#flowRoot #packOverview h1{font-size:23px;margin:6px 0 16px}
+#flowRoot #packScopes{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:7px;margin-bottom:18px}
+#flowRoot #packScopes button{display:flex;align-items:center;text-align:left;justify-content:space-between;gap:6px;font-size:15px;line-height:1.3;padding:8px 10px}
+#flowRoot #packScopes b{font-variant-numeric:tabular-nums;background:#64877b26;padding:2px 6px;border-radius:6px}
+#flowRoot #packScopes [aria-pressed=true] b{background:#ffffff24}
+#flowRoot #packScopes button:first-child,#flowRoot #packScopes [data-pack-scope=free]{grid-column:1/-1}
+#flowRoot #packOverview h2{margin-bottom:4px;font-size:18px}
+#flowRoot #packOverview p{margin:4px 0 10px}
+#flowRoot #packOverview ul{list-style:none;padding:0;margin:6px 0}
+#flowRoot #packOverview li{margin:5px 0;padding:4px 0;border-bottom:1px solid #18392f1a}
+#flowRoot #packOverview details{margin:0;border:0;padding:0}
+#flowRoot #packOverview summary{font-size:14px;color:#235e53;padding:11px 0;min-height:44px}
+#flowRoot #manualPacking table{margin:10px 0;font-size:15px}
+#flowRoot #manualPacking :is(td,th){vertical-align:top;padding:10px 0}
+#flowRoot #manualPacking :is(td,th):last-child{text-align:right;width:60px;font-variant-numeric:tabular-nums}
+#flowRoot #manualPacking button,#flowRoot #packFallback{width:100%;min-height:46px}
+#flowRoot #packFeedback:not(:empty){margin-top:10px}
+#flowRoot #packFallback{font:16px/1.45 system-ui;color:#203e39;border:1px solid #8da49a;background:#f7faf8;border-radius:8px;padding:8px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
+#flowRoot #packGeometry{overflow-wrap:anywhere;padding-top:10px;padding-bottom:10px}

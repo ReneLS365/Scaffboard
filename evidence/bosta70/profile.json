@@ -1,0 +1,18 @@
+{
+  "system": "BOSTA 70",
+  "catalogFile": "company-catalog.json",
+  "documentsFile": "sources.json",
+  "heading": "Firmaets dele · Bosta 2024",
+  "initial": "company-005",
+  "anchors": [
+    "company-075",
+    "company-076"
+  ],
+  "legacyAnchor": "company-074",
+  "deckGroup": "Dæk og adgang",
+  "braceAccessory": "Kipfingerkobling",
+  "braceHelp": "3 m: diagonal 203. 2,5 m: diagonal 200. 2 m: Gelænder 250 + Kipfingerkobling. Tilføjes kun ved dit tryk.",
+  "anchorHelp": "Bøjleanker er udgået; nye ankervalg er Rør anker alu og Rør anker stål.",
+  "origin": "Firmaets delnavne er registreret fra Bosta 2024-arket.",
+  "legacyName": "Bøjleanker"
+}
