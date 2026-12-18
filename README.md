@@ -1,84 +1,73 @@
-# Scaffboard · SkitseBræt + StilladsSkitse
+# Scaffboard · SkitseBræt
 
-**Ny separat bygningsudgave:** [Hent ZIP](SkitseBraet-bygning.zip) · [Flow, test og Termux](BUILDING_FLOW.md). Åbner med Tilføj bygning og fører gennem Bygning → Stillads → Pakning. Kilde i `app-flow/`; den tidligere `app/` er bevaret.
+Mobil skitseapp med Bygning → Stillads → Pakning, tegneark, facadevisning og 3D. Appen gemmer sager og fotos lokalt og kan eksportere en hel sag som redigérbar HTML.
 
-[Hent den samlede ScaffBoard-app](ScaffBoard.zip)
+## Byg og start
 
-Åbn **Sag** fra tegnearket eller stilladseditoren for at skifte mellem Tegneark, Husmål, Facade forfra, 3D-visning og Pakkeliste i samme sag. **Luk** og **Escape** fører tilbage til arbejdsområdet bag oversigten. **Hent hele sagen som HTML** gemmer tegning, fotos og fagplan i én redigérbar fil.
+Kør i projektroden med Python 3.10 eller nyere. Appen kan bygges uden Git, npm eller netadgang.
 
-Pak ZIP-filen ud og servér mappen på HTTPS eller på localhost. Frigivelsesprøven køres fra repositoryets rod med `python tests/phase5.py ScaffBoard.zip`. Den afprøver appfilerne fra arkivet, inklusive områdeskift og offline-genåbning af to separate sager. [Resultater fra den udpakkede app](tests/phase5-run.json).
-
-## Hus og stillads
-
-Vælg **Sag → Husmål**. Indtast bygningens grundform og mål, og angiv tagfod ved hver sides start og slut. Gavlsider har desuden felter til kiphøjde og kippens placering. Under **Fælles højder for huset** kan tagfod og gavlenes kip indsættes samlet og derefter justeres for hver side.
-
-I plantegningen kan en side med stillads åbnes forfra ved at trykke på muren. Brug facadevisningen til at tilpasse fag og dele. Vælg **Kamera → 3D / Fri** for at dreje modellen med mus eller én finger og zoome med hjul eller to fingre. Kameraet er en drejelig modelvisning.
-
-Rektangulære gavlhuse med to modsatte gavle og sammenhængende tagmål vises med tagflader, når der ikke er indtastet udhæng eller ekstra højdepunkter. Øvrige former vises med vægge og gavlprofiler. De oprindelige fagregler og åbne punkter skal stadig gennemgås.
-
-- [Hent appen med husværktøjer](SkitseBraet-hus.zip)
-- [Fase 5-udgaven](SkitseBraet.zip)
-- [Fase 5, testresultater og tilbageførsel](PHASE_5.md) · [Ændringslog](CHANGELOG.md)
-- [Fase 4 og kravstatus](PHASE_4.md)
-- [Fase 3 og verifikation](PHASE_3.md)
-- [Fase 2 og verifikation](PHASE_2.md)
-- [Fase 1 og verifikation](PHASE_1.md)
-- [Baseline-resultater](BASELINE_RESULTS.md)
-- [Kildekort](SOURCE_MAP.md)
-- [Migrations- og regressionsmatrix](MIGRATION_REGRESSION.md)
-- [Filmanifest med SHA-256](baseline/SHA256SUMS)
-- [Vedhæftet plan](PLAN.md)
-
-## Kør arbejdskopien lokalt
-
-```bash
-python -m http.server 8765 --bind 127.0.0.1 --directory app
+```sh
+python -B integration/build_flow.py --profile evidence/bosta70/profile.json
+python -m http.server 8766 --bind 127.0.0.1 --directory app-flow
 ```
 
-Åbn `http://127.0.0.1:8765/` i Chromium. Se fase 3-rapporten for begge testkommandoer og afhængigheder. Fase 1-prøverne kan køres fra commit `4796aae`.
+Åbn [den lokale app](http://127.0.0.1:8766/). Vent på **Klar til offlinebrug**. Ved opdatering skal browserprofil, protokol, værtsnavn, port og sti være de samme som før. Gem først hver sag via **Pakning → Hent hele sagen · redigérbar HTML**. Behold den tidligere servermappe.
 
-## Kør referencerne lokalt
+### Termux
 
-**Automatiske prøver.** Kør fra projektroden med Python, Playwright og Chromium. Testen starter en kortlivet loopback-server på en ledig port, bruger friske browserkontekster og opdaterer de syntetiske fixtures og `tests/test-run.json`.
-
-```bash
-sha256sum -c baseline/SHA256SUMS
-python tests/baseline.py
+```sh
+python -B integration/package_termux.py
 ```
 
-Brug `python tests/baseline.py --chromium /sti/til/chromium` hvis Chromium findes et andet sted. Brug `--only skitse_mouse` eller tilsvarende gruppenavn for en enkelt prøve. Før en ny kørsel kan fixture-filerne kopieres, hvis den nuværende filidentitet eller de aktuelle billeder skal beholdes til direkte sammenligning.
+Kommandoen bygger fra kilderne i en tom mappe, kontrollerer filerne og skriver `dist/SkitseBraet-Termux.zip`. [Vejledning til telefonen](termux/TERMUX.txt). Serveren lytter kun på 127.0.0.1 og kontrollerer filernes SHA-256 før start. Tilbagevenden til tidligere serverfiler gendanner ikke sagsdata.
 
-**Manuel reference.** Kør i en ny, lokal browserprofil og vælg en ledig localhost-port. Åbn SkitseBræt på mappens rod-URL, så service workerens navigation matcher dens scope.
+## Hvor skal jeg ændre noget?
 
-```bash
-python -m http.server 8765 --bind 127.0.0.1 --directory baseline
-```
-
-- SkitseBræt på `http://127.0.0.1:8765/SkitseBraet/`
-- StilladsSkitse på `http://127.0.0.1:8765/StilladsSkitse-v3.html`
-
-## Syntetiske testdata
-
-| Fil | Indhold |
+| Område | Kilde |
 | --- | --- |
-| [SkitseBræt v1 HTML](fixtures/skitsebraet/drawing-v1.html) | To mållinjer ved 1:50, eget dansk mål, skift til 1:100, delvist og helt maskeret streg |
-| [SkitseBræt tomt v1-ark](fixtures/skitsebraet/blank-after-reset-v1.html) | Portabel kopi efter blankt ark ved 1:50 |
-| [SkitseBræt IndexedDB-snapshot](fixtures/skitsebraet/indexeddb-v1.json) | Faktiske records med den blanke handling i Gendan-grenen og den aktive tegning ved cursor 7 |
-| [SkitseBræt PNG](fixtures/skitsebraet/drawing.png) | Original PNG-eksport til sammenligning |
-| [StilladsSkitse JSON](fixtures/stilladsskitse/project.skitse.json) · [HTML](fixtures/stilladsskitse/project-offline.html) | Samme syntetiske fagplan med native og portable eksport |
-| [StilladsSkitse localStorage](fixtures/stilladsskitse/localstorage.json) | Aktuel fagplan, målkladde og præferencer som de lokale værdier |
-| [StilladsSkitse modelresultat](fixtures/stilladsskitse/model-reference.json) · [Højde](fixtures/stilladsskitse/height-reference.json) | Sammenligningsgrundlag for koordinater, fag, højder, åbne punkter, noter og pakkeliste |
-| [Plan](fixtures/stilladsskitse/view-plan.png) · [Facade](fixtures/stilladsskitse/view-front.png) · [3D](fixtures/stilladsskitse/view-iso.png) · [CSV](fixtures/stilladsskitse/packing.csv) | Originale eksporter til visuel og faglig regression |
+| Tegneark, sagslager, foto, import og eksport | [app/index.template.html](app/index.template.html) |
+| Knapper, mål, gavle, kopiering og pakning | [integration/flow](integration/flow) |
+| Motor og kobling til sagens lager | [build_engine.py](integration/build_engine.py), [engine_bridge.js](integration/engine_bridge.js), [engine_storage.js](integration/engine_storage.js) |
+| Oprindelig motor, der bruges ved hvert byg | [StilladsSkitse-v3.html](baseline/StilladsSkitse-v3.html) |
+| BOSTA 70 | [Profil](evidence/bosta70/profile.json), [katalog](evidence/bosta70/company-catalog.json), [mål og kilder](evidence/bosta70/COMPANY_CATALOG.md), [bilag](evidence/bosta70/PRODUCENTLINKS.md) |
+| Offlineopdatering | [sw.js](app/sw.js), [install.js](app/install.js), [shell.js](integration/flow/shell.js) |
 
-Den fastfrosne kode er på Git-tagget `phase-0-inputs`.
+Redigér kilderne. `app-flow/` og `dist/` gendannes lokalt og er udeladt fra Git. Hæv versionen i [build_flow.py](integration/build_flow.py) ved enhver ændring af appfilerne, også katalogændringer. Bygget stopper ved manglende eller tvetydige indsætningspunkter.
 
-## Tidligere prøveudgivelse 7
+### Data og faglige grænser
 
-[SkitseBraet-proeve-7.zip](SkitseBraet-proeve-7.zip) indeholder den eksisterende app med manuel sammensætning af fag fra firmaets 99 dele. Se [Termux og afprøvning](PROEVEUDGIVELSE.md) og [ændringslog](CHANGELOG-PROEVE.md). Ingen live-publicering; uafklarede BOSTA-montagevalg er fortsat slået fra.
+- Bevar de 99 ID’er. 98 dele kan vælges. Gamle bøjleankre bevares som udgåede. De to rørankre kan vælges særskilt.
+- Kataloget i tegne- og pakkemotoren skal matche brugerfladen. Revisionsmærket gælder delvalget. Gamle rækker beholder navn og revision ved ændringer af nabodele.
+- Valg uden gyldig placering står til afklaring uden for totalen. Ukendte og udgåede dele med placering bevarer antal og markeres.
+- Ved kopiering bruges effektiv længde, dernæst fysisk længde og til sidst betegnelsesmål. 17 poster i Dæk og adgang bruger betegnelsesmålet. Det dokumenterer ingen montagekompatibilitet.
+- Skitsen er ikke en godkendt montageplan. Automatisk valg af uafklarede BOSTA-dele er slået fra. Se [åbne faglige punkter](evidence/bosta70/REVIEW.md).
 
+## Kontrol før ændringer flettes
 
-## SkitseBræt 1.0 · Opgave 2 af 5 · Bygning
+Hurtig kontrol kræver Python og Node.js. Den bygger appen to gange, sammenholder Termux-indhold, kontrollerer katalog og motor og tester gavlgeometri og offlinebeskeder.
 
-[Hent ZIP](SkitseBraet-1.0-opgave-2.zip) · [Start og mobilprøve](BYGNING-OPGAVE-2.md) · [Ændringer](CHANGELOG-BYGNING.md)
+```sh
+python -B tests/check.py --quick
+```
 
-Byg med `python -B integration/build_flow.py` og pak med `python -B integration/package_trial.py`. Testprogrammerne i [testrapporten](tests/trial-release-results.json) kan køres med stien til den udpakkede mappe som argument.
+Browserprøverne kræver også Poppler (`pdftotext` og `pdftoppm`, pakken `poppler-utils` på Debian), Playwright og Chromium. Brug eventuelt et virtuelt Python-miljø.
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m playwright install chromium
+python -B tests/check.py
+```
+
+Sæt eventuelt miljøvariablen `CHROMIUM` til en lokal browserfil. Testene bruger lokale servere og midlertidige browserprofiler. De dækker blandt andet tegning, mobilbredder, fotos, samtidige faner, lagersvigt, offlinebrug, gamle tegninger, HTML-geneksport og PDF-mål.
+
+### Historiske prøver
+
+Kør den udvidede kontrol fra en Git-klon med [den oprindelige revision](https://github.com/ReneLS365/Scaffboard/tree/9846699f93b6e612498361d574ca67fe7be1e398) i historikken.
+
+```sh
+python -B tests/check.py --history
+```
+
+Ved en udpakket kildeudgave kan den oprindelige GitHub-ZIP for samme revision bruges med `--history /sti/til/Scaffboard-main.zip`. Versionerne 6, 7, 8, 11, 12 og 15 kontrolleres med SHA-256 og pakkes kun ud midlertidigt. Brug eventuelt `--jobs 2` på en hurtig maskine. Opdateringsprøverne kører sekventielt.
+
+Før udgivelse på telefonen skal fysisk Samsung/Chrome, kamera, tastatur, genåbning fra Downloads og print ved 100 % kontrolleres særskilt. Kontrollér også opdatering med en gemt sag og genåbning i flytilstand.

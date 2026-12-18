@@ -1,6 +1,7 @@
-exec(open(__file__.replace('bosta_control.py','measure_flow.py')).read().split('with sync_playwright()')[0])
+from runtime import CHROMIUM
+from measure_flow import (Path, expect, s, sync_playwright)
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);c=b.new_context(viewport={'width':390,'height':844});p=c.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.goto(f'http://127.0.0.1:{s.server_port}/');p.wait_for_function('!document.body.inert')
+ b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);c=b.new_context(viewport={'width':390,'height':844});p=c.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.goto(f'http://127.0.0.1:{s.server_port}/');p.wait_for_function('!document.body.inert')
  for k,v in {'length':'12','depth':'8','eave':'5,10','ridge':'7','overhang':'0'}.items():p.locator(f'[data-field="{k}"]').fill(v)
  p.locator('[data-field=centered]').check()
  p.locator('[data-step="1"]').first.click();expect(p.locator('#companyCatalog')).to_contain_text('Ramme 80/70');expect(p.locator('#companyCatalog')).to_contain_text('Gulvplade 250/35');p.locator('#flowLevelSettings > summary').click();p.locator('[data-scenario=roof]').click();p.locator('[data-field="bosta.sections"]').fill('0,66;2;2');p.locator('[data-field="bosta.target"]').fill('5');p.locator('[data-action=generate]').click();assert not p.locator('#flowError').inner_text(),p.locator('#flowError').inner_text()

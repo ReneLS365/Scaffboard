@@ -34,18 +34,4 @@ Alle mål afleveres i mm med angivelse af de flader/punkter, der er målt mellem
 
 ## Testresultater
 
-Se [company-catalog-results.json](../../tests/company-catalog-results.json) for den seneste katalogprøve. Den kontrollerer alle 99 poster og bevaringen af de 97 gamle ID’er, målenheder/status/kilder, mobilvisning og søgning på Ramme 80/70, /70, halvdæk og begge 190 mm-varianter.
-
-Prøven opretter desuden en sag i det tidligere build `e90a8f7`, åbner den i det nye build og sammenligner en faktisk frihåndstegnings journal, hele den native model, workflowdata og BOM. Søgning ændrer ikke sagen. Samme kontrol gentages i en eksporteret HTML i frisk offlinebrowser samt efter genåbning offline.
-
-Browserprøver er Chromium med mobilviewport og simuleret touch. Fysisk Samsung og fysisk producentmatch er uverificeret. Ingen publicering; tidligere ZIP-udgaver er ikke overskrevet.
-
-## Prøveudgivelse 6
-
-Alle 99 dele kan vælges manuelt i det eksisterende fagflow. Faglængderne 3 / 2,5 / 2 / 1,5 / 1,25 / 1 / 0,7 m er tilgængelige. Spørgsmålet om spindelføddernes identifikation og 19 cm er trukket tilbage efter brugerens rettelse; det er ikke en opgave eller en udgivelsesblokering. Gamle sagsdata er bevaret.
-
-## Prøveudgivelse 7: ankervalg og bevarelse
-
-Bøjleanker (`company-074`) er udgået efter firmaets oplysning. Post, ID og gamle sagsantal er bevaret. Nye registreringer tilbyder kun Rør anker alu (`company-075`) og Rør anker stål (`company-076`) som ankertyper. Pakkelisten viser Bøjleanker (udgået), uden automatisk erstatning. Der er fortsat 99 katalogposter, heraf 98 til nye valg.
-
-Berørte delevalg ved mål-/fagændringer gemmes særskilt med oprindelse og årsag. Kun placerede valg summeres; ingen katalogmål er aktiveret som montageautomatik.
+[Katalogtesten](../../tests/company_catalog_dimensions.py) kontrollerer de 99 ID’er, målenheder, kilder, statustyper og søgning.

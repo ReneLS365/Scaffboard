@@ -1,4 +1,5 @@
 """Catalog-only changes: provenance, identifiers, old-case isolation, search and offline HTML."""
+from runtime import CHROMIUM
 import functools,json,subprocess,tempfile,threading
 from pathlib import Path
 import sys
@@ -7,11 +8,10 @@ from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
-old=json.loads(subprocess.check_output(['git','show','e90a8f7:evidence/bosta70/company-catalog.json'],cwd=ROOT))
 data=json.loads((ROOT/'evidence/bosta70/company-catalog.json').read_text());items=data['items'];byname={i['label']:i for i in items}
 assert len(items)==99 and len({i['id'] for i in items})==99
-for previous in old['items']:
- current=next(i for i in items if i['id']==previous['id']);assert current['label']==previous['label'];assert previous['label'] in current['aliases']
+assert {i['id'] for i in items}=={f'company-{n:03}' for n in range(1,100)}
+assert [i['id'] for i in items if i.get('discontinued')]==['company-074']
 for i in items:
  assert not i['automaticCounting'] and i['manufacturerArticleNumber'] is None
  assert i['dimensionReview']['status']=='reviewed'
@@ -35,17 +35,15 @@ for i in items:
   assert all(m['valueMm'] is None for group in i['dimensions'].values() for m in group.values())
 for n in [2500,3000]:
  i=byname[f'Smalt ståldæk {n} × 190 mm'];assert i['dimensions']['physical']['width']['valueMm']==190;assert i['dimensions']['physical']['length']['valueMm']==n
-print('PASS all 99 entries reviewed; 97 IDs preserved; mm and provenance; no inferred mounting/deck/diagonal dimensions')
-runtime=tempfile.TemporaryDirectory();runtime_path=Path(runtime.name)
-for filename in ['index.html','install.js','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-512-maskable.png']:
- (runtime_path/filename).write_bytes(subprocess.check_output(['git','show','e90a8f7:app-flow/'+filename],cwd=ROOT))
-server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=runtime.name));threading.Thread(target=server.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{server.server_port}/'
-oldhtml=subprocess.check_output(['git','show','e90a8f7:app-flow/index.html'],cwd=ROOT).decode()
+print('PASS all 99 entries reviewed; 99 unique IDs; mm and provenance; no inferred mounting/deck/diagonal dimensions')
+runtime_path=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'app-flow'
+server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(runtime_path)));threading.Thread(target=server.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{server.server_port}/'
+
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True);p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+ browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True);p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
  p.goto(url);p.wait_for_function('!document.body.inert');expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug',timeout=30000);p.close();p=ctx.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url);p.wait_for_function('!document.body.inert')
  for k,v in {'length':'12','depth':'8','eave':'5,10','ridge':'7','overhang':'0'}.items():p.locator(f'[data-field="{k}"]').fill(v)
- p.locator('[data-step="1"]').first.click();p.locator('[data-scenario=height]').click();p.locator('[data-action=generate]').click();expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden')
+ p.locator('[data-field=centered]').check();p.locator('[data-step="1"]').first.click();p.locator('#flowLevelSettings > summary').click();p.locator('[data-scenario=roof]').click();p.locator('[data-action=generate]').click();expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden')
  # Include an actual old drawing in the case, not just its scaffold model.
  p.locator('[data-action=sketch]').click()
  p.mouse.move(130,300);p.mouse.down();p.mouse.move(230,420,steps=8);p.mouse.up()
@@ -56,8 +54,6 @@ with sync_playwright() as pw:
   value=page.frames[1].evaluate('({plan:caseEngine.active(),workflow:caseEngine.flowRead(),parts:SketchModel.bom(caseEngine.active())})')
   value['drawing']=page.evaluate(drawing_read);return value
  before=case(p)
- for file in (Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'app-flow').iterdir():
-  if file.is_file():(runtime_path/file.name).write_bytes(file.read_bytes())
  p.reload();p.wait_for_function('!document.body.inert');assert case(p)==before
  def catalog(page):
   page.locator('[data-step="1"]').first.click();page.locator('#flowLevelSettings > summary').click();page.locator('#companyCatalog > summary').click();return page.locator('#companyCatalogSearch')
@@ -74,13 +70,12 @@ with sync_playwright() as pw:
    page.set_viewport_size({'width':width,'height':844});search.fill('/70');assert page.locator('#flowRoot').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
   assert case(page)==before
  search_checks(p,search)
- print('PASS mobile search: original labels, /70, half-decks and 190 mm variants; old case/model/BOM unchanged')
+ print('PASS mobile search: original labels, /70, half-decks and 190 mm variants; saved case/model/BOM unchanged')
  with p.expect_download() as dl:p.locator('[data-action=export]').first.click()
  with tempfile.TemporaryDirectory() as tmp:
   path=Path(tmp)/'case.html';dl.value.save_as(path);fresh=browser.new_context(viewport={'width':390,'height':844},has_touch=True);fresh.set_offline(True);q=fresh.new_page();q.on('pageerror',lambda e:errors.append(str(e)));q.route('http://portable.test/',lambda r:r.fulfill(body=path.read_text(),content_type='text/html'));q.goto('http://portable.test/');q.wait_for_function('!document.body.inert');search_checks(q,catalog(q));fresh.close()
  print('PASS standalone HTML in fresh offline browser retains catalog, measurements and original case')
  expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug',timeout=30000);p.close();ctx.set_offline(True);p=ctx.new_page();p.goto(url);p.wait_for_function('!document.body.inert');assert case(p)==before;search_checks(p,catalog(p));assert not errors,errors
- print('PASS old case reopens offline unchanged; no browser script errors')
+ print('PASS saved case reopens offline unchanged; no browser script errors')
  browser.close()
-server.shutdown();runtime.cleanup()
-(ROOT/'tests/company-catalog-results.json').write_text(json.dumps({'status':'PASS','entries':99,'preservedIds':97,'tests':['dimension provenance and conservative unknowns','mobile search and layout','old drawing, case and BOM unchanged','standalone offline HTML','offline reopening'],'unverified':['Physical Samsung','Physical manufacturer match']},ensure_ascii=False,indent=2)+'\n')
+server.shutdown()

@@ -1,4 +1,5 @@
 """Building-first copy: complete mobile case, stale proposals, isolation and offline restore."""
+from runtime import CHROMIUM
 import sys,tempfile,threading,functools,json
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -19,7 +20,7 @@ def step(p,n):click(p,f'[data-step="{n}"]')
 def saved(p):expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden')
 def state(p):return p.frames[1].evaluate('caseEngine.flowRead()')
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
+ browser=pw.chromium.launch(executable_path=CHROMIUM,headless=True,args=['--no-sandbox'])
  ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True)
  p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url);ready(p)
  expect(p.locator('#flowRoot h1')).to_have_text('Tilføj bygning')
@@ -100,8 +101,8 @@ with sync_playwright() as pw:
  # Undo a shape change while the sixth side is selected.
  step(p,0);p.locator('[data-field=shape]').select_option('rect');p.locator('[data-field=shape]').select_option('l');click(p,'button[data-side="5"]');click(p,'[data-action=undo]');expect(p.locator('[data-field=shape]')).to_have_value('rect')
  # Original native project is preserved when a building-first case is added.
- from phase4 import PLAN
- from phase2 import import_file
+ PLAN=json.loads((ROOT/'fixtures/stilladsskitse/project.skitse.json').read_text())
+ from journal import import_file
  click(p,'[data-action=cases]');expect(p.locator('#flowRoot h1')).to_have_text('Dine sager');click(p,'[data-action=files]')
  old={'version':2,'id':'legacy-flow-test','steps':[],'cursor':-1,'scaffold':{'version':1,'active':PLAN['id'],'projects':[PLAN],'drafts':[],'prefs':{}}}
  import_file(p,'legacy.json',json.dumps(old).encode());p.wait_for_url('**/?skitse=legacy-flow-test');ready(p)
@@ -115,4 +116,3 @@ with sync_playwright() as pw:
  assert not errors,errors
  browser.close()
 server.shutdown()
-(ROOT/'tests/building-flow-results.json').write_text(json.dumps({'passed':results,'unverified':['Physical Samsung/Chrome','Physical print at 100%','Direct Android file opening']},ensure_ascii=False,indent=2)+'\n')

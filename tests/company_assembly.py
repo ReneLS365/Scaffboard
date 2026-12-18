@@ -1,4 +1,5 @@
 """Release checks through the mobile UI, persisted bay model and standalone offline HTML."""
+from runtime import CHROMIUM
 from pathlib import Path
 import functools,threading,tempfile,json,sys
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -9,7 +10,7 @@ class Q(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=str(APP)));threading.Thread(target=s.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);c=b.new_context(viewport={'width':390,'height':844},has_touch=True);p=c.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)));url=f'http://127.0.0.1:{s.server_port}/';p.goto(url);p.wait_for_function('!document.body.inert')
+ b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);c=b.new_context(viewport={'width':390,'height':844},has_touch=True);p=c.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)));url=f'http://127.0.0.1:{s.server_port}/';p.goto(url);p.wait_for_function('!document.body.inert')
  def step(n):p.locator(f'[data-step="{n}"]').first.click()
  def fill(k,v):p.locator(f'[data-field="{k}"]').fill(v)
  def no_error():assert not p.locator('#flowError').inner_text(),p.locator('#flowError').inner_text()
@@ -48,7 +49,7 @@ with sync_playwright() as pw:
  expected=model()['runs'];expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden')
  # Rendering all three uses the same bay/level data.
  for v in ['plan','front','iso']:
-  p.locator(f'[data-view={v}]').first.click();p.wait_for_timeout(150);assert model()['runs']==expected;p.screenshot(path='/tmp/skitsebraet-trial-'+v+'.png');p.locator('#backToDrawing').click()
+  p.locator(f'[data-view={v}]').first.click();p.wait_for_timeout(150);assert model()['runs']==expected;p.locator('#backToDrawing').click()
  for w in [320,390]:
   p.set_viewport_size({'width':w,'height':844});assert p.locator('#flowRoot').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
  step(2)
@@ -67,4 +68,3 @@ with sync_playwright() as pw:
  print('PASS seven bay lengths, 98 selectable catalogue parts, manual counts, company bracing, narrow decks, three views, 320/390px touch, two isolated cases, offline reopen and standalone offline HTML')
  b.close()
 s.shutdown()
-(ROOT/'tests/company-assembly-results.json').write_text(json.dumps({'status':'PASS','application':'skitsebraet-flow-12','sevenBayLengths':True,'catalogChoices':98,'companyBracing':True,'partsOnBayAndLevel':True,'manualPacking':True,'views':['Plan','Facade','3D'],'mobileWidths':[320,390],'simulatedTouch':True,'offlineReopen':True,'twoCasesIsolated':True,'offlineHtml':True,'directFileOpening':'unverified: managed Chromium blocks file URLs','physicalSamsung':'unverified'},indent=2)+'\n')

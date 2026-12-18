@@ -1,4 +1,6 @@
 """Full mobile journey, reconciliation and discontinued anchors on the extracted runtime."""
+from runtime import CHROMIUM
+from runtime import HISTORY
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright,expect
@@ -9,9 +11,9 @@ class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  dest=Path(tmp)
- for n in FILES:(dest/n).write_bytes(subprocess.check_output(['git','show','d5ceda4:app-flow/'+n],cwd=ROOT))
+ for n in FILES:(dest/n).write_bytes((HISTORY/'6'/n).read_bytes())
  server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=tmp));threading.Thread(target=server.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{server.server_port}/'
- browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True);p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('dialog',lambda d:d.accept())
+ browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True);p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('dialog',lambda d:d.accept())
  def ready():p.wait_for_function('!document.body.inert && !!window.flowHost')
  def step(n):p.locator(f'[data-step="{n}"]').first.tap()
  def fill(k,v):p.locator(f'[data-field="{k}"]').fill(v)
@@ -58,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  # A new document can be served before the new worker has activated.
  p.wait_for_function("""async()=>{const r=await navigator.serviceWorker.getRegistration();
   return !r.installing && !r.waiting && r.active?.state==='activated' && r.active===navigator.serviceWorker.controller &&
-    (await caches.keys()).includes('skitsebraet-flow-12')}""")
+    (await caches.keys()).includes(document.querySelector('[name=skitsebraet-shell]').content)}""")
  expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug',timeout=30000)
  print('PASS old anchor retained, labelled discontinued, new registrations blocked; pipe anchor allowed in old case',flush=True)
  p.locator('[data-action=new]').tap();p.wait_for_url('**/?skitse=*');ready();newurl=p.url;assert newurl!=oldurl
@@ -119,7 +121,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  step(1);p.locator('[data-action=generate]').tap();clean();p.locator('[data-action=generate]').tap();clean();step(2);assert totals(p)==expected
  for w in [320,390,430]:
   p.set_viewport_size({'width':w,'height':844});assert p.locator('#flowRoot').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
- step(1);p.set_viewport_size({'width':390,'height':844});p.locator('#assemblyPanel').scroll_into_view_if_needed();p.screenshot(path='/tmp/mobile-choices.png');step(2)
+ step(1);p.set_viewport_size({'width':390,'height':844});p.locator('#assemblyPanel').scroll_into_view_if_needed();step(2)
  with p.expect_download() as dl:p.locator('[data-action=export]').first.tap()
  exported=dest/'final.html';dl.value.save_as(exported);check_html(exported,expected,[]);saved();newmodel=model()
  p.goto(oldurl);ready();assert model()==old;step(2);assert totals(p)==oldtot
@@ -129,4 +131,3 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  assert not errors,errors
  print('PASS mobile widths, two isolated cases, offline reopening and matching portable HTML totals',flush=True)
  browser.close();server.shutdown()
-(ROOT/'tests/mobile-choices-results.json').write_text(json.dumps({'status':'PASS','application':'skitsebraet-flow-12','handCount':counted,'oldAnchors':oldtot,'exportChecks':['complete runs including placements','unresolved list including quantities and origin','edited HTML offline','legacy ID and label'],'base':'d5ceda4','checks':['realistic touch journey and corner drag','two bays and two levels','inline correction','hand-counted distinct 190mm and /35 variants','both pipe anchors','old discontinued anchor retained; new blocked','dimension/length/removal reconciliation','persisted unresolved choices and explicit decisions','repeated recalculation without duplication','two cases isolated','offline reopen','resolved and unresolved HTML export'],'mobileWidths':[320,390,430],'physicalSamsung':'unverified','directAndroidHtml':'unverified','physicalPrint100Percent':'unverified'},indent=2)+'\n')
