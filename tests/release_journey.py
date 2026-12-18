@@ -1,7 +1,7 @@
-"""One continuous touch case, then two portable generations with no server or shared storage."""
-from pathlib import Path
+from runtime import CHROMIUM
+import mobile as ui
+from mobile import (Path, act, add, cell, check, choose, eng, errors, field, fill, generate, json, loc, ok, ready, review, runs, saved, server, state, step, sync_playwright, sys, tap, totals, url)
 import hashlib
-exec(Path(__file__).with_name('packing_task4.py').read_text().split('\nwith sync_playwright() as pw:')[0])
 out=Path(sys.argv[2]).resolve();out.mkdir(exist_ok=True)
 def capture(page,path):
  with page.expect_download() as dl:page.locator('[data-action=export]').first.click()
@@ -18,32 +18,31 @@ def compare(page,counts):
  totals(counts)
  assert page.locator('#assemblyReview li').count()==1
 def open_export(kind,path):
- global p
  factory=getattr(pw,kind)
  # A completely new browser process and context per generation.
- b=factory.launch(**({'executable_path':'/usr/bin/chromium','args':['--no-sandbox']} if kind=='chromium' else {}))
+ b=factory.launch(**({'executable_path':CHROMIUM,'args':['--no-sandbox']} if kind=='chromium' else {}))
  c=b.new_context(offline=True,viewport={'width':390,'height':844})
- p=c.new_page();net=[]
+ ui.p=c.new_page();net=[]
  if kind=='chromium':
-  p.route('https://empty.test/',lambda r:r.fulfill(body='<!doctype html>',content_type='text/html'))
-  p.goto('https://empty.test/')
-  address=p.evaluate("s=>URL.createObjectURL(new Blob([s],{type:'text/html;charset=utf-8'}))",path.read_text())
+  ui.p.route('https://empty.test/',lambda r:r.fulfill(body='<!doctype html>',content_type='text/html'))
+  ui.p.goto('https://empty.test/')
+  address=ui.p.evaluate("s=>URL.createObjectURL(new Blob([s],{type:'text/html;charset=utf-8'}))",path.read_text())
  else:address=path.as_uri()
- p.on('request',lambda r:net.append(r.url) if r.url.startswith(('http:','https:')) else None)
- p.goto(address,timeout=60000);ready(p);p.set_default_timeout(30000)
- assert p.evaluate('!navigator.onLine') and not net,net
+ ui.p.on('request',lambda r:net.append(r.url) if r.url.startswith(('http:','https:')) else None)
+ ui.p.goto(address,timeout=60000);ready(ui.p);ui.p.set_default_timeout(30000)
+ assert ui.p.evaluate('!navigator.onLine') and not net,net
  return b
 with sync_playwright() as pw:
  if '--resume' not in sys.argv:
-  browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-  c=browser.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,permissions=['clipboard-write','clipboard-read'])
-  p=c.new_page();p.goto(url);ready(p);p.set_default_timeout(30000)
+  ui.browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox'])
+  c=ui.browser.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,permissions=['clipboard-write','clipboard-read'])
+  ui.p=c.new_page();ui.p.goto(url);ready(ui.p);ui.p.set_default_timeout(30000)
   field('job').select_option('facade');fill(name='Separat',length=8,depth=6,eave=4,overhang=0)
-  step(1);fill(work=4);generate();add(76,123);step(2);saved();totals({76:123});other=p.url
-  tap('[data-action=new]');p.wait_for_url('**/?skitse=*');p.wait_for_function('!document.body.inert && !!window.flowHost');main=p.url
+  step(1);fill(work=4);generate();add(76,123);step(2);saved();totals({76:123});other=ui.p.url
+  tap('[data-action=new]');ui.p.wait_for_url('**/?skitse=*');ui.p.wait_for_function('!document.body.inert && !!window.flowHost');main=ui.p.url
   field('job').select_option('other');fill(name='Prøvehus',length=9,depth=6,eave=4,overhang=0)
   loc('#measurePlan').evaluate("e=>e.scrollIntoView({block:'center'})")
-  rect=loc('[data-corner="2"]').bounding_box();cd=c.new_cdp_session(p)
+  rect=loc('[data-corner="2"]').bounding_box();cd=c.new_cdp_session(ui.p)
   for event,delta in [('touchStart',0),('touchMove',16),('touchEnd',None)]:
    points=[] if delta is None else [dict(x=rect['x']+rect['width']/2+delta,y=rect['y']+rect['height']/2+delta)]
    cd.send('Input.dispatchTouchEvent',dict(type=event,touchPoints=points))
@@ -82,30 +81,25 @@ with sync_playwright() as pw:
    choose(i);check(counts,name,pending=1,legacy=False)
   saved();placements=runs();pending=review();saved_state=state()
   assert len(pending)==1 and pending[0]['part']['qty']==3
-  p.goto(other);p.wait_for_function('!document.body.inert');step(2);totals({76:123})
-  p.goto(main);p.wait_for_function('!document.body.inert');compare(p,{99:6,75:6,76:4})
-  capture(p,out/'case.html')
+  ui.p.goto(other);ui.p.wait_for_function('!document.body.inert');step(2);totals({76:123})
+  ui.p.goto(main);ui.p.wait_for_function('!document.body.inert');compare(ui.p,{99:6,75:6,76:4})
+  capture(ui.p,out/'case.html')
   (out/'model.json').write_text(json.dumps([saved_state,placements,pending]))
-  browser.close()
+  ui.browser.close()
   ok('Touch, separate case 123, two buildings, whole case 9 -> 19 -> 14 -> 16, facades 5 + 7 + 4 + 0, pending 3, clipboard')
  server.shutdown();server.server_close()
  print('Server stopped',flush=True)
- for kind in ['chromium','firefox']:
-  if '--only-firefox' in sys.argv and kind=='chromium':continue
+ for kind in (['chromium','firefox'] if '--firefox' in sys.argv else ['chromium']):
   saved_state,placements,pending=json.loads((out/'model.json').read_text())
   b=open_export(kind,out/'case.html')
-  compare(p,{99:6,75:6,76:4})
+  compare(ui.p,{99:6,75:6,76:4})
   loc('[data-step="1"]').click();loc('[data-assembly=edit]').click()
   loc('#assemblyQty').fill('4');loc('[data-assembly=add]').click()
   updated=runs();placements[0]['bays'][0]['parts']['0']['added'][0]['qty']=4
   assert updated==placements
-  compare(p,{99:8,75:6,76:4})
-  second=capture(p,out/(kind+'-v2.html'));b.close()
+  compare(ui.p,{99:8,75:6,76:4})
+  second=capture(ui.p,out/(kind+'-v2.html'));b.close()
   assert second!=hashlib.sha256((out/'case.html').read_bytes()).hexdigest()
-  b=open_export(kind,out/(kind+'-v2.html'));compare(p,{99:8,75:6,76:4});b.close()
+  b=open_export(kind,out/(kind+'-v2.html'));compare(ui.p,{99:8,75:6,76:4});b.close()
   ok(kind+' offline re-export 16 -> 18, exact dimensions, placements and pending')
  assert not errors,errors
-if len(checks)==3:
- (ROOT/'tests/release-journey.json').write_text(json.dumps({'checks':checks,'errors':errors,
-  'dimensionsMetres':[saved_state['input'][key] for key in ['length','depth']],
-  'files':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in out.glob('*.html')}},indent=2)+'\n')

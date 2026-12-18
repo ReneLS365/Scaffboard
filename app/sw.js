@@ -1,8 +1,8 @@
-const cacheName = 'skitsebraet-shell-9';
+const cacheName = '@@VERSION@@';
 const scope = new URL(self.registration.scope);
 const files = new Map([
     ['./', /^(text\/html|application\/xhtml\+xml)$/i],
-    ['./install.js?v=3', /^(text|application)\/(javascript|ecmascript)$/i],
+    ['./install.js?v=5', /^(text|application)\/(javascript|ecmascript)$/i],
     ['./manifest.webmanifest', /^application\/(manifest\+json|json)$/i],
     ['./icon-192.png', /^image\/png$/i],
     ['./icon-512.png', /^image\/png$/i],
@@ -60,11 +60,11 @@ self.addEventListener('activate', event => {
     event.waitUntil((async () => {
         await self.clients.claim();
         for (const key of await caches.keys()) {
-            if (!key.startsWith('skitsebraet-shell-') || key === cacheName) continue;
+            if (!key.startsWith('skitsebraet-flow-') || key === cacheName) continue;
             const old = await caches.open(key);
             const requests = await old.keys();
             for (const request of requests) {
-                if (files.has(request.url) || request.url === new URL('./install.js?v=2', scope).href) await old.delete(request);
+                if (files.has(request.url) || [2,3,4].some(v => request.url === new URL('./install.js?v=' + v, scope).href)) await old.delete(request);
             }
             if (!(await old.keys()).length) await caches.delete(key);
         }

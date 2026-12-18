@@ -30,7 +30,7 @@ window.addEventListener('appinstalled', () => {
 const offlineState = document.getElementById('offlineState');
 if ('serviceWorker' in navigator) {
     const workers = navigator.serviceWorker;
-    let reloadTimer;
+    let reloadTimer, readinessTimer, attempts = 0;
     const pageVersion = document.querySelector('meta[name="skitsebraet-shell"]').content;
 
     // A populated cache can belong to a worker that has not taken control yet.
@@ -38,16 +38,25 @@ if ('serviceWorker' in navigator) {
     async function checkOfflineState() {
         const registration = await workers.ready;
         const controller = workers.controller;
-        if (!controller || registration.active !== controller) return;
+        clearTimeout(readinessTimer);
+        if (!controller) return;
+        // controllerchange may arrive before the registration reflects the new worker.
+        if (registration.active !== controller || controller.state === 'installed') {
+            readinessTimer = setTimeout(checkOfflineState, 250);
+            return;
+        }
         if (controller.state === 'activating') {
             controller.addEventListener('statechange', checkOfflineState, { once: true });
             return;
         }
-        if (controller.state === 'activated') controller.postMessage({ type: 'offline-readiness' });
+        if (controller.state === 'activated') {
+            if (++attempts < 6) readinessTimer = setTimeout(checkOfflineState, 1000);
+            controller.postMessage({ type: 'offline-readiness' });
+        }
     }
 
     function reloadWhenIdle(controller, version) {
-        if (workers.controller !== controller) return;
+        if (workers.controller !== controller || version === pageVersion) return;
         const key = 'skitsebraet.reloaded.' + version;
         try {
             if (sessionStorage.getItem(key)) return;
@@ -64,6 +73,7 @@ if ('serviceWorker' in navigator) {
     }
 
     workers.addEventListener('controllerchange', () => {
+        attempts = 0;
         offlineState.textContent = 'Klargør offlinebrug …';
         checkOfflineState();
         clearTimeout(reloadTimer);
@@ -73,11 +83,12 @@ if ('serviceWorker' in navigator) {
         const { type, version } = event.data || {};
         if (event.source !== workers.controller) return;
         if (type === 'offline-readiness' && version === pageVersion) {
+            clearTimeout(readinessTimer);
             offlineState.textContent = 'Klar til offlinebrug';
             return;
         }
         if (type !== 'skitsebraet-shell-version' || typeof version !== 'string' ||
-            !/^skitsebraet-shell-\d+$/.test(version)) return;
+            !/^skitsebraet-(?:shell|flow)-\d+$/.test(version)) return;
         clearTimeout(reloadTimer);
         reloadWhenIdle(event.source, version);
     });

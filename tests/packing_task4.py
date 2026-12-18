@@ -1,63 +1,31 @@
-"""Case-wide packing regression. Reuse the task 3 mobile UI and server helpers."""
-from pathlib import Path
-exec(Path(__file__).with_name('stillads_task3.py').read_text().split('with sync_playwright() as pw:')[0])
-
-def choose(index):
- p.locator('[data-pack-scope]').nth(index).tap()
-def copy_list(fallback=False):
- tap('[data-pack-copy]')
- if fallback:
-  field=loc('#packFallback');expect(field).to_be_visible()
-  assert field.evaluate('e=>e.selectionStart===0 && e.selectionEnd===e.value.length')
-  return field.input_value()
- expect(loc('#packFeedback')).to_have_text('Pakkelisten er kopieret.')
- return p.evaluate('navigator.clipboard.readText()')
-def check(want,scope,*,pending=0,fallback=False,legacy=True):
- totals(want);layout()
- expect(loc('#manualPacking h2')).to_have_text(scope)
- if want:expect(loc('#packTotal')).to_have_text(str(sum(want.values()))+' stk.')
- else:expect(loc('#manualPacking')).to_contain_text('Ingen dele valgt')
- text=copy_list(fallback)
- lines=text.splitlines()
- assert lines[:2]==['Pakkeliste · '+loc('#packOverview h1').inner_text(),scope],text
- if want:assert lines[2]=='I alt '+str(sum(want.values()))+' stk.',text
- else:assert lines[2]=='Ingen dele valgt'
- shown=[row.locator('.part-total').inner_text()+' × '+row.locator('.pack-name').inner_text()+' · '+row.locator('small').first.inner_text() for row in p.locator('#manualPacking tbody tr').all()]
- assert lines[4:4+len(shown)]==shown,(text,shown)
- assert len([l for l in text.split('Til afklaring')[0].split('Ældre tillæg')[0].splitlines() if ' × ' in l])==len(want)
- assert ('Til afklaring · ikke med i totalen' in text)==bool(pending)
- if pending:
-  assert 'Gælder hele sagen · '+str(pending)+' valg' in text
-  assert p.locator('#assemblyReview li').count()==pending
- if legacy:assert '90 × Ældre tillæg' in text.split('Ældre tillæg uden placering')[1]
- return text
-
+from runtime import CHROMIUM
+import mobile as ui
+from mobile import (HISTORY, act, add, cell, check, choose, download, eng, errors, expect, field, fill, generate, layout, loc, ok, ready, review, runs, saved, server, step, sync_playwright, tap, totals, url)
 def standalone(content,want,expected,model):
- global p
- original=p
- f=browser.new_context(offline=True,has_touch=True,viewport={'width':320,'height':750})
- p=f.new_page()
- p.route('https://empty.test/',lambda r:r.fulfill(body='<!doctype html>',content_type='text/html'))
- p.goto('https://empty.test/')
- blob=p.evaluate("s=>URL.createObjectURL(new Blob([s],{type:'text/html;charset=utf-8'}))",content.decode())
- p.goto(blob);ready(p)
+ original=ui.p
+ f=ui.browser.new_context(offline=True,has_touch=True,viewport={'width':320,'height':750})
+ ui.p=f.new_page()
+ ui.p.route('https://empty.test/',lambda r:r.fulfill(body='<!doctype html>',content_type='text/html'))
+ ui.p.goto('https://empty.test/')
+ blob=ui.p.evaluate("s=>URL.createObjectURL(new Blob([s],{type:'text/html;charset=utf-8'}))",content.decode())
+ ui.p.goto(blob);ready(ui.p)
  assert eng('caseEngine.snapshot().projects')==model
  step(2)
- p.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true})")
+ ui.p.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true})")
  assert check(want,'Hele sagen',pending=1,fallback=True)==expected
  step(1);add(76,1);step(2);totals({**want,76:want[76]+1})
- f.close();p=original
+ f.close();ui.p=original
 
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- c=browser.new_context(viewport={'width':320,'height':780},is_mobile=True,has_touch=True,permissions=['clipboard-write','clipboard-read'])
- p=c.new_page();p.goto(url);ready(p);step(2)
+ ui.browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox'])
+ c=ui.browser.new_context(viewport={'width':320,'height':780},is_mobile=True,has_touch=True,permissions=['clipboard-write','clipboard-read'])
+ ui.p=c.new_page();ui.p.goto(url);ready(ui.p);step(2)
  check({},'Hele sagen',legacy=False)
  expect(loc('#offlineState')).to_have_text('Klar til offlinebrug')
  step(0);field('job').select_option('facade');fill(name='Anden sag',length=8,depth=6,eave=4,overhang=0)
  step(1);fill(work=4);generate();add(76,123);step(2);saved()
  separate=check({76:123},'Hele sagen',legacy=False)
- other=p.url;tap('[data-action=new]');p.wait_for_url('**/?skitse=*');p.wait_for_function('!document.body.inert && !!window.flowHost');main=p.url
+ other=ui.p.url;tap('[data-action=new]');ui.p.wait_for_url('**/?skitse=*');ui.p.wait_for_function('!document.body.inert && !!window.flowHost');main=ui.p.url
  ok('Empty case, actual Chromium clipboard and separate 123-piece case')
  field('job').select_option('other');fill(name='Torvet 10',length=8,depth=8,eave=4,overhang=0)
  step(1)
@@ -90,15 +58,15 @@ with sync_playwright() as pw:
  all_parts={99:3,16:3,75:27,98:5,25:6,76:8}
  original=check(all_parts,'Hele sagen')
  assert 'Mål ikke verificeret' in original
- assert [int(x) for x in p.locator('#packScopes b').all_inner_texts()]==[52,20,11,10,0,11]
+ assert [int(x) for x in ui.p.locator('#packScopes b').all_inner_texts()]==[52,20,11,10,0,11]
  assert loc('#packingLegacy li').text_content().endswith('90 × Ældre tillæg · Ikke placeret')
  tap('[data-part-id=company-075] summary')
- origin=p.locator('[data-part-id=company-075] li').all_inner_texts()
+ origin=ui.p.locator('[data-part-id=company-075] li').all_inner_texts()
  assert origin==['Plan 1 · Huse · Torvet 10 · Side A · fag 1 · niveau 1 · 4 stk.',
                  'Plan 1 · Huse · Torvet 10 · Side B · fag 2 · niveau 2 · 2 stk.',
                  'Plan 1 · Huse · Anneks · Side A · fag 1 · niveau 1 · 10 stk.',
                  'Uden facade · Plan 2 · Løst · Frit fag · fag 1 · niveau 1 · 11 stk.'],origin
- layout();p.screenshot(path='/tmp/pack4.png')
+ layout()
  for i,(name,want) in enumerate([('Torvet 10 · Side A',{99:2,16:3,75:4,98:5,25:6}),('Torvet 10 · Side B',{99:1,76:8,75:2}),('Anneks · Side A',{75:10}),('Anneks · Side B',{})],1):
   choose(i);check(want,'Plan 1 · Huse · '+name)
  choose(5);check({75:11},'Uden facadetilknytning')
@@ -132,26 +100,26 @@ with sync_playwright() as pw:
  choose(2);check({99:1,76:8,75:2,98:5},'Plan 1 · Huse · Torvet 10 · Side B',pending=1)
  ok('Removed bay, 2 pending outside totals, moved 5 once, undo/redo and per-facade case-wide warning')
  saved();projects=eng('caseEngine.snapshot().projects')
- p.close();c.set_offline(True);p=c.new_page();p.goto(main);ready(p);step(2)
+ ui.p.close();c.set_offline(True);ui.p=c.new_page();ui.p.goto(main);ready(ui.p);step(2)
  assert check(restored,'Hele sagen',pending=1)==final
  assert eng('caseEngine.snapshot().projects')==projects
- p.evaluate("""Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new Error('blocked'))}})""")
+ ui.p.evaluate("""Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new Error('blocked'))}})""")
  assert check(restored,'Hele sagen',pending=1,fallback=True)==final
  standalone(download(),restored,final,projects)
- p.goto(other);ready(p);step(2);assert check({76:123},'Hele sagen',legacy=False)==separate
- p.goto(main);ready(p);step(2);assert check(restored,'Hele sagen',pending=1)==final
+ ui.p.goto(other);ready(ui.p);step(2);assert check({76:123},'Hele sagen',legacy=False)==separate
+ ui.p.goto(main);ready(ui.p);step(2);assert check(restored,'Hele sagen',pending=1)==final
  ok('Offline reopening, clipboard, blocked and unavailable fallback, isolated second case, editable standalone Blob')
  c.close()
- c=browser.new_context(service_workers='block',has_touch=True,viewport={'width':320,'height':780},permissions=['clipboard-write','clipboard-read'])
- p=c.new_page();old=subprocess.check_output(['git','show','d5ceda4:app-flow/index.html'],cwd=ROOT)
- p.route(url,lambda r:r.fulfill(body=old,content_type='text/html'));p.goto(url);ready(p)
- fill(length=12,depth=8,eave=4,overhang=0,ridge=6);step(1);tap('[data-scenario=roof]');generate();add(74,7);saved()
- p.unroute(url);p.reload();ready(p);step(1);add(75,2);add(76,3)
- assert not p.locator('#assemblyPart option[value=company-074]').count()
- step(2);legacy=check({74:7,75:2,76:3},'Hele sagen',legacy=False)
- assert '7 × Bøjleanker (udgået)' in legacy
- ok('Legacy registered anchor ID preserved as retired and separate from both pipe anchors')
+ if HISTORY:
+  c=ui.browser.new_context(service_workers='block',has_touch=True,viewport={'width':320,'height':780},permissions=['clipboard-write','clipboard-read'])
+  ui.p=c.new_page();old=(HISTORY/'6/index.html').read_bytes()
+  ui.p.route(url,lambda r:r.fulfill(body=old,content_type='text/html'));ui.p.goto(url);ready(ui.p)
+  fill(length=12,depth=8,eave=4,overhang=0,ridge=6);step(1);tap('[data-scenario=roof]');generate();add(74,7);saved()
+  ui.p.unroute(url);ui.p.reload();ready(ui.p);step(1);add(75,2);add(76,3)
+  assert not ui.p.locator('#assemblyPart option[value=company-074]').count()
+  step(2);legacy=check({74:7,75:2,76:3},'Hele sagen',legacy=False)
+  assert '7 × Bøjleanker (udgået)' in legacy
+  ok('Legacy registered anchor ID preserved as retired and separate from both pipe anchors')
  assert not errors,errors
- browser.close()
+ ui.browser.close()
 server.shutdown()
-(ROOT/'tests/packing-task4-results.json').write_text(json.dumps(dict(passed=checks,whole=all_parts,afterRemoval=removed,afterPlacement=restored,otherCase={76:123},origins075=origin,errors=errors),indent=2,ensure_ascii=False)+'\n')

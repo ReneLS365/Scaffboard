@@ -1,4 +1,6 @@
 """Acceptance checks on an unpacked PWA, including old workflow HTML in an offline Blob."""
+from runtime import CHROMIUM
+from runtime import HISTORY
 import functools,json,sys,tempfile,threading,subprocess
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -80,7 +82,7 @@ def offline_html(content,want,edit=True):
   assert q.frames[1].evaluate('caseEngine.flowRead().input.length')=='14'
  fresh.close()
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox'])
  c=browser.new_context(viewport={'width':360,'height':800},has_touch=True,is_mobile=True)
  p=c.new_page();p.set_default_timeout(10000);p.on('pageerror',lambda e:errors.append(str(e)))
  p.goto(url);ready(p);cd=c.new_cdp_session(p)
@@ -133,7 +135,7 @@ with sync_playwright() as pw:
  step(0)
  for width in [320,360,390,430]:
   p.set_viewport_size({'width':width,'height':800});assert p.locator('#flowRoot').evaluate('e=>e.scrollWidth<=e.clientWidth')
- p.locator('#measurePlan').evaluate("e=>e.scrollIntoView({block:'center'})");p.screenshot(path='/tmp/bygg-L.png')
+ p.locator('#measurePlan').evaluate("e=>e.scrollIntoView({block:'center'})")
  expected=data();expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden');expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug')
  p.close();c.set_offline(True);p=c.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url);ready(p)
  assert data()==expected and lengths()==want
@@ -162,21 +164,21 @@ with sync_playwright() as pw:
  offline_html(export_bytes(p),data())
  ok('Wall shortened 12 to 6 m, 2 retained, 5 pending once after two calculations, offline export includes both')
  c.close()
- # Create a genuine version 7 draft, including a manual part. Compare the old export and upgraded case.
- c=browser.new_context(service_workers='block');p=c.new_page();p.on('pageerror',lambda e:errors.append(str(e)))
- v7=subprocess.check_output(['git','show','ec9e639:app-flow/index.html'],cwd=ROOT)
- p.route(url,lambda r:r.fulfill(body=v7,content_type='text/html'));p.goto(url);ready(p)
- fill(length=12,depth=8,eave=4,ridge=6,overhang='0,3')
- p.locator('[data-step="1"]').first.click();p.locator('[data-scenario=roof]').click();p.locator('[data-action=generate]').click()
- p.locator('#assemblyPart').select_option('company-099');p.locator('#assemblyQty').fill('3');p.locator('[data-assembly=add]').click()
- expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden');prior=data();priorModel=engine('caseEngine.active()')
- assert priorModel['runs'][0]['bays'][0]['parts']['0']['added'][0]['qty']==3
- offline_html(export_bytes(p),prior)
- p.unroute(url);p.reload();ready(p);assert prior==data() and engine('caseEngine.active()')==priorModel
- p.locator('[data-step="2"]').first.click();expect(p.locator('[data-part-id=company-099] .part-total')).to_have_text('3')
- offline_html(export_bytes(p),prior)
+ if HISTORY:
+  # Create a genuine version 7 draft, including a manual part. Compare the old export and upgraded case.
+  c=browser.new_context(service_workers='block');p=c.new_page();p.on('pageerror',lambda e:errors.append(str(e)))
+  v7=(HISTORY/'7/index.html').read_bytes()
+  p.route(url,lambda r:r.fulfill(body=v7,content_type='text/html'));p.goto(url);ready(p)
+  fill(length=12,depth=8,eave=4,ridge=6,overhang='0,3')
+  p.locator('[data-step="1"]').first.click();p.locator('[data-scenario=roof]').click();p.locator('[data-action=generate]').click()
+  p.locator('#assemblyPart').select_option('company-099');p.locator('#assemblyQty').fill('3');p.locator('[data-assembly=add]').click()
+  expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden');prior=data();priorModel=engine('caseEngine.active()')
+  assert priorModel['runs'][0]['bays'][0]['parts']['0']['added'][0]['qty']==3
+  offline_html(export_bytes(p),prior)
+  p.unroute(url);p.reload();ready(p);assert prior==data() and engine('caseEngine.active()')==priorModel
+  p.locator('[data-step="2"]').first.click();expect(p.locator('[data-part-id=company-099] .part-total')).to_have_text('3')
+  offline_html(export_bytes(p),prior)
  assert not errors,errors
- ok('ec9e639 draft and old editable HTML, matching dimensions, three decks, full engine and workflow preserved on upgrade and re-export')
+ if HISTORY:ok('flow-7 draft and old editable HTML, matching dimensions, three decks, full engine and workflow preserved on upgrade and re-export')
  browser.close()
 server.shutdown()
-(ROOT/'tests/building-task2-results.json').write_text(json.dumps({'passed':results,'unverified':['physical Samsung keyboard and Chrome','direct Android file opening','physical print at 100%']},indent=2,ensure_ascii=False)+'\n')

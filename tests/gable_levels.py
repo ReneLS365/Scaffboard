@@ -1,10 +1,11 @@
-"""Confirm edge reference, shared vertical datum and separation from manual parts."""
-from pathlib import Path
-exec(Path(__file__).with_name('stillads_task3.py').read_text().split('with sync_playwright() as pw:')[0])
+from runtime import CHROMIUM
+import mobile as ui
+from mobile import (add, cell, eng, errors, expect, field, fill, generate, loc, ok, ready, review, runs, server, step, sync_playwright, tap, totals, url)
+
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox'])
  c=b.new_context(has_touch=True,is_mobile=True,viewport={'width':390,'height':820})
- p=c.new_page();p.goto(url);ready(p);p.set_default_timeout(20000)
+ ui.p=c.new_page();ui.p.goto(url);ready(ui.p);ui.p.set_default_timeout(20000)
  fill(length=12,depth=8,eave=4,overhang='0,25',ridge='8,25')
  field('centered').check()
  step(1);tap('#flowLevelSettings > summary');fill(**{'bosta.sections':'2;2','bosta.target':'4'})

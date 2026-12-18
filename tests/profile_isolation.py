@@ -1,8 +1,8 @@
-"""No private inputs. Compile in an isolated tree, exercise a profile change on a saved case."""
-from pathlib import Path
+from runtime import CHROMIUM
+import mobile as ui
+from mobile import (Path, Quiet, ROOT, ThreadingHTTPServer, act, cell, download, errors, expect, field, fill, functools, generate, loc, ok, ready, review, runs, saved, step, sync_playwright, tap, threading)
 import tempfile, shutil, base64, json, subprocess, sys, re, io, zipfile
-exec(Path(__file__).with_name('stillads_task3.py').read_text().split('with sync_playwright() as pw:')[0])
-server.shutdown();server.server_close()
+ui.server.shutdown();ui.server.server_close()
 
 def item(i):
     name=f'Syntetisk prøve {i}'
@@ -50,13 +50,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     v1=tree/'one';v2=tree/'two'
     build(v1,[item(i) for i in range(1,5)])
     build(v2,[dict(item(1),label='Ny testtitel',displayName='Ny testtitel'),dict(item(2),discontinued=True),item(4)])
+    template = tree/'app/index.template.html'
+    template.write_text(template.read_text().replace('@@ENGINE@@',''))
+    result = subprocess.run(command+['--profile','test.json','--out',tree/'broken'],cwd=tree,capture_output=True)
+    assert result.returncode and b'@@ENGINE@@' in result.stderr and not (tree/'broken').exists()
     ok('explicit profile required, isolated synthetic builds and decoded engine scan')
     server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(v1)))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     url=f'http://127.0.0.1:{server.server_port}/'
-    b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox'])
     c=b.new_context(has_touch=True,viewport={'width':390,'height':820},service_workers='block',permissions=['clipboard-write','clipboard-read'])
-    p=c.new_page();p.goto(url);ready(p)
+    ui.p=c.new_page();ui.p.goto(url);ready(ui.p)
     field('job').select_option('facade');fill(length=12,depth=8,eave=4,overhang=0)
     step(1);fill(work=4);generate()
     for i in [1,2,3]:choose(i,i)
@@ -65,12 +69,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     rows=before[0]['bays'][0]['parts']['0']['added']
     assert len(pending)==1 and len(rows)==3 and all(r['profileRevision'].startswith('sha256:') for r in rows)
     # Fetch new compiled data at the same origin, leaving IndexedDB intact.
-    p.route(url,lambda r:r.fulfill(body=(v2/'index.html').read_bytes(),content_type='text/html'))
-    p.reload();p.wait_for_function('!!window.flowHost&&!document.body.inert')
+    ui.p.route(url,lambda r:r.fulfill(body=(v2/'index.html').read_bytes(),content_type='text/html'))
+    ui.p.reload();ui.p.wait_for_function('!!window.flowHost&&!document.body.inert')
     assert runs()==before and review()==pending
     step(2);expect(loc('#packTotal')).to_have_text('6 stk.')
     tap('[data-pack-copy]');expect(loc('#packFeedback')).to_have_text('Pakkelisten er kopieret.')
-    text=p.evaluate('navigator.clipboard.readText()')
+    text=ui.p.evaluate('navigator.clipboard.readText()')
     for s in ['Syntetisk prøve 1','Udgået del','Ukendt del-ID','ikke komplet','8 ×']:
         assert s in text
     assert 'Ny testtitel' not in text

@@ -1,5 +1,6 @@
-from pathlib import Path
-exec(Path(__file__).with_name('stillads_task3.py').read_text().split('with sync_playwright() as pw:')[0])
+from runtime import CHROMIUM
+import mobile as ui
+from mobile import (add, download, eng, errors, expect, fill, generate, loc, ok, ready, runs, saved, server, state, step, sync_playwright, tap, totals, url)
 def top(i,value,key='left'):loc(f'[data-gable={key}][data-index="{i}"]').fill(str(value))
 def select(i):loc('#assemblyRun').select_option(index=i)
 def restore():
@@ -9,9 +10,9 @@ def restore():
  assert state()==before and runs()==model
  step(2);totals({75:3})
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox'])
  c=b.new_context(has_touch=True,is_mobile=True,viewport={'width':320,'height':800})
- p=c.new_page();p.goto(url);ready(p);p.set_default_timeout(20000)
+ ui.p=c.new_page();ui.p.goto(url);ready(ui.p);ui.p.set_default_timeout(20000)
  fill(length=12,depth=8,eave=4,overhang=0,ridgePosition=3)
  step(1);expect(loc('#flowResults')).to_contain_text('Kan ikke kontrolleres')
  step(0);fill(ridge='7,5');step(1);tap('#flowLevelSettings > summary');fill(**{'bosta.sections':'2;2','bosta.target':'4'})
@@ -29,23 +30,23 @@ with sync_playwright() as pw:
  assert runs()==model
  ok('Independent gables, missing ridge, top, opening, low section, unchanged native model')
  for view in ['front','iso']:
-  tap('#gablePanel [data-view='+view+']');p.wait_for_timeout(500)
+  tap('#gablePanel [data-view='+view+']');ui.p.wait_for_timeout(500)
   models=eng('caseEngine.flowOverlay()')
   assert [m['profile'][1] for m in models]==[[3,7.5],[5,7.5]],models
   assert any(t['status']=='gap' and t['bay']==1 for t in models[0]['spans'])
   assert eng("""()=>[...document.querySelectorAll('canvas')].some(c=>{if(!c.width||!c.height)return false;const ctx=c.getContext('2d');if(!ctx)return false;const d=ctx.getImageData(0,0,c.width,c.height).data;return d.some((x,i)=>i%4===0&&x===19&&d[i+1]===86&&d[i+2]===178)})"""),errors
   if view=='front':base=models
   else:assert base==models
-  p.screenshot(path='/tmp/gable-'+view+'.png')
+
   tap('#backToDrawing')
  ok('Facade and 3D canvas strokes, identical models, mirrored ridge at 3 and 5 m')
  step(2);totals({75:3});before=state();saved();content=download()
- p.close();c.set_offline(True);p=c.new_page();p.goto(url);ready(p);restore()
+ ui.p.close();c.set_offline(True);ui.p=c.new_page();ui.p.goto(url);ready(ui.p);restore()
  server.shutdown();server.server_close()
- f=b.new_context(offline=True,has_touch=True);p=f.new_page()
- p.route('https://empty.test/',lambda r:r.fulfill(body='<!doctype html>',content_type='text/html'))
- p.goto('https://empty.test/')
- blob=p.evaluate("s=>URL.createObjectURL(new Blob([s],{type:'text/html;charset=utf-8'}))",content.decode())
- p.goto(blob);ready(p);restore();assert not errors,errors
+ f=b.new_context(offline=True,has_touch=True);ui.p=f.new_page()
+ ui.p.route('https://empty.test/',lambda r:r.fulfill(body='<!doctype html>',content_type='text/html'))
+ ui.p.goto('https://empty.test/')
+ blob=ui.p.evaluate("s=>URL.createObjectURL(new Blob([s],{type:'text/html;charset=utf-8'}))",content.decode())
+ ui.p.goto(blob);ready(ui.p);restore();assert not errors,errors
  ok('Offline reopening and editable HTML with both profiles, 3 anchors and unchanged bays')
  b.close()
