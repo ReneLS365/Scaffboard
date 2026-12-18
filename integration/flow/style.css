@@ -32,7 +32,7 @@ body.flow-preview #scaffoldDialog header{flex-wrap:wrap}body.flow-preview #scaff
 #flowRoot #runChoice[hidden],#flowRoot #ridgePosition[hidden]{display:none}
 @media(max-width:600px){#flowRoot #flowPreview{position:static;padding:7px}#flowRoot .building-grid{gap:14px}#flowRoot .building-grid select{padding-inline:6px;font-size:14px}#flowRoot .building-grid .grid{gap:10px}}
 #flowRoot .roof-fields:has(#flowSlopes:empty){display:none}
-#flowRoot .building-grid .building-kind{grid-template-columns:1.45fr 1fr}
+#flowRoot .building-grid .building-kind{grid-template-columns:1fr 1.45fr}
 #flowRoot .building-grid .preview{grid-column:2;grid-row:1 / span 2}
 @media(max-width:600px){
   #flowRoot .building-grid .preview{grid-column:1;grid-row:auto}
@@ -107,3 +107,17 @@ body.flow-preview #scaffoldDialog header{flex-wrap:wrap}body.flow-preview #scaff
 #flowRoot #packFeedback:not(:empty){margin-top:10px}
 #flowRoot #packFallback{font:16px/1.45 system-ui;color:#203e39;border:1px solid #8da49a;background:#f7faf8;border-radius:8px;padding:8px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
 #flowRoot #packGeometry{overflow-wrap:anywhere;padding-top:10px;padding-bottom:10px}
+
+/* Bygning: keep plan targets and side editing together on small screens. */
+#flowRoot .building-grid h3 {margin-bottom:0}
+#flowRoot .building-grid .preview {padding:8px}
+#flowRoot .wall-target {cursor:pointer}
+#flowRoot .wall-target.active .wall-label {fill:#fff;stroke:#214e42;stroke-width:7px}
+#flowRoot .side-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+#flowRoot .side-tabs:has(button:nth-child(5)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+#flowRoot .side-tabs button {min-height:46px;padding:5px;overflow-wrap:anywhere}
+#flowRoot .side-values input::placeholder {color:#58736b}
+#flowRoot #flowMissing + button {width:100%;min-height:50px}
+@media(max-width:500px){
+  #flowRoot .side-tabs.with-types {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
