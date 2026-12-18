@@ -84,6 +84,8 @@ if ('serviceWorker' in navigator) {
         if (event.source !== workers.controller) return;
         if (type === 'offline-readiness' && version === pageVersion) {
             clearTimeout(readinessTimer);
+            // Allow returning to a previously installed content ID after a rollback.
+            try { sessionStorage.removeItem('skitsebraet.reloaded.' + version); } catch {}
             offlineState.textContent = 'Klar til offlinebrug';
             return;
         }
@@ -93,6 +95,12 @@ if ('serviceWorker' in navigator) {
         reloadWhenIdle(event.source, version);
     });
 
+    const refresh = async () => {
+        const registration = await workers.getRegistration();
+        if (registration && !registration.installing) await registration.update();
+    };
+    // A disconnected install may have failed while this tab stayed open.
+    window.addEventListener('online', () => refresh().catch(() => {}));
     workers.register('./sw.js', { updateViaCache: 'none' }).then(checkOfflineState).catch(error => {
         offlineState.textContent = 'Offlineadgang kunne ikke klargøres';
         console.error('Kunne ikke klargøre offlineadgang', error);

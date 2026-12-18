@@ -32,7 +32,15 @@ Kommandoen bygger fra kilderne i en tom mappe, kontrollerer filerne og skriver `
 | BOSTA 70 | [Profil](evidence/bosta70/profile.json), [katalog](evidence/bosta70/company-catalog.json), [mål og kilder](evidence/bosta70/COMPANY_CATALOG.md), [bilag](evidence/bosta70/PRODUCENTLINKS.md) |
 | Offlineopdatering | [sw.js](app/sw.js), [install.js](app/install.js), [shell.js](integration/flow/shell.js) |
 
-Redigér kilderne. `app-flow/` og `dist/` gendannes lokalt og er udeladt fra Git. Hæv versionen i [build_flow.py](integration/build_flow.py) ved enhver ændring af appfilerne, også katalogændringer. Bygget stopper ved manglende eller tvetydige indsætningspunkter.
+Redigér kilderne. `app-flow/` og `dist/` gendannes lokalt og er udeladt fra Git. [build_flow.py](integration/build_flow.py) beregner automatisk et ID fra SHA-256 af appens indhold inklusive katalog, motor og service worker før indsættelse af versionsfelter. De første 128 bit skrives som decimaltal af hensyn til ældre installationer. HTML, service worker og ZIP-filens `VERSION.txt` bruger samme ID. Bygget stopper ved manglende eller tvetydige indsætningspunkter.
+
+Service workeren kontrollerer filtype, adresse og SHA-256 for alle seks appfiler før aktivering. Ved afbrudt hentning kan den installerede version fortsat åbnes offline. En åben fane venter med at genindlæse, mens sagen gemmes. Oprydning gælder kun tidligere appfiler med matchende version og sti i Cache Storage. Sager og fotos i IndexedDB berøres ikke. På Termux skal den nye ZIP først pakkes ud og serveres på den hidtidige adresse.
+
+### GitHub og liveudgivelse
+
+1. Indstil GitHub Pages til `release` og `/(root)`. Stop før fletning, hvis Pages bruger `main`, eller hvis en anden arbejdsgang udgiver fra `main`.
+2. Kræv pull request og det grønne GitHub Actions-tjek **SkitseBraet regression** på `main` via et aktivt regelsæt uden undtagelser. Tjekket kører `python -B tests/check.py --history` på PR'er til `main` og `release`.
+3. Brug squash merge til `main` efter beståede tests. Automatisk fletning kræver, at grenreglerne håndhæver testen. Opdatér kun `release` ved en særskilt beslutning om liveudgivelse.
 
 ### Data og faglige grænser
 
