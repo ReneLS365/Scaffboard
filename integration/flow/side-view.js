@@ -41,9 +41,9 @@ function endGeometry({r,bay},li,b){
   if(!side||!Number.isInteger(shift)||Math.abs(shift)>10000||!Number.isFinite(gap)||!(width>0)||!Number.isFinite(bay.ys[li]))
     return {missing:['Mur eller ramme kan ikke placeres.']};
   for(const a of parts){
-    if(a.slot!=='extra'||!(a.consoleMm||a.consoleDirection||/^Konsol\b/i.test(a.name)))continue;
+    if(!partSymbol(a)?.startsWith('console'))continue;
     // Old consoleMm was explicitly entered under “Konsol indad”.
-    const dir=a.consoleDirection??(a.consoleMm?'in':null);
+    const dir=consoleDirection(a);
     const depth=Number.isInteger(a.consoleMm)&&a.consoleMm>0&&a.consoleMm<=2000?a.consoleMm:null;
     consoles.push({dir,depth});
   }
@@ -75,12 +75,16 @@ function endGeometry({r,bay},li,b){
 }
 function sideElevation(target,li,b){
   const {gap,width,shift,consoles,decks,edge,distance,missing}=endGeometry(target,li,b);
-  if(!decks)return '<p id="wallDistance">Mangler mål</p><p>'+esc(missing.join(' '))+'</p>';
+  const symbols=registeredSymbols(target.bay.parts?.[li]);
+  const registrations=symbols.length?`<div class="end-registrations"><b>Registreret på faget</b>
+    <ul>${symbols.map(({key,qty})=>`<li data-part="${key}">${partIcon(key)}<span>${partSymbols[key].label} · ${qty} stk.</span></li>`).join('')}</ul>
+    ${symbols.some(s=>s.key==='anchor')?'<small>Rørankerets præcise placering er ikke registreret.</small>':''}</div>`:'';
+  if(!decks)return '<p id="wallDistance">Mangler mål</p><p>'+esc(missing.join(' '))+'</p>'+registrations;
   const y=target.bay.ys[li];
   const status=distance==null?'Mangler mål':distance===0?'Kontakt · 0 mm':distance<0?'Overlap · '+(-distance)+' mm':distance+' mm';
   const supports=consoles.filter(c=>c.depth&&['in','out'].includes(c.dir)).map(c=>
-    c.dir==='in'?[0,-c.depth]:[width,width+c.depth]);
-  const points=[-gap,0,width,...supports.flat(),...decks.flatMap(d=>[d.x,d.x+(d.size||0)])];
+    c.dir==='in'?{...c,a:0,z:-c.depth}:{...c,a:width,z:width+c.depth});
+  const points=[-gap,0,width,...supports.flatMap(c=>[c.a,c.z]),...decks.flatMap(d=>[d.x,d.x+(d.size||0)])];
   const min=Math.min(...points),max=Math.max(...points),x=n=>30+260*(n-min)/(max-min);
   const wall=x(-gap),left=x(0),right=x(width);
   const measurement=distance==null?'':`<path d="M${wall} 75V37 M${x(edge)} 88V37 M${wall} 45H${x(edge)}" stroke-dasharray="3 2"/>
@@ -94,16 +98,22 @@ function sideElevation(target,li,b){
       <g stroke="currentColor" fill="none" stroke-width="2">
         <path d="M${wall} 60V180"/>
         <path d="M${left} 177V103H${right}V177 M${left} 158H${right}" stroke-width="4"/>
-        ${supports.map(([a,z])=>`<path data-support="${z<a?'in':'out'}" d="M${x(a)} 143L${x(z)} 103H${x(a)}" stroke-width="3"/>`).join('')}
+        ${supports.map(({a,z,dir,scenario})=>{
+          const color=scenario?'#596a70':partSymbols.consoleIn.color;
+          const arrow=x(z)+(dir==='in'?5:-5);
+          return `<path ${scenario?'data-control="console" stroke-dasharray="1 4" stroke-linecap="round"':`data-support="${dir}"`}
+            d="M${x(a)} 143L${x(z)} 103H${x(a)}${scenario?'':` M${arrow} 98L${x(z)} 103 ${arrow} 108`}" stroke="${color}" stroke-width="2.5"/>`;
+        }).join('')}
         ${decks.map(d=>`<path data-seat="${d.seat}" d="M${x(d.x)} 84V101${d.size?'H'+x(d.x+d.size)+'V88H'+x(d.x)+'Z':''}" fill="#07679e" stroke="#07679e" stroke-width="1"/>`).join('')}
       </g>
       <g stroke="#07679e" stroke-width="1.5" fill="#07679e">${measurement}</g>
       <text x="${wall-9}" y="198">Mur</text>
       <text x="${(left+right)/2}" y="198">Ramme</text>
     </svg>
+    ${registrations}
     ${missing.map(t=>`<p>${t}</p>`).join('')}
     <div class="end-notes">
-      ${consoles.map(c=>`<p><b>${c.scenario?'Scenarie · ':''}Konsol</b> · ${esc(directionName[c.dir]||'Mangler retning')} · ${c.depth?c.depth+' mm':'Mangler mål'}</p>`).join('')}
+      ${consoles.map(c=>`<p><b>${c.scenario?'Uafklaret skitsekontrol · ':''}Konsol</b> · ${esc(directionName[c.dir]||'Mangler retning')} · ${c.depth?c.depth+' mm':'Mangler mål'}</p>`).join('')}
       ${consoles.length&&!target.bay.parts?.[li]?.added.some(a=>a.slot==='deck'&&['in','out'].includes(a.deckSeat))?'<p>Intet konsoldæk registreret.</p>':''}
       ${decks.map(d=>`<p><b>${seatName[d.seat]}</b> · ${d.size?d.size+' mm bredt':'Kun inderkant vist · bredde ukendt'}</p>`).join('')}
       <p>Stilladsbredde på planen ${width} mm${shift?' · mur forskudt '+shift+' mm':''}</p>

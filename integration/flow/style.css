@@ -149,3 +149,9 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
   body.flow-preview #viewLocation{grid-column:3;grid-row:1;font-size:13px}
 }
 #scaffoldFrame[hidden],#sideElevation[hidden],#deckGeometry[hidden]{display:none}
+.part-legend{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:3px 8px;font:600 11px/1.35 system-ui}
+.part-legend span,.end-registrations li{display:inline-flex;align-items:center;gap:3px}
+.part-legend span{background:#fff;color:#173c48;border-radius:4px;padding:3px}
+.part-legend .part-icon,.end-sheet .part-icon{display:inline-block;width:16px;height:16px;margin:0;background:none;border-radius:0;flex:none}
+.end-registrations ul{display:flex;flex-wrap:wrap;gap:4px 10px;list-style:none;padding:0;margin:3px 0}
+.end-registrations{font-size:13px;border-block-start:1px solid #bccbc5;padding-top:6px}

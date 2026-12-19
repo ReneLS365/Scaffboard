@@ -71,36 +71,39 @@ source=once(source, "if(g.mode==='pan'&&!g.moved&&p.view==='plan'){", "if(!flowF
 # Keep the highlight in the live drawing, outside the printable project.
 source=once(source, 'hits=D.render(ctx,w,h,p,camera,{...preferences,...desk.drawable(),',
     "hits=D.render(ctx,w,h,p,camera,{flowFocus,...preferences,...desk.drawable(),...(flowFocus?{layer:p.view==='plan'?flowFocus.li:null}:{}),")
-source=once(source, 'if(extras.length&&opts.extras!==false){',
-    'if(extras.length&&opts.extras!==false&&!(opts.flowFocus?.rid===r.id&&opts.flowFocus.bi===i&&opts.flowFocus.li===l)){')
+source=once(source, "const extras=rule.added.filter(row=>row.slot==='extra').map(row=>row.name);",
+    "const extras=rule.added.filter(row=>row.slot==='extra'&&(!opts.flowFocus||!partSymbol(row))).map(row=>row.name);")
 source=once(source, "if(f.parts&&Object.keys(f.parts).length)tag(ctx,'•',",
-    "if(opts.flowFocus?f.parts?.[opts.flowFocus.li]?.added?.length:f.parts&&Object.keys(f.parts).length)tag(ctx,'•',")
+    "if(opts.flowFocus?f.parts?.[opts.flowFocus.li]?.added?.some(a=>!partSymbol(a)):f.parts&&Object.keys(f.parts).length)tag(ctx,'•',")
 source=once(source, "const part=ScaffoldParts.shown(r,i,level,opts);", """const part=ScaffoldParts.shown(r,i,level,opts);
           if(opts.flowFocus){
             // Safety items have no verified drawing heights. The grid reports manual quantities.
             part.guard=part.toe=part.screen=0;
-            part.brace=(f.parts?.[level]?.added||[]).some(a=>a.slot==='brace');
+            part.brace=false; // Registered diagonals use the live overlay.
           }""")
 source=once(source, 'if(opts.guards!==false&&!front)', 'if(!opts.flowFocus&&opts.guards!==false&&!front)')
-# Draw the selected location last, above dimensions and other runs in free 3D.
-source=once(source, '    ctx.restore();return hits;', """    const focus=opts.flowFocus,selectedRun=runs.find(r=>r.id===focus?.rid);
-    if(selectedRun){
-      const r=selectedRun,bay=r.bays[focus.bi],y=bay?.ys?.[focus.li];
-      if(Number.isFinite(y)){
-        const q=(s,d)=>screen(project(p.view,r,s,d,y,p.orbit,p.pitch));
-        const a=r.bays.slice(0,focus.bi).reduce((sum,f)=>sum+f.length,0),e=a+bay.length;
-        const center=q((a+e)/2,r.width/2);
-        if(p.view==='plan')poly([q(a,0),q(e,0),q(e,r.width),q(a,r.width)],'rgba(7,103,158,.62)','#07679e',2);
-        else line(q(a,0),q(e,0),'#07679e',5);
-        const point=p.view==='plan'?center:q((a+e)/2,0);
-        const short=r.name.slice(-1)+(focus.bi+1)+' · N'+(focus.li+1);
-        PlanDrawing.tag(ctx,short,[point[0],point[1]+(p.view==='plan'?0:13)],{size:11,ink:'#fff',fill:'#075b87'});
-      }
-    }
-    ctx.restore();return hits;""")
+source=once(source, 'const SketchDrawing = (() => {',
+    component('part-symbols.js')+'\n'+component('part-drawing.js')+'\nconst SketchDrawing = (() => {')
+# Draw the selection before dimensions, and the registration badges beside the bay.
+source=once(source, 'const w=ctx.measureText(str).width+9,h=size+7;',
+    'const w=ctx.measureText(str).width+9,h=size+7; reservePartMarkerSpace(ctx,p,w+2,h+2,angle);')
+source=once(source, 'rect(-tw/2,-8,tw,16,3,',
+    'reservePartMarkerSpace(ctx,center,tw,16,angle);rect(-tw/2,-8,tw,16,3,')
+source=once(source, '    const hits={runs:[],marks:[],bays:[]};',
+    '    const hits={runs:[],marks:[],bays:[]};const registeredMarkers=[];\n    if(opts.flowFocus)partMarkerObstacles.set(ctx,[]);')
+source=once(source, '    ctx.restore();return hits;',
+    '    if(registeredMarkers.length)drawPartMarkers(ctx,registeredMarkers,w,h,rect,type);partMarkerObstacles.delete(ctx);ctx.restore();return hits;')
 # Draw only dimensioned, explicitly requested control details; orange means unverified.
 source=once(source, "if(r.plan){PlanDrawing.run(ctx,p,r,q,opts,scale);continue;}", """if(r.plan){PlanDrawing.run(ctx,p,r,q,opts,scale);
-        r.bays.forEach((bay,bi)=>Object.entries(bay.parts||{}).forEach(([li,rule])=>{
+        if(opts.flowFocus){
+          const focus=opts.flowFocus,bay=r.bays[focus.bi],y=bay?.ys?.[focus.li];
+          if(r.id===focus.rid&&Number.isFinite(y)){
+            const a=positions[focus.bi],e=positions[focus.bi+1],lower=bay.ys[focus.li-1]??r.plan.base;
+            const outline=p.view==='plan'?[q(a,0,y),q(e,0,y),q(e,W,y),q(a,W,y)]:
+              [q(a,0,y),q(e,0,y),q(e,0,lower),q(a,0,lower)];
+            poly(outline,'rgba(7,103,158,.08)','#075b87',1.25);
+          }
+        }else r.bays.forEach((bay,bi)=>Object.entries(bay.parts||{}).forEach(([li,rule])=>{
           if(+li>=bay.ys.length||opts.layer!=null&&opts.layer!==+li)return;
           const y=bay.ys[+li],a=positions[bi],e=positions[bi+1],extras=rule.added.filter(x=>x.slot==='extra');
           for(const part of extras){
@@ -113,15 +116,18 @@ source=once(source, "if(r.plan){PlanDrawing.run(ctx,p,r,q,opts,scale);continue;}
         }));
         if(r.controlLevels&&p.view!=='plan'){
           ctx.save();ctx.setLineDash([5,4]);
+          const control=(a,b)=>line(a,b,'#bc7627',2,opts.flowFocus?[1,4]:[]);
           for(const l of r.controlLevels){
             if(opts.layer!=null&&opts.layer!==l.index)continue;
             const y=l.elevation,cw=Number(String(l.consoleWidth||'').replace(',','.')),eh=Number(String(l.edgeHeight||'').replace(',','.'));
-            if(l.console&&cw>0&&cw<=2){for(const x of positions)line(q(x,W,y),q(x,W+cw,y),'#bc7627',2);line(q(0,W+cw,y),q(L,W+cw,y),'#bc7627',2);}
-            if(l.edge&&eh>0&&eh<=3){line(q(0,0,y+eh),q(L,0,y+eh),'#bc7627',2);for(const x of positions)line(q(x,0,y),q(x,0,y+eh),'#bc7627',2);}
-            r.bays.forEach((bay,i)=>{const key=r.name.slice(-1)+(i+1);if(String(l.diagonal||'').split(';').map(x=>x.trim()).includes(key))line(q(positions[i],0,l.index?r.controlLevels[l.index-1].elevation:r.plan.base),q(positions[i+1],0,y),'#bc7627',2);});
+            if(l.console&&cw>0&&cw<=2){for(const x of positions)control(q(x,W,y),q(x,W+cw,y));control(q(0,W+cw,y),q(L,W+cw,y));}
+            if(l.edge&&eh>0&&eh<=3){control(q(0,0,y+eh),q(L,0,y+eh));for(const x of positions)control(q(x,0,y),q(x,0,y+eh));}
+            r.bays.forEach((bay,i)=>{const key=r.name.slice(-1)+(i+1);if(String(l.diagonal||'').split(';').map(x=>x.trim()).includes(key))control(q(positions[i],0,l.index?r.controlLevels[l.index-1].elevation:r.plan.base),q(positions[i+1],0,y));});
             PlanDrawing.tag(ctx,(l.role==='assembly'?'Montage':'Arbejde')+' '+M.m(y),q(L,W,y),{size:10,ink:'#925215'});
           }ctx.restore();
-        }continue;}""")
+        }
+        if(opts.flowFocus)drawRegisteredParts(r,q,positions,opts,p.view,line,registeredMarkers);
+        continue;}""")
 source=once(source, 'return {version:1,active:s.active,projects,drafts,prefs};','return {version:1,active:s.active,projects,drafts,prefs,workflow:validFlow(s.workflow)};')
 source=once(source, 'return {version:1, active:p.id, projects, prefs:', 'return {version:1, workflow:structuredClone(flowDraft), active:p.id, projects, prefs:')
 source=once(source, 'function loadCase(s) {','function loadCase(s) {\n    flowDraft=validFlow(s.workflow);')
@@ -150,7 +156,7 @@ ui = component('ui.js')
 for key, name in [('GABLE', 'gable.js'), ('PACKING', 'packing.js'), ('BUILDING', 'building.js')]:
     ui = once(ui, '/* ' + key + ' */', component(name))
 panel = lookup + 'const BOSTA_DOCUMENTS=' + inline(documents) + ';\n'
-panel += '\n'.join(component(n) for n in ('bosta.js', 'placement.js', 'assembly.js', 'side-view.js'))
+panel += '\n'.join(component(n) for n in ('bosta.js', 'placement.js', 'assembly.js', 'part-symbols.js', 'side-view.js'))
 ui = once(ui, '/* BOSTA_PANEL */', panel)
 ui = once(ui, "(()=>{'use strict';",
           "(async()=>{'use strict';if(window.shellReady && !await window.shellReady)return;")

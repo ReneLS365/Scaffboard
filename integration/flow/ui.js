@@ -70,7 +70,12 @@ function view(v,id){
   const focus={gables:overlays,rid:id,bi:assemblyBay,li:assemblyLevel,label:positionText(t.r,assemblyBay,assemblyLevel)};
   $('flowViews').innerHTML=`<select id="flowFacade" aria-label="Facade">${rr.map(r=>`<option value="${esc(r.id)}" ${r.id===id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
     <strong id="viewLocation">${esc(focus.label)}</strong>
-    <div class="view-tabs">${['plan','front','side','iso'].map((x,i)=>`<button data-flow-view="${x}" aria-pressed="${v===x}">${['Plan','Forfra','Fra siden','Fri 3D'][i]}</button>`).join('')}</div>`;
+    <div class="view-tabs">${['plan','front','side','iso'].map((x,i)=>`<button data-flow-view="${x}" aria-pressed="${v===x}">${['Plan','Forfra','Fra siden','Fri 3D'][i]}</button>`).join('')}</div>
+    <div class="part-legend" aria-label="Tegnforklaring">
+      <span>${partIcon('diagonal')}Diagonal</span>
+      <span>${partIcon('consoleIn')}${partIcon('consoleOut')}Konsol ind/ud</span>
+      <span>${partIcon('anchor')}Røranker (antal)</span>
+    </div>`;
   const sideView=v==='side';
   $('sideElevation').hidden=!sideView;
   $('scaffoldFrame').hidden=sideView;
@@ -82,7 +87,7 @@ function view(v,id){
     return;
   }
   const m=overlays.find(o=>o.id===id);
-  $('scaffoldMessage').textContent=m&&v!=='plan'?(m.error||'Brun tagkant · blå overkant · stiplet mål +1 m · '+([...new Set(m.spans.filter(t=>t.status!=='ok').map(t=>({low:'Rød',gap:'Orange',missing:'Lilla'})[t.status]+' · '+gableLabels[t.status]))].join(' · ')||m.note||gableLabels.ok)):'Blå markerer dit valg. Sikring og montagemål kræver faglig afklaring.';}
+  $('scaffoldMessage').textContent=m&&v!=='plan'?(m.error||'Brun tagkant · blå overkant · stiplet mål +1 m · '+([...new Set(m.spans.filter(t=>t.status!=='ok').map(t=>({low:'Rød',gap:'Orange',missing:'Lilla'})[t.status]+' · '+gableLabels[t.status]))].join(' · ')||m.note||gableLabels.ok)):'Symboler viser registreringer. Prikkede skitsekontroller kræver afklaring.';}
 // Touch navigation responds at release; ignore only that gesture's later compatibility click.
 let flowNavPress=null,flowNavTouch=null;
 root.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-step],button[data-action=undo],button[data-action=redo],button[data-plan]');flowNavPress=e.pointerType==='touch'&&b?{b,id:e.pointerId,x:e.clientX,y:e.clientY}:null;});
