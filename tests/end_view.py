@@ -1,10 +1,32 @@
 """One case and one active location through the mobile scaffold previews."""
+import base64
 import os
 from pathlib import Path
 from runtime import CHROMIUM
 import mobile as ui
 from mobile import (act, add, cell, download, eng, errors, expect, field, fill, generate,
                     layout, loc, ok, ready, runs, saved, step, sync_playwright, tap, totals, url)
+
+TOTALS = {30: 1, 45: 1, 99: 2, 75: 5}
+BASELINE = os.getenv('SKITSE_BASELINE') == '1'
+
+def capture(name):
+    if shots := os.getenv('SKITSE_SHOTS'):
+        ui.p.screenshot(path=str(Path(shots)/f'{name}.png'))
+
+def capture_export():
+    # Render the same fixture with the report options for comparison with main.
+    for name in ['plan','front','iso']:
+        png = eng("""(() => {
+            const p=caseEngine.active(), canvas=document.createElement('canvas');
+            p.view='"""+name+"""';
+            canvas.width=750;canvas.height=580;
+            SketchDrawing.render(canvas.getContext('2d'),750,580,p,
+                SketchDrawing.fit(p,750,580,{export:true}),
+                {grid:true,dims:true,labels:true,scale:true});
+            return canvas.toDataURL();
+        })()""")
+        (Path(os.environ['SKITSE_SHOTS'])/f'export-{name}.png').write_bytes(base64.b64decode(png.split(',')[1]))
 
 def register(pid=None, edit=None, **values):
     if edit is not None:
@@ -59,7 +81,7 @@ def check_views(width):
     before=snapshot()
     original=eng('caseEngine.active()')
     tap('[data-view=plan]')
-    for name in ['plan','front','side','iso','side','plan']:
+    for index,name in enumerate(['plan','front','side','iso','side','plan']):
         tap('[data-flow-view='+name+']')
         expect(loc('#viewLocation')).to_have_text('Side A · fag 2 · niveau 2')
         expect(loc('[data-flow-view='+name+']')).to_have_attribute('aria-pressed','true')
@@ -69,8 +91,25 @@ def check_views(width):
             expect(loc('#wallDistance')).to_have_text('100 mm')
             expect(loc('[data-seat=in]')).to_be_visible()
             assert loc('#sideElevation').evaluate('e=>e.scrollWidth<=e.clientWidth')
+            if not BASELINE:
+                for key,label in [('diagonal','Diagonal · 1 stk.'),('consoleIn','Konsol ind · 1 stk.'),
+                                  ('anchor','Røranker · 2 stk.')]:
+                    expect(loc(f'[data-part={key}]')).to_have_text(label)
+                    expect(loc(f'[data-part={key}] .part-icon path')).to_be_visible()
+                expect(loc('.end-registrations')).to_contain_text('præcise placering er ikke registreret')
+                assert not loc('.end-sheet > svg [data-part=anchor]').count()
+                assert loc('[data-seat=in]').bounding_box()['y'] < loc('.end-registrations').bounding_box()['y']
         else:
             assert eng('caseEngine.active().view')==name
+            if not BASELINE:
+                ui.p.frames[1].wait_for_function("""() => {
+                    const c=document.querySelector('#drawing'), g=c.getContext('2d');
+                    const pixels=g.getImageData(0,0,c.width,c.height).data;
+                    const expected=new Set([0x006450,0x824611,0x72316e]);
+                    for(let i=0;i<pixels.length&&expected.size;i+=4)
+                      expected.delete(pixels[i]*65536+pixels[i+1]*256+pixels[i+2]);
+                    return !expected.size;
+                }""")
         if name=='iso':
             canvas=loc('#scaffoldFrame').bounding_box()
             px=canvas['width']/2; py=canvas['y']+canvas['height']/2
@@ -78,11 +117,15 @@ def check_views(width):
             assert eng('caseEngine.active().orbit')!=325
         ui.p.wait_for_timeout(240)
         assert snapshot()==before
-        if os.getenv('SKITSE_SHOTS') and width==360 and name in ('plan','side'):
-            ui.p.screenshot(path=str(Path(os.environ['SKITSE_SHOTS'])/(name+'.png')))
+        if index < 4:
+            capture(f'{width}-{name}')
+        if not BASELINE and name=='side' and index==2:
+            grayscale=ui.p.add_style_tag(content='#scaffoldDialog{filter:grayscale(1)}')
+            capture(f'{width}-side-gray')
+            grayscale.evaluate('e=>e.remove()')
     back()
     assert eng('caseEngine.active()')==original and snapshot()==before
-    step(2);totals({45:1,99:2,75:3});step(1)
+    step(2);totals(TOTALS);step(1)
     ok(f'{width}px touch, same selection through plan/front/end/free 3D, unchanged saved project and totals')
 
 with sync_playwright() as pw:
@@ -105,6 +148,9 @@ with sync_playwright() as pw:
     back()
     register(99,deckSeat='in',deckInset=0,deckWidth=190)
     preview_history()
+    add(30,1);add(75,2)
+    if os.getenv('SKITSE_SHOTS'):
+        capture_export()
     check_views(360);check_views(320)
     original=snapshot()
     step(2);content=download();step(1)
@@ -140,7 +186,7 @@ with sync_playwright() as pw:
     side('100 mm');back()
     register(edit=2,deckInset=20)
     side('120 mm');back()
-    step(2);totals({45:1,99:2,75:3})
+    step(2);totals(TOTALS)
     assert not errors,errors
     ok('standalone offline HTML reopened, edited and counted')
     step(1)
