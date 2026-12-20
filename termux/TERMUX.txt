@@ -1,4 +1,4 @@
-SkitseBræt · BOSTA 70
+Scaffboard · BOSTA 70
 
 Før opdatering
 Gem hver sag via Pakning → Hent hele sagen · redigérbar HTML.
@@ -6,12 +6,12 @@ Vent på “Gemt på enheden”. Notér den gamle adresse og port.
 Behold den gamle mappe og stop serveren med Ctrl+C. Ryd aldrig browserdata.
 
 Start i Termux
-Hent SkitseBraet-Termux.zip til Downloads. Kør én linje ad gangen.
+Hent Scaffboard-Termux.zip til Downloads. Kør én linje ad gangen.
 
 pkg install python unzip
 termux-setup-storage
-DIR=$(mktemp -d "$HOME/skitsebraet.XXXXXX")
-unzip ~/storage/downloads/SkitseBraet-Termux.zip -d "$DIR" && echo "$DIR"
+DIR=$(mktemp -d "$HOME/scaffboard.XXXXXX")
+unzip ~/storage/downloads/Scaffboard-Termux.zip -d "$DIR" && echo "$DIR"
 bash "$DIR/start.sh" 8766
 
 Ved første start åbnes http://127.0.0.1:8766/ i Chrome.

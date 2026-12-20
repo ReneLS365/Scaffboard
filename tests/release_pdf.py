@@ -14,12 +14,12 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}/'
 example=json.loads((root/'fixtures/skitsebraet/indexeddb-v1.json').read_text())['steps']
 def sample(scale):
- paper={**example[0]['paper'],'paperId':'A4','scaleDenom':scale,'projectTitle':'SkitseBræt · Printkontrol'}
+ paper={**example[0]['paper'],'paperId':'A4','scaleDenom':scale,'projectTitle':'Scaffboard · Printkontrol'}
  steps=[{'kind':'paper','paper':paper,'blank':False}]
  def add(obj):steps.append(dict(kind='add',id=str(len(steps)),object=obj))
  def label(text,y,mm=4):
   add(dict(kind='text',text=text,start={'x':120,'y':y},mm=mm,color='#214e42',plate=False))
- label('SkitseBræt  /  Printkontrol',140,8)
+ label('Scaffboard  /  Printkontrol',140,8)
  label('A4  ·  100 %  ·  Faktisk størrelse',210,5)
  label('Slå »Tilpas til side« fra. Brug en lineal.',262)
  label('Mål mellem de to lodrette mærker.',380)
