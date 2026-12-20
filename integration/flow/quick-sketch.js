@@ -13,15 +13,12 @@ function compareBays(a,b){
 
 function quickSuggestions(target){
   const shortest=quickLengths.at(-1),limit=target+shortest;
-  // Keep the best three in each group so a short-bay alternative remains available.
   function best(rows){
-    const long=rows.filter(r=>!r.short).sort(compareBays);
-    const short=rows.filter(r=>r.short).sort(compareBays);
-    return [...long.slice(0,3),...short.slice(0,3)];
+    return rows.sort(compareBays).slice(0,4);
   }
   function gcd(a,b){return b?gcd(b,a%b):a;}
   const unit=quickLengths.reduce(gcd);
-  const empty={counts:quickLengths.map(()=>0),count:0,kinds:0,threes:0,short:false,total:0};
+  const empty={counts:quickLengths.map(()=>0),count:0,kinds:0,threes:0,total:0};
   const solutions=new Map([[0,[empty]]]);
   for(const [index,length] of quickLengths.entries()){
     // Separate the first copy from repeats: only the first adds a distinct length.
@@ -34,14 +31,14 @@ function quickSuggestions(target){
         const counts=row.counts.slice();
         const first=counts[index]++===0;
         return {counts,count:row.count+1,kinds:row.kinds+Number(first),
-          threes:row.threes+Number(length===3000),short:row.short||length<1250,total};
+          threes:row.threes+Number(length===3000),total};
       });
       withLength.set(total,best(rows));
     }
     for(const [total,rows] of withLength)solutions.set(total,best([...(solutions.get(total)||[]),...rows]));
   }
   const exact=solutions.get(target);
-  if(exact)return exact.slice(0,4);
+  if(exact)return exact;
   const totals=[...solutions.keys()].filter(n=>n>0).sort((a,b)=>a-b);
   const lower=totals.filter(n=>n<target).at(-1),upper=totals.find(n=>n>target);
   return [lower,upper].filter(Boolean).map(n=>solutions.get(n)[0])

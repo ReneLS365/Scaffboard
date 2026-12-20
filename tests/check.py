@@ -90,7 +90,8 @@ def verify(tmp):
     assert profiles[0] == profiles[1] and len(json.loads(profiles[0])["items"]) == 99
     assert b'<script id="skitseData" type="application/json"></script>' in html
     assert b'@@ENGINE@@' not in html and b'@@VERSION@@' not in html
-    for cmd in (["node", "tests/gable_math.cjs"], ["node", "tests/release_readiness.cjs", tmp/"app"]):
+    for cmd in (["node", "tests/gable_math.cjs"], ["node", "tests/quick_ranking.cjs"],
+                ["node", "tests/release_readiness.cjs", tmp/"app"]):
         subprocess.run(cmd, check=True, cwd=ROOT)
     print("PASS build, Termux, SHA-256, CSP, 99 BOSTA 70", flush=True)
 
