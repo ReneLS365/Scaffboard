@@ -43,10 +43,10 @@ def exercise(width):
     expect(loc('#quickResult h3')).to_have_text('5 fag · 6 rammerækker')
     assert p.locator('.quick-frame').count() == 6
     expect(p.locator('.quick-level')).to_have_text(['1 m', '3 m', '5 m', '7 m', '9 m'])
-    expect(p.locator('.quick-bay')).to_have_text(['3', '3', '3', '2', '2'])
+    expect(p.locator('.quick-bay')).to_have_text(['3', '3', '3', '3', '1'])
     options = p.locator('.quick-choice span').all_text_contents()
-    assert options[:2] == ['3 + 3 + 3 + 2 + 2 m', '3 + 3 + 3 + 2,5 + 1,5 m'], options
-    assert '4 × 3 + 1 m' in options
+    assert options[0] == '4 × 3 + 1 m', options
+    assert options.index('3 + 3 + 3 + 2 + 2 m') < options.index('3 + 3 + 3 + 2,5 + 1,5 m'), options
     assert '13,25' not in loc('#quickResult').inner_text()
     capture('opstalt', width)
     tap('[data-quick="1"]')
