@@ -1,0 +1,168 @@
+// Nominal bays from the compiled profile. No component or mounting dimensions.
+const quickLengths=[...new Set(profile.companyBayLengthsMm||[])]
+  .filter(mm=>Number.isSafeInteger(mm)&&mm>0).sort((a,b)=>b-a);
+
+function compareBays(a,b){
+  const rank=b.threes-a.threes || a.kinds-b.kinds || a.count-b.count;
+  if(rank)return rank;
+  for(let i=0;i<a.counts.length;i++){
+    if(a.counts[i]!==b.counts[i])return b.counts[i]-a.counts[i];
+  }
+  return 0;
+}
+
+function quickSuggestions(target){
+  const shortest=quickLengths.at(-1),limit=target+shortest;
+  // Keep the best three in each group so a short-bay alternative remains available.
+  function best(rows){
+    const long=rows.filter(r=>!r.short).sort(compareBays);
+    const short=rows.filter(r=>r.short).sort(compareBays);
+    return [...long.slice(0,3),...short.slice(0,3)];
+  }
+  function gcd(a,b){return b?gcd(b,a%b):a;}
+  const unit=quickLengths.reduce(gcd);
+  const empty={counts:quickLengths.map(()=>0),count:0,kinds:0,threes:0,short:false,total:0};
+  const solutions=new Map([[0,[empty]]]);
+  for(const [index,length] of quickLengths.entries()){
+    // Separate the first copy from repeats: only the first adds a distinct length.
+    const withLength=new Map();
+    for(let total=length;total<=limit;total+=unit){
+      const prev=total-length;
+      const from=[...(solutions.get(prev)||[]),...(withLength.get(prev)||[])];
+      if(!from.length)continue;
+      const rows=from.map(row=>{
+        const counts=row.counts.slice();
+        const first=counts[index]++===0;
+        return {counts,count:row.count+1,kinds:row.kinds+Number(first),
+          threes:row.threes+Number(length===3000),short:row.short||length<1250,total};
+      });
+      withLength.set(total,best(rows));
+    }
+    for(const [total,rows] of withLength)solutions.set(total,best([...(solutions.get(total)||[]),...rows]));
+  }
+  const exact=solutions.get(target);
+  if(exact)return exact.slice(0,4);
+  const totals=[...solutions.keys()].filter(n=>n>0).sort((a,b)=>a-b);
+  const lower=totals.filter(n=>n<target).at(-1),upper=totals.find(n=>n>target);
+  return [lower,upper].filter(Boolean).map(n=>solutions.get(n)[0])
+    .sort((a,b)=>Math.abs(a.total-target)-Math.abs(b.total-target)||a.total-b.total);
+}
+
+const quickMetres=mm=>(mm/1000).toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:3})+' m';
+function quickDifference(delta){
+  if(!delta)return 'Præcist match';
+  return (delta>0?'+':'−')+fmt(Math.abs(delta)/10)+' cm';
+}
+
+function quickElevation(row,levels){
+  const bays=row.counts.flatMap((count,i)=>Array(count).fill(quickLengths[i]));
+  const label=mm=>(mm/1000).toLocaleString('da-DK',{maximumFractionDigits:3});
+  const left=12,width=levels.some(mm=>label(mm).length>3)?226:248,right=left+width,top=18;
+  // Keep the labels apart even for very long sides or a low first deck.
+  const pitch=Math.max(25,Math.min(42,width*2000/row.total));
+  const first=Math.max(16,Math.min(130,pitch*levels[0]/2000));
+  const ground=top+(levels.length-1)*pitch+first;
+  const edges=[left];
+  for(const mm of bays)edges.push(edges.at(-1)+width*mm/row.total);
+  const labels=bays.map(mm=>fmt(mm/1000));
+  const fits=labels.every((label,i)=>edges[i+1]-edges[i]>=label.length*8+5);
+  const desc=bays.length+' fag, '+(bays.length+1)+' rammerækker. Dækhøjder i meter: '+levels.map(label).join(' / ');
+  return `<svg id="quickElevation" viewBox="0 0 320 ${ground+(fits?49:12)}" role="img" aria-label="${desc}">
+    <defs><pattern id="quickGrid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#e0e9e5"/></pattern></defs>
+    <rect width="100%" height="100%" fill="url(#quickGrid)"/>
+    <path d="M4 ${ground}H${right+8}" stroke="#65877e" stroke-width="2"/>
+    ${edges.map(x=>`<path class="quick-frame" d="M${x} ${ground}V${top}" stroke="#244d47" stroke-width="2"/>`).join('')}
+    ${levels.map((mm,i)=>{
+      const y=top+(levels.length-1-i)*pitch;
+      return `<path d="M${left} ${y}H${right}" stroke="#137566" stroke-width="4"/>
+        <path d="M${right+3} ${y}h6" stroke="#759690"/>
+        <text x="315" y="${y+5}" text-anchor="end" class="quick-level">${label(mm)} m</text>`;
+    }).join('')}
+    ${fits?`<g stroke="#967047"><path d="M${left} ${ground+11}H${right}"/>
+      ${edges.map(x=>`<path d="M${x} ${ground+5}v12"/>`).join('')}</g>
+      ${labels.map((label,i)=>`<text class="quick-bay" x="${(edges[i]+edges[i+1])/2}" y="${ground+34}" text-anchor="middle">${label}</text>`).join('')}` : ''}
+  </svg>${fits?'':`<div class="quick-chain">${quickChain(row)}</div>`}`;
+}
+
+function quickChain(row){
+  return row.counts.flatMap((count,i)=>{
+    const label=fmt(quickLengths[i]/1000);
+    if(count>=4||row.count>6&&count>1)return [count+' × '+label];
+    return Array(count).fill(label);
+  }).join(' + ')+' m';
+}
+
+function openQuickSketch(){
+  const dialog=document.createElement('dialog');
+  dialog.id='quickSketch';
+  dialog.setAttribute('aria-labelledby','quickTitle');
+  dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Hurtig skitse</h2>
+      <button type="button" id="quickCancel">Annullér</button></div>
+    <form id="quickForm" autocomplete="off">
+      <p>Én lige stilladsside · ${esc(profile.system)}</p>
+      <label>Ønsket stilladslængde (m)<input id="quickLength" inputmode="decimal" placeholder="13,00" autofocus></label>
+      <label>Højde til øverste dæk (m)<input id="quickHeight" inputmode="decimal" placeholder="9,00"></label>
+      <label>Antal etager<input id="quickFloors" inputmode="numeric" placeholder="5"></label>
+      <small>Ét dæk pr. etage. Der er 2 m mellem dækkene.</small>
+      <p class="error" id="quickError" role="alert"></p>
+      <button class="primary" type="submit">Vis skitse</button>
+    </form>
+    <section id="quickResult" hidden></section>
+    <small class="quick-note">Kun forhåndsvisning. Skitsen gemmes ikke og er ikke en montagegodkendelse.</small>`;
+  root.append(dialog);
+  const form=$('quickForm'),result=$('quickResult');
+  let target,levels,rows;
+  function preview(index){
+    const row=rows[index];
+    result.innerHTML=`<div class="quick-target">Ønsket ${quickMetres(target)}<button id="quickEdit">Ret mål</button></div>
+      <div class="quick-actual"><strong>Forslag · ${quickMetres(row.total)}</strong>
+        <span>${quickDifference(row.total-target)}</span></div>
+      ${row.total!==target?'<p class="notice">Ingen præcis kombination. Dit ønskede mål er uændret.</p>':''}
+      <h3>${row.count} fag · ${row.count+1} rammerækker</h3>
+      <div class="quick-paper">${quickElevation(row,levels)}</div>
+      <small>Fagmål i meter · Højder fra jorden</small>
+      <h3 class="spaced">Fagkombinationer</h3>
+      ${rows.map((r,i)=>`<button class="quick-choice" data-quick="${i}" aria-pressed="${index===i}">
+        <span>${quickChain(r)}</span>${r.total!==target?`<b>${quickDifference(r.total-target)}</b>`:''}</button>`).join('')}`;
+    dialog.scrollTop=0;
+  }
+  function metres(input){
+    const value=input.value.trim();
+    return /^\d+(?:[,.]\d{1,3})?$/.test(value)?Math.round(num(value)*1000):NaN;
+  }
+  form.onsubmit=event=>{
+    event.preventDefault();
+    target=metres($('quickLength'));
+    const top=metres($('quickHeight')),floorText=$('quickFloors').value.trim(),floors=Number(floorText);
+    const error=$('quickError');
+    if(!(target>0&&target<=160000))return error.textContent='Angiv en positiv længde op til 160 m med højst tre decimaler.';
+    if(!(top>=0&&top<=100000))return error.textContent='Angiv en dækhøjde op til 100 m med højst tre decimaler.';
+    if(!/^\d+$/.test(floorText)||floors<1||floors>20)return error.textContent='Angiv et helt antal etager fra 1 til 20.';
+    const first=top-(floors-1)*2000;
+    if(first<=0)return error.textContent='Første dæk skal være over jorden. Hæv øverste dæk eller vælg færre etager.';
+    error.textContent='';
+    levels=Array.from({length:floors},(_,i)=>first+i*2000);
+    rows=quickSuggestions(target);
+    form.hidden=true;
+    result.hidden=false;
+    preview(0);
+    $('quickEdit').focus({preventScroll:true});
+  };
+  dialog.onclick=event=>{
+    event.stopPropagation();
+    const button=event.target.closest('button');
+    if(!button)return;
+    if(button.id==='quickCancel')dialog.close();
+    if(button.id==='quickEdit'){
+      result.hidden=true;
+      form.hidden=false;
+      $('quickLength').focus();
+    }
+    if(button.dataset.quick!=null){
+      preview(Number(button.dataset.quick));
+      result.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    }
+  };
+  dialog.onclose=()=>dialog.remove();
+  dialog.showModal();
+}
