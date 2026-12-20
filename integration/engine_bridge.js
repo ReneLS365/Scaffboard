@@ -3,7 +3,7 @@
     // Restore in the native model before any imported values reach the editor DOM.
     const copy = structuredClone(data);
     const project = planner.restore(copy);
-    if (!project) throw new Error('Ugyldig StilladsSkitse-fagplan');
+    if (!project) throw new Error('Ugyldig fagplan');
     return project;
   }
   function validateCase(s) {

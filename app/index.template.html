@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-    <title>SkitseBræt · Tegning og stillads</title>
+    <title>Scaffboard · Tegning og stillads</title>
     <link data-pwa rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
     <link data-pwa rel="icon" href="./icon-192.png">
     <meta data-pwa name="skitsebraet-shell" content="@@VERSION@@">
@@ -462,7 +462,7 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
         <button id="caseButton" type="button" aria-label="Åbn sagsoverblik">Sag<span class="wide"> · Tegning</span> ▾</button>
     </nav>
     <dialog id="caseDialog" class="phase-dialog" aria-labelledby="caseName">
-        <header class="case-head"><div><span class="case-brand">SkitseBræt</span><h2 id="caseName">Sagsoverblik</h2><p id="caseContents"></p></div>
+        <header class="case-head"><div><span class="case-brand">Scaffboard</span><h2 id="caseName">Sagsoverblik</h2><p id="caseContents"></p></div>
         <button type="button" data-close aria-label="Luk sagsoverblik">×</button></header>
         <nav class="case-areas" aria-label="Arbejdsområder">
             <button id="caseDrawing">Tegneark</button><button id="caseHouse" data-area="house">Husmål</button>
@@ -483,7 +483,7 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
     </dialog>
     <dialog id="scaffoldDialog" aria-label="Stillads"><header><button id="scaffoldCaseMenu">Sag ▾</button><button id="backToDrawing">← Tegneark</button><button id="insertReference">Placér på arket</button>
         <span id="scaffoldMessage" role="status">Skitsen er ikke en godkendt montageplan.</span></header>
-        <iframe id="scaffoldFrame" title="StilladsSkitse fagplan"></iframe>
+        <iframe id="scaffoldFrame" title="Scaffboard-fagplan"></iframe>
     </dialog>
     <canvas aria-label="Tegneark" id="viewportCanvas" class="fixed inset-0 w-full h-full block touch-none cursor-crosshair"></canvas>
 
@@ -755,7 +755,7 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
         <button id="exportEditable" class="export-choice"><strong>Redigérbar skitse · HTML</strong><span>Fortsæt på en anden mobil med streger og fortrydelseshistorik.</span></button>
         <button id="exportPdf" class="export-choice"><strong>Målfast PDF</strong><span>Print i 100 % / faktisk størrelse.</span></button><p id="pdfStatus" role="status"></p>
         <button id="exportPng" class="export-choice"><strong>Billede · PNG</strong><span>Hele arket med gitter, mål og streger.</span></button>
-        <button id="importSketch" class="export-choice" type="button"><strong>Åbn skitsefil</strong><span>Åbn en Scaffboard-, SkitseBræt- eller StilladsSkitse-fil som en separat sag.</span></button>
+        <button id="importSketch" class="export-choice" type="button"><strong>Åbn skitsefil</strong><span>Åbn en redigérbar HTML-fil eller en .skitse.json-fil som en separat sag. Ældre filer kan også åbnes.</span></button>
         <button id="localSketch" class="export-choice" type="button" hidden>Tilbage til lokal kladde</button>
         <input id="importSketchFile" type="file" accept=".html,.htm,.json" hidden>
     </dialog>
@@ -766,7 +766,7 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
     <script>
     /**
      * =========================================================================
-     * SKITSEBRÆT v3 – MOBIL TEGNEBRÆT, DYB ZOOM, SKÆRMLÅS & STILLADS-MOTOR
+     * SCAFFBOARD – MOBIL TEGNEBRÆT, DYB ZOOM, SKÆRMLÅS & STILLADS-MOTOR
      * =========================================================================
      * Arkitektur:
      * - Verdenskoordinater (mm-baseret): 1 mm på papiret = 4 logiske px (1 cm = 40 px).
@@ -1129,7 +1129,7 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
                 engine.add(plan);
                 await Promise.resolve(); // The adapter publishes its snapshot at the next microtask.
                 showCase();
-            } catch {el('caseError').textContent='Fagplanen kunne ikke læses. Vælg en StilladsSkitse-fil.';}
+            } catch {el('caseError').textContent='Fagplanen kunne ikke læses. Vælg en fagplan i formatet .skitse.json.';}
             finally {isImporting=false;}
         };
         function nativeData(text) {

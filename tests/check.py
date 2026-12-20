@@ -60,7 +60,7 @@ def verify(tmp):
     package(archive)
     with ZipFile(archive) as z:
         version = re.search(rb"skitsebraet-flow-\d+", files["sw.js"])[0]
-        assert version in z.read("VERSION.txt")
+        assert z.read("VERSION.txt") == b"Scaffboard \xc2\xb7 BOSTA 70 \xc2\xb7 " + version + b"\n"
         assert b'name="skitsebraet-shell" content="' + version + b'"' in files['index.html']
         assert set(z.namelist()) == set(RUNTIME) | {"SHA256SUMS.json", "VERSION.txt", "start.sh", "TERMUX.txt"}
         hashes = json.loads(z.read("SHA256SUMS.json"))
@@ -71,6 +71,19 @@ def verify(tmp):
         z.extractall(tmp / "app")
     html = files["index.html"]
     engine = base64.b64decode(re.search(rb'<script id="scaffoldSource"[^>]*>([^<]+)', html)[1], validate=True)
+    manifest = json.loads(files["manifest.webmanifest"])
+    assert manifest["name"] == manifest["short_name"] == "Scaffboard"
+    assert all(manifest[key] == "./" for key in ("id", "scope", "start_url"))
+    for source in (html, engine):
+        assert not re.search(rb"SkitseBr\xc3\xa6t|StilladsSkitse(?!-shell)", source)
+    assert b"<title>Scaffboard " in html and b"<title>Scaffboard " in engine
+    assert b"fillText('Scaffboard'" in engine
+    assert b'<div class="report-brand">Scaffboard / ' in engine
+    assert (ROOT / "README.md").read_text().splitlines()[0] == "# Scaffboard"
+    instructions = (ROOT / "termux/TERMUX.txt").read_text()
+    assert instructions.startswith("Scaffboard · BOSTA 70\n")
+    assert len(re.findall(r"Scaffboard-Termux\.zip", instructions)) == 2
+    print("PASS Scaffboard brand, manifest, exports and Termux instructions", flush=True)
     js = re.search(rb'<script id="sketchCode">(.*?)</script>', engine, re.S)[1]
     assert b"script-src 'sha256-" + base64.b64encode(sha256(js).digest()) + b"'" in engine
     profiles = [re.search(rb'const profile=(\{[^\n]+\});\n', data)[1] for data in (html, engine)]
@@ -119,12 +132,13 @@ def main():
         run(("content_build", app))
         if args.history:
             v = re.search(r"skitsebraet-flow-(\d+)", (app/"sw.js").read_text())[1]
+            run(("branding_upgrade", app, "15", v, tmp/"15"))
             for previous in ("12", "15"):
                 run(("update_5b", app, previous, v, tmp/previous))
             (tmp/"saved").mkdir()
             for mode in ("base", "verify"):
                 run(("profile_upgrade", mode, tmp/"saved", app, tmp/"12"))
-        print("PASS", len(checks) + 1 + (4 if args.history else 0), "browserkørsler")
+        print("PASS", len(checks) + 1 + (5 if args.history else 0), "browserkørsler")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Generate SkitseBræt from one host template, one engine and an explicit catalog."""
+"""Generate Scaffboard from one host template, one engine and an explicit catalog."""
 from pathlib import Path
 import argparse
 import base64

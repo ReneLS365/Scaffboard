@@ -1,4 +1,4 @@
-# Scaffboard · SkitseBræt
+# Scaffboard
 
 Mobil skitseapp med Bygning → Stillads → Pakning, tegneark, facadevisning og 3D. Appen gemmer sager og fotos lokalt og kan eksportere en hel sag som redigérbar HTML.
 
@@ -19,7 +19,7 @@ python -m http.server 8766 --bind 127.0.0.1 --directory app-flow
 python -B integration/package_termux.py
 ```
 
-Kommandoen bygger fra kilderne i en tom mappe, kontrollerer filerne og skriver `dist/SkitseBraet-Termux.zip`. [Vejledning til telefonen](termux/TERMUX.txt). Serveren lytter kun på 127.0.0.1 og kontrollerer filernes SHA-256 før start. Tilbagevenden til tidligere serverfiler gendanner ikke sagsdata.
+Kommandoen bygger fra kilderne i en tom mappe, kontrollerer filerne og skriver `dist/Scaffboard-Termux.zip`. [Vejledning til telefonen](termux/TERMUX.txt). Serveren lytter kun på 127.0.0.1 og kontrollerer filernes SHA-256 før start. Tilbagevenden til tidligere serverfiler gendanner ikke sagsdata.
 
 ## Hvor skal jeg ændre noget?
 
@@ -28,13 +28,22 @@ Kommandoen bygger fra kilderne i en tom mappe, kontrollerer filerne og skriver `
 | Tegneark, sagslager, foto, import og eksport | [app/index.template.html](app/index.template.html) |
 | Knapper, mål, gavle, kopiering og pakning | [integration/flow](integration/flow) |
 | Motor og kobling til sagens lager | [build_engine.py](integration/build_engine.py), [engine_bridge.js](integration/engine_bridge.js), [engine_storage.js](integration/engine_storage.js) |
-| Oprindelig motor, der bruges ved hvert byg | [StilladsSkitse-v3.html](baseline/StilladsSkitse-v3.html) |
+| Oprindelig motor, der bruges ved hvert byg | [frosset motorgrundlag](baseline/StilladsSkitse-v3.html) |
 | BOSTA 70 | [Profil](evidence/bosta70/profile.json), [katalog](evidence/bosta70/company-catalog.json), [mål og kilder](evidence/bosta70/COMPANY_CATALOG.md), [bilag](evidence/bosta70/PRODUCENTLINKS.md) |
 | Offlineopdatering | [sw.js](app/sw.js), [install.js](app/install.js), [shell.js](integration/flow/shell.js) |
 
 Redigér kilderne. `app-flow/` og `dist/` gendannes lokalt og er udeladt fra Git. [build_flow.py](integration/build_flow.py) beregner automatisk et ID fra SHA-256 af appens indhold inklusive katalog, motor og service worker før indsættelse af versionsfelter. De første 128 bit skrives som decimaltal af hensyn til ældre installationer. HTML, service worker og ZIP-filens `VERSION.txt` bruger samme ID. Bygget stopper ved manglende eller tvetydige indsætningspunkter.
 
 Service workeren kontrollerer filtype, adresse og SHA-256 for alle seks appfiler før aktivering. Ved afbrudt hentning kan den installerede version fortsat åbnes offline. En åben fane venter med at genindlæse, mens sagen gemmes. Oprydning gælder kun tidligere appfiler med matchende version og sti i Cache Storage. Sager og fotos i IndexedDB berøres ikke. På Termux skal den nye ZIP først pakkes ud og serveres på den hidtidige adresse.
+
+### Kompatibilitet ved navneskift
+
+Appen hedder Scaffboard. Behold den eksisterende installation og adresse. Manifestets `id`, `start_url`, `scope` og ikonfiler er de samme. Browseren kan fortsat vise en tidligere gemt etiket på et installeret ikon, indtil den opdaterer installationsoplysningerne.
+
+- IndexedDB-navnene `SkitseBraet-v4:` og `SkitseBraet-v3:`, præferencen `skitsebraet.prefs.v1` og `skitsebraet.materialProfiles.v1` åbner de eksisterende sager, migreringsdata og indstillinger. Motorens `stilladsskitse.v1.*` og `stilladsskitse.v2.maalekladder.*` bruges til at genkende tidligere fagplaner og kladder.
+- `skitsebraet-shell`, `skitsebraet-flow-…`, den tidligere `skitsebraet-shell-…`-variant, versionsbeskeden `skitsebraet-shell-version`, fanenøglen `skitsebraet.reloaded.*` og `skitsebraetCanReload` indgår i protokollen mellem installerede versioner. De bevarer versionskontrol, cacheoprydning og sikker genindlæsning under opdateringen.
+- Den indlejrede motor beholder de tekniske mærker `StilladsSkitse-shell` og `stilladsskitse-build`. Eksisterende `.skitse.json`-filer, redigérbar HTML og sagslinks med `?skitse=` bevarer deres formater og adresser.
+- Historiske kildefiler, testdata og arkiver bevarer deres oprindelige navne og indhold, så tidligere versioner kan genskabes og testes. Den aktive Termux-bygning skriver `Scaffboard-Termux.zip`. GitHub-tjekket **SkitseBraet regression** beholder det navn, som grenreglerne kræver.
 
 ### GitHub og liveudgivelse
 

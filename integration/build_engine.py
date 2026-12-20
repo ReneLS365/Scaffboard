@@ -9,6 +9,25 @@ def engine_html():
         if source.count(old) != 1:
             raise ValueError(f'Engine entry point changed: {old[:60]}')
         source = source.replace(old,new)
+    # Rebrand only presentation strings, leaving the frozen engine and its keys intact.
+    for old, new in (
+        ('<title>StilladsSkitse – Tegnebord</title>', '<title>Scaffboard – Tegnebord</title>'),
+        ('aria-label="StilladsSkitse, tegnebord"', 'aria-label="Scaffboard, tegnebord"'),
+        ('<span>Stillads<span class="brand-light">Skitse</span></span>', '<span>Scaffboard</span>'),
+        ('StilladsSkitse / ', 'Scaffboard / '),
+        ("document.title=p.title+' · StilladsSkitse'", "document.title=p.title+' · Scaffboard'"),
+        ("fillText('StilladsSkitse'", "fillText('Scaffboard'"),
+        ("||'Stilladsskitse';", "||'Scaffboard';"),
+        ("' - StilladsSkitse.html'", "' - Scaffboard.html'"),
+        ('Til videre arbejde i StilladsSkitse', 'Til videre arbejde i Scaffboard'),
+        ('Vælg en .skitse.json fra StilladsSkitse.', 'Vælg en fagplan i formatet .skitse.json.'),
+        # The frozen source also embeds an escaped copy of its portable HTML shell.
+        (r'\u003ctitle\u003eStilladsSkitse – Tegnebord', r'\u003ctitle\u003eScaffboard – Tegnebord'),
+        (r'aria-label=\"StilladsSkitse, tegnebord\"', r'aria-label=\"Scaffboard, tegnebord\"'),
+        (r'\u003cspan\u003eStillads\u003cspan class=\"brand-light\"\u003eSkitse\u003c/span\u003e\u003c/span\u003e',
+         r'\u003cspan\u003eScaffboard\u003c/span\u003e'),
+    ):
+        replace_once(old, new)
     # The iframe's storage is a synchronous case-local facade for the native editor.
     # Persistence is owned by the host's revision-checked IndexedDB transaction.
     replace_once('<script id="sketchCode">', '<script id="sketchCode">\n' +

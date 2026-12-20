@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "SkitseBræt",
-  "short_name": "SkitseBræt",
+  "name": "Scaffboard",
+  "short_name": "Scaffboard",
   "lang": "da",
   "description": "Offline tegnebræt og stilladsskitser",
   "start_url": "./",

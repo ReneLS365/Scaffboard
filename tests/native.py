@@ -18,6 +18,15 @@ PLAN=json.loads((SOURCE/'project.skitse.json').read_text())
 def parity(browser,url,scratch):
     ctx=browser.new_context(viewport={'width':1280,'height':960},device_scale_factor=1)
     original=ctx.new_page()
+    # Normalize only the product label in the frozen PNG oracle. Everything
+    # else, including the rendered position and a new label in the app, must match.
+    original.add_init_script("""(() => {
+        const fill = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function(text, x, y, ...rest) {
+            if (text === 'StilladsSkitse' && x === 27 && y === 28) text = 'Scaffboard';
+            return fill.call(this, text, x, y, ...rest);
+        };
+    })()""")
     original.goto(url+'/baseline/StilladsSkitse-v3.html')
     ls=json.loads((SOURCE/'localstorage.json').read_text())
     original.evaluate('s=>Object.entries(s).forEach(([k,v])=>localStorage.setItem(k,v))',ls)

@@ -31,7 +31,7 @@ def package(output):
             raise ValueError("Versionskonflikt mellem app og service worker")
         for name in ("TERMUX.txt", "start.sh"):
             files[name] = (ROOT / "termux" / name).read_bytes()
-        files["VERSION.txt"] = f"SkitseBræt · BOSTA 70 · {version}\n".encode()
+        files["VERSION.txt"] = f"Scaffboard · BOSTA 70 · {version}\n".encode()
         hashes = {n: hashlib.sha256(data).hexdigest() for n, data in files.items()}
         files["SHA256SUMS.json"] = json.dumps(hashes, indent=2, sort_keys=True).encode()
         archive = tmp / "termux.zip"
@@ -49,7 +49,7 @@ def package(output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=ROOT / "dist/SkitseBraet-Termux.zip")
+    parser.add_argument("--out", type=Path, default=ROOT / "dist/Scaffboard-Termux.zip")
     args = parser.parse_args()
     if args.out.suffix.lower() != ".zip":
         parser.error("Output skal være en ZIP-fil")
