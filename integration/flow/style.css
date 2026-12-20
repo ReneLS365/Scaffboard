@@ -155,3 +155,30 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 .part-legend .part-icon,.end-sheet .part-icon{display:inline-block;width:16px;height:16px;margin:0;background:none;border-radius:0;flex:none}
 .end-registrations ul{display:flex;flex-wrap:wrap;gap:4px 10px;list-style:none;padding:0;margin:3px 0}
 .end-registrations{font-size:13px;border-block-start:1px solid #bccbc5;padding-top:6px}
+
+/* Hurtig skitse */
+#flowRoot #openQuickSketch{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:20px;background:#dcefe5;border-color:#96c4b0;padding:12px 14px}
+#openQuickSketch span{font-size:14px;font-weight:500}
+#openQuickSketch b{margin-left:auto;font-size:21px}
+#flowRoot #quickSketch{width:460px;max-width:100%;max-height:100dvh;padding:18px;border:0;border-radius:18px;color:inherit;background:#f3f5f1;overscroll-behavior:contain}
+#quickSketch::backdrop{background:#102e28a8}
+#quickSketch .quick-head,#quickSketch .quick-target,#quickSketch .quick-actual{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#quickSketch .quick-head{padding-bottom:10px;border-bottom:1px solid #c9d9cf;margin-bottom:10px}
+#quickSketch #quickTitle{margin:0}
+#quickForm label{margin:12px 0}
+#flowRoot #quickForm input{font-size:18px;font-weight:500}
+#quickForm button{width:100%;margin-top:16px}
+#quickError:empty{display:none}
+#quickSketch .quick-actual{margin:9px 0 4px;font-size:19px}
+#quickSketch .quick-actual span{font-size:14px;font-weight:650}
+#quickSketch .quick-paper{background:white;border:1px solid #c9d9cf;border-radius:12px;overflow:hidden;margin-bottom:5px}
+#quickSketch #quickElevation{max-height:none}
+#quickSketch .quick-chain{padding:5px 10px;text-align:center}
+#quickSketch .quick-choice{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;width:100%;margin-bottom:7px}
+#quickSketch .quick-choice b{white-space:nowrap}
+#quickSketch .quick-choice[aria-pressed=true]::before{content:'✓'}
+#quickSketch .quick-choice span{flex:1}
+#quickSketch .quick-note{margin-top:12px}
+@media(max-width:480px){
+  #flowRoot #quickSketch{height:100dvh;border-radius:0;padding:14px}
+}

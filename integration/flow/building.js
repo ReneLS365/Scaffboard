@@ -241,7 +241,8 @@ function showOverrides(){
 }
 function building(){
   const d=data.input,l=d.shape==='l',roof=d.job==='roof',common=d.measurementMode==='common-datum';
-  return `<h1>${proposal()?'Bygningens mål':'Tilføj bygning'}</h1>
+  return `${quickLengths.length?'<button id="openQuickSketch"><strong>Hurtig skitse</strong><span>Én lige side</span><b aria-hidden="true">→</b></button>':''}
+  <h1>${proposal()?'Bygningens mål':'Tilføj bygning'}</h1>
   <div class="card building-grid"><div class="wall-fields">
     <div class="grid building-kind">${select('shape','Grundform',[['rect','Rektangel'],['l','L-hus']],d.shape)}
     ${select('job','Opgavetype',[['roof','Tagudskiftning'],['facade','Facaderenovering'],['other','Specialstillads']],d.job)}</div>
