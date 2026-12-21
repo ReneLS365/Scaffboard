@@ -5301,7 +5301,19 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
             && !(state.mode==='calibrate' && photoPointA)
             && !document.querySelector('dialog[open]')
             && state.scaffoldOpts.customDimText === committedDimensionText;
-        window.flowHost={paper:()=>({denom:state.scaleDenom}),engine:()=>engine, drawing:()=>{returnToDrawing();}, view:(v,s,focus)=>{openCaseArea();engine.flowView(v,s,focus);}, legacy:()=>{engine.flowLegacy();returnToDrawing();}, export:()=>exportEditable(), files:()=>{returnToDrawing();el('saveBtn').click();}, newCase:async()=>{
+        window.flowHost={
+            async saveQuick(side) {
+                if (!draftDB || draftFailed) throw Error('Sagen kan ikke gemmes på enheden.');
+                const previous = engine.quickRead();
+                engine.quickWrite(side);
+                await Promise.resolve(); // Let changedCase enqueue the IndexedDB write.
+                await writeQueue;
+                if (draftFailed) {
+                    engine.quickWrite(previous);
+                    throw Error('Ikke gemt. Kontrollér sagens lager eller andre åbne faner.');
+                }
+            },
+            paper:()=>({denom:state.scaleDenom}),engine:()=>engine, drawing:()=>{returnToDrawing();}, view:(v,s,focus)=>{openCaseArea();engine.flowView(v,s,focus);}, legacy:()=>{engine.flowLegacy();returnToDrawing();}, export:()=>exportEditable(), files:()=>{returnToDrawing();el('saveBtn').click();}, newCase:async()=>{
             if(pendingWrites||draftFailed)throw new Error('Vent til sagen er gemt, eller hent en sikkerhedskopi.');
             const id=crypto.randomUUID(), db=await openDraftDB(newDraftName(id));
             await initializeDraft(db,{version:2,id,steps:[],cursor:-1,scaffold:null},new Map());db.close();

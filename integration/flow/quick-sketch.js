@@ -90,11 +90,13 @@ function quickChain(row){
 }
 
 function openQuickSketch(){
+  const savedSide=engine().quickRead();
   const dialog=document.createElement('dialog');
   dialog.id='quickSketch';
   dialog.setAttribute('aria-labelledby','quickTitle');
   dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Hurtig skitse</h2>
       <button type="button" id="quickCancel">Annullér</button></div>
+    ${savedSide?'<button id="quickResume" class="primary">Åbn gemt side · '+quickMetres(quickTotal(savedSide))+'</button>':''}
     <form id="quickForm" autocomplete="off">
       <p>Én lige stilladsside · ${esc(profile.system)}</p>
       <label>Ønsket stilladslængde (m)<input id="quickLength" inputmode="decimal" placeholder="13,00" autofocus></label>
@@ -105,11 +107,12 @@ function openQuickSketch(){
       <button class="primary" type="submit">Vis skitse</button>
     </form>
     <section id="quickResult" hidden></section>
-    <small class="quick-note">Kun forhåndsvisning. Skitsen gemmes ikke og er ikke en montagegodkendelse.</small>`;
+    <small class="quick-note">Gem fra redigering. Skitsen er ikke en montagegodkendelse.</small>`;
   root.append(dialog);
   const form=$('quickForm'),result=$('quickResult');
-  let target,levels,rows;
+  let target,levels,rows,selected;
   function preview(index){
+    selected=index;
     const row=rows[index];
     result.innerHTML=`<div class="quick-target">Ønsket ${quickMetres(target)}<button id="quickEdit">Ret mål</button></div>
       <div class="quick-actual"><strong>Forslag · ${quickMetres(row.total)}</strong>
@@ -118,6 +121,7 @@ function openQuickSketch(){
       <h3>${row.count} fag · ${row.count+1} rammerækker</h3>
       <div class="quick-paper">${quickElevation(row,levels)}</div>
       <small>Fagmål i meter · Højder fra jorden</small>
+      <button id="quickChoose" class="primary spaced">Vælg og redigér forslag</button>
       <h3 class="spaced">Fagkombinationer</h3>
       ${rows.map((r,i)=>`<button class="quick-choice" data-quick="${i}" aria-pressed="${index===i}">
         <span>${quickChain(r)}</span>${r.total!==target?`<b>${quickDifference(r.total-target)}</b>`:''}</button>`).join('')}`;
@@ -150,6 +154,11 @@ function openQuickSketch(){
     const button=event.target.closest('button');
     if(!button)return;
     if(button.id==='quickCancel')dialog.close();
+    if(button.id==='quickResume')editQuick(dialog,savedSide,false);
+    if(button.id==='quickChoose'){
+      const side=newQuickSide(rows[selected],levels,target);
+      editQuick(dialog,side,!!savedSide);
+    }
     if(button.id==='quickEdit'){
       result.hidden=true;
       form.hidden=false;
