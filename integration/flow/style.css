@@ -182,3 +182,38 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 @media(max-width:480px){
   #flowRoot #quickSketch{height:100dvh;border-radius:0;padding:14px}
 }
+
+/* One-side editor */
+#quickResume,#quickChoose,#qApply{width:100%}
+#flowRoot #quickSketch.q-edit{padding:10px 12px;width:620px}
+#quickSketch .q-bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#flowRoot .q-bar button{padding:8px 10px;min-width:46px}
+#quickSketch .q-tools{margin:8px 0}
+#quickSketch .q-tools select{font-size:16px;padding:6px}
+#qBoard{overflow:auto;max-height:46dvh;overscroll-behavior:contain;border-radius:10px;background:white;user-select:none;-webkit-touch-callout:none}
+.q-grid{display:grid;text-align:center;align-items:stretch}
+.q-grid span{align-content:center;font-size:13px;font-weight:bold}
+#flowRoot .q-grid button{display:flex;align-items:center;justify-content:center;position:relative;border-radius:0;border:0;border-right:2px solid #79958c;border-bottom:3px solid #466a5e;padding:0;min-height:46px;font-size:14px;line-height:1.15;background:#fff}
+#flowRoot .q-grid [data-role],#flowRoot .q-grid span{position:sticky;left:0;z-index:2;background:#e1ebe4;font-size:13px}
+#flowRoot .q-grid .q-handle{position:sticky;top:0;z-index:1;background:#e1ebe4;touch-action:pinch-zoom;cursor:grab}
+#flowRoot .q-grid span{top:0;z-index:3}
+#flowRoot .q-grid [aria-pressed=true]{background:#d6f5e6;color:#124c3a;box-shadow:inset 0 0 0 3px #087457}
+#flowRoot .q-grid button.q-drag{background:#ffdf92}
+#flowRoot .q-grid button.q-drop{box-shadow:inset 0 0 0 4px #b15c12}
+#flowRoot .q-icon{display:inline-block;width:19px;height:20px;vertical-align:middle;pointer-events:none}
+#flowRoot .q-grid .q-icon{position:absolute;width:18px;height:22px}
+#flowRoot .q-grid .brace{color:#006450;bottom:2px;left:2px}
+#flowRoot .q-grid .ladder{color:#1b5083;right:2px;height:36px;width:21px}
+#flowRoot .q-grid .console{color:#914915;left:2px;top:1px}
+.q-door{position:absolute;bottom:0;height:18px;width:10px;transform:translateX(-50%);border:2px solid #952734;border-bottom:0;background:#ffe8dfaa}
+#qPanel{margin:8px 0;padding:10px;background:white;border-radius:12px}
+#qPanel .q-bar strong{font-size:14px}
+#qPanel .q-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#flowRoot #qPanel .q-pair button,#flowRoot #qPanel select{padding:5px;font-size:15px}
+#qPanel mark{background:#ffdf92;padding:2px 4px;font-weight:bold}
+#qPanel .q-pair button svg{margin-right:4px}
+#qPanel #qApply{background:#e1ebe4}
+#quickSketch .q-warning{background:#ffeadf;border-left:4px solid #aa3722;color:#8b2717;font-weight:650;font-size:14px;padding:6px 9px;margin:6px 0}
+#qPoint summary{min-height:46px;cursor:pointer;font-weight:600;padding:10px 0}
+#flowRoot #qPoint{margin:0;padding:0}
+#qDoorForm button{margin:6px 0}
