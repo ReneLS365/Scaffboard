@@ -227,7 +227,24 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #flowRoot #qLines details{margin:6px 0;background:white;padding:0 12px;border-radius:10px}
 #flowRoot #qLines summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 0;min-height:50px}
 #qLines summary::before{content:'+';font-size:20px}
-#qLines details[open] summary::before{content:'−'}
+#qLines details[open]>summary::before{content:'−'}
 #qLines summary b{margin-left:auto;background:#e1ebe4;border-radius:7px;padding:2px 6px}
 #qLines ul{padding:0 0 10px;list-style:none;font-size:14px}
 #qLines li{padding:6px 0;border-top:1px solid #e1ebe4}
+
+/* Saved sides */
+#flowRoot .q-side{background:white;border-radius:14px;padding:10px;margin:10px 0}
+#flowRoot .q-side [data-side-action=edit]{display:block;width:100%;text-align:left;background:#e1efe8;padding:12px;border:0;overflow-wrap:anywhere}
+.q-side [data-side-action=edit] span{display:block;color:#175946;font-size:14px;margin-top:8px}
+.q-side .q-bar{margin-top:8px}
+#flowRoot .q-side [data-side-action=delete]{color:#8e3828}
+#qSideError:empty{display:none}
+.q-deleted{padding:10px;margin:8px 0;background:#f9eace;border-radius:10px;overflow-wrap:anywhere}
+.q-deleted button{display:block;margin-top:6px}
+#flowRoot #quickSketch .q-name{display:grid;grid-template-columns:auto 1fr;align-items:center;position:sticky;top:0;z-index:4;padding:8px 0;background:#f3f5f1}
+#quickSketch.q-edit{scroll-padding-top:62px}
+#flowRoot #qName{font-size:16px}
+#flowRoot #qLines .q-from{background:#edf5f0;padding:6px 9px;border-radius:8px;overflow-wrap:anywhere}
+#flowRoot #qLines .q-from b{white-space:nowrap;flex-shrink:0}
+#qLines div.q-from{display:flex;justify-content:space-between;gap:8px}
+#quickSketch .notice small{overflow-wrap:anywhere}
