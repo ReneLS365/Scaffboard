@@ -1,0 +1,154 @@
+// Merge registered quantities with current demand only when displaying the case.
+// A removed variant retains its last known label and can still be corrected.
+function quickBalances(lines,packed){
+  const variants=new Map();
+  for(const {key,label,qty} of lines){
+    // In the packing view there is no expanded trace to distinguish bay lengths.
+    const bay=key.match(/^(?:base-)?brace:unknown:(\d+)$/);
+    const name=bay?label+' · fag '+fmt(Number(bay[1])/1000)+' m':label;
+    variants.set(key,{key,label:name,need:qty});
+  }
+  for(const {key,label} of packed.values()){
+    if(!variants.has(key))variants.set(key,{key,label,need:0});
+  }
+  return [...variants.values()].map(row=>{
+    const count=packed.get(row.key)?.qty||0;
+    return {...row,count,missing:Math.max(0,row.need-count),extra:Math.max(0,count-row.need)};
+  });
+}
+
+function quickPackText(title,rest,rows,notes){
+  const text=[title,rest?'Restliste':'Samlet materialeliste',
+    'Delvis liste · Kræver kontrol',
+    'Varenumre og montagemål er ikke verificeret. Ingen montagegodkendelse.',
+    ...notes.map(packClean),''];
+  const selected=rows.filter(r=>rest?r.missing:r.need);
+  if(!selected.length)text.push(rest?'Ingen mangler på de viste varianter.':'Intet aktuelt behov.');
+  for(const r of selected){
+    text.push((rest?r.missing:r.need)+' × '+packClean(r.label)+
+      ' · Behov '+r.need+' · Pakket '+r.count+' · Mangler '+r.missing);
+  }
+  const extra=rows.filter(r=>r.extra);
+  if(extra.length){
+    text.push('','For meget pakket');
+    for(const r of extra)text.push(r.extra+' × '+packClean(r.label)+' · Behov '+r.need+' · Pakket '+r.count);
+  }
+  return text.join('\n');
+}
+
+function quickPacking(dialog,lines,notes){
+  const tools=$('qPackTools'),view=$('qPackView');
+  const title=packClean(engine().flowRead()?.input.name)||packClean(engine().active()?.title)||'Lokal kladde';
+  const context=$('qListContext').textContent;
+  let packed=new Map(engine().quickPackedRead().map(row=>[row.key,row]));
+  let mode='all',busy=false;
+  function card(row){
+    const {key,label,need,count,missing,extra}=row;
+    const editing=mode==='pack';
+    return `<article class="qp-row" data-variant="${esc(key)}">
+      <strong>${esc(label)}</strong>
+      ${extra?`<small class="qp-extra">${extra} for meget pakket</small>`:''}
+      <dl><div><dt>Behov</dt><dd>${need}</dd></div>
+        <div><dt>Pakket</dt><dd>${count}</dd></div>
+        <div><dt>Mangler</dt><dd>${missing}</dd></div></dl>
+      ${editing?`<form>
+        <input aria-label="Pakket antal for ${esc(label)}" type="number" inputmode="numeric" min="0" step="1" required value="${count}">
+        <button type="submit">Gem antal</button>
+        <button type="button" class="primary" data-done ${missing?'':'disabled'}>${missing?'Færdig':'✓ Klar'}</button>
+      </form><small role="status"></small>`:''}
+    </article>`;
+  }
+  function surplus(rows){
+    const extra=rows.filter(r=>r.extra);
+    if(!extra.length)return '';
+    return `<section class="qp-surplus"><strong>For meget pakket</strong>
+      ${extra.map(r=>`<div>${r.extra} × ${esc(r.label)} · behov ${r.need}</div>`).join('')}</section>`;
+  }
+  function render(){
+    const rows=quickBalances(lines,packed);
+    const all=mode==='all',rest=mode==='rest';
+    $('qLines').hidden=$('qHint').hidden=!all;
+    view.hidden=all;
+    $('qListContext').textContent=all?context:title;
+    $('quickTitle').textContent=all?'Materialer':rest?'Restliste':'Pakning';
+    tools.innerHTML=`
+      <div class="qp-actions">
+        ${all?'':'<button data-mode="all">Samlet liste</button>'}
+        ${mode==='pack'?'':`<button data-mode="pack" class="primary">${packed.size?'Fortsæt pakning':'Start pakning'}</button>`}
+        ${rest?'':'<button data-mode="rest">Restliste</button>'}
+      </div>
+      <button id="qCopyList">${rest?'Kopiér restliste':'Kopiér samlet liste'}</button>
+      <div id="qCopyStatus" role="status"></div>
+      <div id="qSurplus">${surplus(rows)}</div>`;
+    if(all)return;
+    const shown=rest?rows.filter(r=>r.missing):rows;
+    view.innerHTML=`<small>${rest?'Alle mangler på sagen':'Færdig sætter pakket til behovet. Brug Gem antal til delpakning eller rettelser.'}</small>
+      ${shown.map(card).join('')||'<p>Ingen mangler på de viste varianter.</p>'}`;
+  }
+  async function register(article,done){
+    if(busy)return;
+    const rows=quickBalances(lines,packed);
+    const row=rows.find(r=>r.key===article.dataset.variant);
+    const qty=done?row.need:article.querySelector('input').valueAsNumber;
+    const status=article.querySelector('[role=status]');
+    if(!Number.isSafeInteger(qty)||qty<0){
+      status.textContent='Angiv et helt antal fra 0.';
+      return;
+    }
+    const next=new Map(packed);
+    if(qty)next.set(row.key,{key:row.key,label:row.label,qty});
+    else next.delete(row.key);
+    busy=true;
+    dialog.inert=true;
+    status.textContent='Gemmer …';
+    try{
+      await window.flowHost.saveQuick(engine().quickRead(),[...next.values()]);
+      packed=next;
+      $('qCopyStatus').replaceChildren();
+      const updated=quickBalances(lines,packed);
+      const current=updated.find(r=>r.key===row.key);
+      $('qSurplus').innerHTML=surplus(updated);
+      if(!current)article.remove();
+      else{
+        article.insertAdjacentHTML('afterend',card(current));
+        article.nextElementSibling.querySelector('[role=status]').textContent='Gemt på enheden';
+        article.remove();
+      }
+    }catch(error){
+      status.textContent=error.message;
+    }finally{
+      dialog.inert=false;
+      busy=false;
+    }
+  }
+  view.onsubmit=e=>{
+    e.preventDefault();
+    register(e.target.closest('article'),false);
+  };
+  view.onclick=e=>{
+    if(e.target.closest('[data-done]'))register(e.target.closest('article'),true);
+  };
+  tools.onclick=async e=>{
+    const button=e.target.closest('button');
+    if(!button||busy)return;
+    if(button.dataset.mode){
+      mode=button.dataset.mode;
+      render();
+      dialog.scrollTop=0;
+    }else if(button.id==='qCopyList'){
+      const message=$('qCopyStatus');
+      const text=quickPackText(title,mode==='rest',quickBalances(lines,packed),notes);
+      try{
+        await navigator.clipboard.writeText(text);
+        message.textContent='Listen er kopieret.';
+      }catch{
+        message.innerHTML='<label>Kopiér selv den markerede tekst<textarea rows="6" readonly></textarea></label>';
+        const area=message.querySelector('textarea');
+        area.value=text;
+        area.focus();
+        area.select();
+      }
+    }
+  };
+  render();
+}

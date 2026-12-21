@@ -128,9 +128,9 @@ source=once(source, "if(r.plan){PlanDrawing.run(ctx,p,r,q,opts,scale);continue;}
         }
         if(opts.flowFocus)drawRegisteredParts(r,q,positions,opts,p.view,line,registeredMarkers);
         continue;}""")
-source=once(source, 'return {version:1,active:s.active,projects,drafts,prefs};','return {version:1,active:s.active,projects,drafts,prefs,...(s.quick!=null?{quick:checkedQuick(s.quick)}:{}),workflow:validFlow(s.workflow)};')
-source=once(source, 'return {version:1, active:p.id, projects, prefs:', 'return {version:1, ...(quickSide?{quick:structuredClone(quickSide)}:{}), workflow:structuredClone(flowDraft), active:p.id, projects, prefs:')
-source=once(source, 'function loadCase(s) {','function loadCase(s) {\n    flowDraft=validFlow(s.workflow);quickSide=checkedQuick(s.quick);')
+source=once(source, 'return {version:1,active:s.active,projects,drafts,prefs};','return {version:1,active:s.active,projects,drafts,prefs,...(s.quickPacked!=null?{quickPacked:checkedPacked(s.quickPacked)}:{}),...(s.quick!=null?{quick:checkedQuick(s.quick)}:{}),workflow:validFlow(s.workflow)};')
+source=once(source, 'return {version:1, active:p.id, projects, prefs:', 'return {version:1, ...(quickPacked.length?{quickPacked:structuredClone(quickPacked)}:{}), ...(quickSide?{quick:structuredClone(quickSide)}:{}), workflow:structuredClone(flowDraft), active:p.id, projects, prefs:')
+source=once(source, 'function loadCase(s) {','function loadCase(s) {\n    flowDraft=validFlow(s.workflow);quickSide=checkedQuick(s.quick);quickPacked=checkedPacked(s.quickPacked);')
 source=once(source, '  const seed=null;',lookup+component('reconcile.js')+'\n'+component('quick-case.js')+'\n'+component('engine.js')+'\n'+component('copy.js')+'\n  const seed=null;')
 # Use the measured eave reference also for the facade outline, avoiding two roof traces.
 source=once(source, 'const points=r.plan.profile.map', 'const points=(window.caseEngine?.flowOverlay?.()?.find(m=>m.id===r.id)?.profile||r.plan.profile).map')
@@ -153,7 +153,7 @@ policy = (f"default-src 'none'; script-src 'sha256-{digest}'; style-src 'unsafe-
           "img-src data: blob:; form-action 'none'; base-uri 'none'")
 source = once(source, '<head>', f'<head>\n<meta http-equiv="Content-Security-Policy" content="{policy}">')
 ui = component('ui.js')
-for key, name in [('GABLE', 'gable.js'), ('PACKING', 'packing.js'), ('BUILDING', 'building.js'), ('QUICK_SKETCH', 'quick-sketch.js'), ('QUICK_SIDES', 'quick-sides.js'), ('QUICK_EDITOR', 'quick-editor.js'), ('QUICK_MATERIALS', 'quick-materials.js')]:
+for key, name in [('GABLE', 'gable.js'), ('PACKING', 'packing.js'), ('BUILDING', 'building.js'), ('QUICK_SKETCH', 'quick-sketch.js'), ('QUICK_SIDES', 'quick-sides.js'), ('QUICK_EDITOR', 'quick-editor.js'), ('QUICK_MATERIALS', 'quick-materials.js'), ('QUICK_PACKING', 'quick-packing.js')]:
     ui = once(ui, '/* ' + key + ' */', component(name))
 panel = lookup + 'const BOSTA_DOCUMENTS=' + inline(documents) + ';\n'
 panel += '\n'.join(component(n) for n in ('bosta.js', 'placement.js', 'assembly.js', 'part-symbols.js', 'side-view.js'))

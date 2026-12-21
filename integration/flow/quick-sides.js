@@ -4,6 +4,7 @@ const quickLimitText='Sagen har 10 sider. Slet en side, før du tilføjer eller 
 const quickName=side=>side.name||'Side 1';
 // Like move history, undo belongs to this open case, never to the saved document.
 const quickDeleted=[];
+let quickLastEdit=null;
 
 function readQuickSides(){
   const saved=engine().quickRead();
@@ -45,11 +46,15 @@ function quickSideMenu(dialog,form){
   const menu=$('qSides');
   function render(){
     const sides=readQuickSides(),last=quickDeleted.at(-1);
+    const undo=quickLastEdit&&sides.find(s=>s.id===quickLastEdit.id);
     form.hidden=!!sides.length;
     $('quickCancel').textContent=sides.length?'Luk':'Annullér';
     menu.innerHTML=`
       ${last?`<div class="q-deleted">Slettet · ${esc(quickName(last.side))}
         <button id="qRestore">Fortryd sletning</button></div>`:''}
+      ${undo?`<div class="q-deleted">Senest ændret · ${esc(quickName(undo))}
+        <button id="qRevert">Fortryd ændring</button></div>`:''}
+      ${!sides.length&&engine().quickPackedRead().length?'<button id="qMaterials" class="primary">Materialeliste · Pakket uden behov</button>':''}
       ${sides.length?`
         <div class="q-bar"><strong>${sides.length} af ${quickLimit} sider</strong><button id="qAdd">+ Tilføj side</button></div>
         <button id="qMaterials" class="primary">Samlet materialeliste</button>
@@ -84,6 +89,15 @@ function quickSideMenu(dialog,form){
     }
     dialog.inert=true;
     try{
+      if(button.id==='qRevert'){
+        const i=sides.findIndex(s=>s.id===quickLastEdit.id);
+        if(i<0)return;
+        sides[i]=quickLastEdit;
+        await saveQuickSides(sides);
+        quickLastEdit=null;
+        render();
+        return;
+      }
       if(action==='delete'){
         sides.splice(index,1);
         await saveQuickSides(sides);

@@ -2,33 +2,35 @@
 function quickMaterials(side){
   const {bays,levels}=side,lines=new Map(),notes=new Set();
   const top=levels.at(-1),rows=side.frames||bays.concat(null).map((_,i)=>({id:side.id+'-'+i}));
-  function add(label,source,qty=1){
-    if(!lines.has(label))lines.set(label,{label,qty:0,sources:[]});
-    const line=lines.get(label);
+  function add(key,label,source,qty=1){
+    if(!lines.has(key))lines.set(key,{key,label,qty:0,sources:[]});
+    const line=lines.get(key);
     line.qty+=qty;
     line.sources.push({side:side.id,...source,qty});
   }
   if(side.job==='roof')notes.add('Tagets afslutning, gelændere og fodspark er ikke afklaret.');
   for(const [i,row] of rows.entries()){
     const at={row:row.id,position:i+1};
-    if(row.start)add(row.start==='66'?'Startramme 66 cm med 25 cm indstik':'Startramme 80 cm uden indstik',at);
+    if(row.start)add('start:'+row.start,row.start==='66'?'Startramme 66 cm med 25 cm indstik':'Startramme 80 cm uden indstik',at);
     else notes.add('Der mangler valg af startrammer.');
-    add('Spindelfod',at,2);
-    add('Trykudligner',at,2);
-    for(const level of levels.slice(1))add('Ramme 2 m',{...at,level:level.id});
+    add('foot','Spindelfod',at,2);
+    add('pad','Trykudligner',at,2);
+    for(const level of levels.slice(1))add('frame:2000','Ramme 2 m',{...at,level:level.id});
     if(top.role==='work'&&side.job==='facade'){
       const end=i===0||i===bays.length;
       const label=end?'Ende-G':row.hoist?'Hejseramme 2 m':'L-rør';
-      add(label,{...at,level:top.id});
-    }else if(row.hoist)add('Hejseramme 2 m',{...at,level:top.id});
+      add(end?'end-g':row.hoist?'hoist:2000':'l-tube',label,{...at,level:top.id});
+    }else if(row.hoist)add('hoist:2000','Hejseramme 2 m',{...at,level:top.id});
   }
   for(const [j,l] of levels.entries()){
     const work=l.role==='work',supports=new Map();
     if(!work)notes.add('Montagelag og opgang på montagelag er ikke fuldt afklaret.');
     if(l.anchors){
       const a=l.anchors,at={level:l.id,choices:[a.id]};
-      add(a.catalogId?catalogPart(a.catalogId).label:'Røranker · variant uafklaret',at,a.qty);
-      for(const label of ['Retvinklet kobling','Rawlplug','Øjeskrue'])add(label,at,a.qty);
+      add('anchor:'+(a.catalogId||'unknown'),a.catalogId?catalogPart(a.catalogId).label:'Røranker · variant uafklaret',at,a.qty);
+      add('coupler:right','Retvinklet kobling',at,a.qty);
+      add('plug','Rawlplug',at,a.qty);
+      add('eye-screw','Øjeskrue',at,a.qty);
     }
     for(const [i,b] of bays.entries()){
       const at={bay:b.id,level:l.id};
@@ -38,7 +40,9 @@ function quickMaterials(side){
       const length=fmt(b.length/1000)+' m';
       if(brace){
         const variant=j&&profile.bracing?.[b.length]?.find(name=>name.startsWith('Diagonaler '));
-        add(!j?'Bunddiagonal · variant uafklaret':variant||'Diagonal · variant uafklaret',{...at,choices:[brace.id]});
+        const item=variant&&profile.items.find(p=>p.label===variant);
+        const key=item?'brace:'+item.id:(j?'brace:unknown:':'base-brace:unknown:')+b.length;
+        add(key,!j?'Bunddiagonal · variant uafklaret':variant||'Diagonal · variant uafklaret',{...at,choices:[brace.id]});
       }
       const consoleName=bracket&&catalogPart(bracket.catalogId).label;
       const wide=consoleName==='Konsol 70';
@@ -54,32 +58,33 @@ function quickMaterials(side){
       if(swap&&(!wide||ladder)){
         notes.add('Dørudskiftning kræver afklaring ved opgang eller manglende 70 cm-konsol. Dæk i feltet er udeladt.');
       }else if(swap){
-        add('Klo-dæk '+length,{...at,choices:[swap.id,bracket.id]},2);
+        add('claw:'+b.length,'Klo-dæk '+length,{...at,choices:[swap.id,bracket.id]},2);
       }else{
         if(ladder){
           const from={...at,choices:[ladder.id]};
-          add('Lemdæk '+length,from);
-          add('Løs stige',from);
-        }else add('Heldæk '+length,{...at,use:'ramme'});
-        if(wide)add('Heldæk '+length,{...at,use:'konsol',choices:[bracket.id]});
+          add('hatch:'+b.length,'Lemdæk '+length,from);
+          add('ladder','Løs stige',from);
+        }else add('deck:'+b.length,'Heldæk '+length,{...at,use:'ramme'});
+        if(wide)add('deck:'+b.length,'Heldæk '+length,{...at,use:'konsol',choices:[bracket.id]});
       }
       if(side.job==='roof')continue;
-      add('Udvendigt gelænder '+length,swap?{...at,choices:[swap.id]}:at,swap?1:2);
-      if(!swap)add('Fodspark '+length,at);
+      add('guard:'+b.length,'Udvendigt gelænder '+length,swap?{...at,choices:[swap.id]}:at,swap?1:2);
+      if(!swap)add('toe:'+b.length,'Fodspark '+length,at);
     }
     for(const [i,parts] of supports){
       const at={row:rows[i].id,position:i+1,level:l.id,choices:parts.map(p=>p.id)};
       if(parts.some(p=>p.catalogId!==parts[0].catalogId)){
         notes.add('Forskellige konsoltyper deler rammerække. Varianten er uafklaret.');
-        add('Konsol · variant uafklaret',at);
-      }else add(catalogPart(parts[0].catalogId).label,at);
+        const ids=parts.map(p=>p.catalogId).sort();
+        add('console:unknown:'+ids.join(':'),ids.map(id=>catalogPart(id).label).join(' / ')+' · variant uafklaret',at);
+      }else add('console:'+parts[0].catalogId,catalogPart(parts[0].catalogId).label,at);
     }
     // Two free ends on a single facade. The top has Ende-G in place of singles.
     if(work&&side.job==='facade'){
       for(const i of [0,bays.length]){
         const end={row:rows[i].id,position:i+1,level:l.id};
-        if(l!==top)add('Enkelt tværgelænder',end,2);
-        add('Dobbelt tværgelænder',end);
+        if(l!==top)add('cross:single','Enkelt tværgelænder',end,2);
+        add('cross:double','Dobbelt tværgelænder',end);
       }
     }
   }
@@ -94,9 +99,9 @@ function combinedQuickMaterials(sides){
     const name=(index+1)+' · '+quickName(side);
     const result=quickMaterials(side);
     for(const note of result.notes)notes.push(name+' · '+note);
-    for(const {label,qty,sources} of result.lines){
-      if(!totals.has(label))totals.set(label,{label,qty:0,contributions:[]});
-      const line=totals.get(label);
+    for(const {key,label,qty,sources} of result.lines){
+      if(!totals.has(key))totals.set(key,{key,label,qty:0,contributions:[]});
+      const line=totals.get(key);
       line.qty+=qty;
       line.contributions.push({side,name,qty,sources});
     }
@@ -128,12 +133,14 @@ function showQuickMaterials(dialog,sides){
       <ul>${sources.map(s=>trace(side,s)).join('')}</ul>`;
   }
   dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Materialer</h2><button id="qCloseList">Luk</button></div>
-    <strong>${sides.length===1?'Gemt side · '+quickMetres(quickTotal(sides[0])):'Samlet liste · '+sides.length+' sider'}</strong>
+    <strong id="qListContext">${sides.length===1?'Gemt side · '+quickMetres(quickTotal(sides[0])):'Samlet liste · '+sides.length+' sider'}</strong>
     <small>To frie ender pr. side · Ingen hjørnesamlinger</small>
     <div class="notice"><strong>Delvis liste · Kræver kontrol</strong>
       <small>Varenumre og montagemål er ikke verificeret. Ingen montagegodkendelse.</small>
       ${notes.map(n=>'<small>'+esc(n)+'</small>').join('')}</div>
-    <p>Tryk på en linje for at se, hvor delene er talt.</p>
+    <div id="qPackTools"></div>
+    <p id="qHint">Tryk på en linje for at se, hvor delene er talt.</p>
+    <section id="qPackView" hidden></section>
     <section id="qLines">${lines.map(line=>`<details>
       <summary><span>${esc(line.label)}</span><b>${line.qty}</b></summary>
       <small>Varenummer og montagemål · Kræver kontrol</small>
@@ -154,5 +161,6 @@ function showQuickMaterials(dialog,sides){
     e.stopPropagation();
     if(e.target.id==='qCloseList')dialog.close();
   };
+  quickPacking(dialog,lines,notes);
   $('qCloseList').focus({preventScroll:true});
 }

@@ -248,3 +248,19 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #flowRoot #qLines .q-from b{white-space:nowrap;flex-shrink:0}
 #qLines div.q-from{display:flex;justify-content:space-between;gap:8px}
 #quickSketch .notice small{overflow-wrap:anywhere}
+
+/* Optional case-wide packing for Quick sketch */
+#qListContext{overflow-wrap:anywhere}
+#qPackTools{margin:12px 0}
+.qp-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#flowRoot #qPackTools button,#flowRoot .qp-row button{padding:7px;font-size:15px}
+#qCopyList,#qCopyStatus textarea{width:100%;margin-top:6px}
+#qCopyStatus{font-size:14px}
+#qCopyStatus textarea{font:inherit}
+.qp-row{border:1px solid #d5e0d9;background:white;border-radius:12px;padding:12px;margin:9px 0;overflow-wrap:anywhere}
+.qp-row dl{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 0;background:#edf5f0;padding:6px;border-radius:8px;text-align:center}
+.qp-row dt{font-size:13px}
+.qp-row dd{margin:0;font-size:18px;font-weight:700}
+.qp-row form{display:grid;grid-template-columns:1fr auto auto;gap:6px}
+#flowRoot .qp-row input{font-size:17px;padding:6px}
+.qp-surplus,#flowRoot .qp-extra{padding:8px;background:#ffeacf;color:#7a3d11;border-radius:8px;margin-top:8px;overflow-wrap:anywhere}
