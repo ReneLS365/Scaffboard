@@ -1,5 +1,5 @@
 """Acceptance checks on an unpacked PWA, including old workflow HTML in an offline Blob."""
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 from runtime import HISTORY
 import functools,json,sys,tempfile,threading,subprocess
 from pathlib import Path
@@ -15,7 +15,7 @@ url=f'http://127.0.0.1:{server.server_port}/'
 results=[];errors=[]
 def ok(label):results.append(label);print('PASS',label,flush=True)
 def ready(p):
- p.wait_for_function('!document.body.inert && !!window.flowHost')
+ enter_building(p)
  expect(p.locator('#flowRoot')).to_be_visible()
 def field(k):return p.locator(f'[data-field="{k}"]')
 def fill(**values):

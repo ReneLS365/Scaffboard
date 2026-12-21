@@ -264,3 +264,23 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 .qp-row form{display:grid;grid-template-columns:1fr auto auto;gap:6px}
 #flowRoot .qp-row input{font-size:17px;padding:6px}
 .qp-surplus,#flowRoot .qp-extra{padding:8px;background:#ffeacf;color:#7a3d11;border-radius:8px;margin-top:8px;overflow-wrap:anywhere}
+
+/* Entry points and locally saved cases */
+#flowRoot .start-page,#flowRoot .case-list{max-width:640px;padding-top:clamp(28px,8vh,84px)}
+#flowRoot .start-page h1{font-size:clamp(32px,8vw,44px);letter-spacing:-.045em}
+#flowRoot .start-page p{color:#51665e}
+#flowRoot .start-choice{display:grid;gap:6px;width:100%;margin:16px 0;padding:20px;text-align:left;border-radius:20px}
+#flowRoot .start-choice svg{width:62px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
+#flowRoot .start-choice strong{font-size:21px;line-height:1.2}
+#flowRoot .start-choice span{font-size:15px;font-weight:400}
+#flowRoot .start-choice.primary svg{color:#f9d091}
+#flowRoot .case-row{display:flex;align-items:center;gap:8px;padding:12px;background:white;border-radius:16px;border:1px solid #d5e0d9;margin-bottom:12px}
+#flowRoot .case-row a,#flowRoot .back-home{display:block;color:#214e42;min-height:46px;font-weight:650;padding:10px 6px}
+#flowRoot .case-row a{flex:1;overflow-wrap:anywhere;text-decoration:none;padding:4px}
+#flowRoot .case-row span{display:block;margin-top:8px;text-decoration:underline;font-size:14px}
+#flowRoot .danger{color:#922f25;border-color:#debfb9;flex-shrink:0}
+#flowRoot .delete-case{width:390px;max-width:94%;border:0;border-radius:18px;padding:20px;color:inherit;overflow-wrap:anywhere}
+#flowRoot .delete-case::backdrop{background:#102e28a8}
+#flowRoot #confirmDelete{color:white;background:#992d22}
+#flowRoot .quick-case{margin:8px 0 16px;overflow-wrap:anywhere}
+#flowRoot .quick-case input{margin-bottom:4px}

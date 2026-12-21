@@ -1,4 +1,4 @@
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 from pathlib import Path
 import functools,threading,sys
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -10,7 +10,7 @@ class Q(SimpleHTTPRequestHandler):
 s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=str(APP)));threading.Thread(target=s.serve_forever,daemon=True).start()
 if __name__ == '__main__':
  with sync_playwright() as pw:
-  b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);c=b.new_context(viewport={'width':390,'height':844},has_touch=True);p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)));url=f'http://127.0.0.1:{s.server_port}/';p.goto(url);p.wait_for_function('!document.body.inert')
+  b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);c=b.new_context(viewport={'width':390,'height':844},has_touch=True);p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)));url=f'http://127.0.0.1:{s.server_port}/';p.goto(url);enter_building(p)
   def fill(k,v):p.locator(f'[data-field="{k}"]').fill(v)
   def click(sel):p.locator(sel).first.click()
   def step(n):click(f'[data-step="{n}"]')
@@ -26,7 +26,7 @@ if __name__ == '__main__':
   for v in ['plan','front','iso']:
    click(f'[data-view={v}]');assert p.frames[1].evaluate('caseEngine.active().view')==v;click('#backToDrawing')
   step(2);expect(p.locator('#flowRoot')).to_contain_text('Fag pr. længde');step(0);fill('length','14');step(2);expect(p.locator('#flowRoot')).to_contain_text('afventer ny beregning')
-  expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden');expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug');p.close();c.set_offline(True);p=c.new_page();p.goto(url);p.wait_for_function('!document.body.inert');expect(p.locator('[data-field=length]')).to_have_value('14')
+  expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden');expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug');p.close();c.set_offline(True);p=c.new_page();p.goto(url);enter_building(p);expect(p.locator('[data-field=length]')).to_have_value('14')
   assert p.locator('#flowRoot').evaluate('(e)=>e.scrollWidth<=e.clientWidth');assert not errors,errors
   print('PASS mobile corner drag, live dimensions, atomic undo, facade without ridge, shared views, stale packing, offline reopen')
   b.close()

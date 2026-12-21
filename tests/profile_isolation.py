@@ -1,4 +1,4 @@
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 import mobile as ui
 from mobile import (Path, Quiet, ROOT, ThreadingHTTPServer, act, cell, download, errors, expect, field, fill, functools, generate, loc, ok, ready, review, runs, saved, step, sync_playwright, tap, threading)
 import tempfile, shutil, base64, json, subprocess, sys, re, io, zipfile
@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     assert len(pending)==1 and len(rows)==3 and all(r['profileRevision'].startswith('sha256:') for r in rows)
     # Fetch new compiled data at the same origin, leaving IndexedDB intact.
     ui.p.route(url,lambda r:r.fulfill(body=(v2/'index.html').read_bytes(),content_type='text/html'))
-    ui.p.reload();ui.p.wait_for_function('!!window.flowHost&&!document.body.inert')
+    ui.p.reload();enter_building(ui.p)
     assert runs()==before and review()==pending
     step(2);expect(loc('#packTotal')).to_have_text('6 stk.')
     tap('[data-pack-copy]');expect(loc('#packFeedback')).to_have_text('Pakkelisten er kopieret.')

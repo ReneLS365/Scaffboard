@@ -1,5 +1,5 @@
 """Release checks through the mobile UI, persisted bay model and standalone offline HTML."""
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 from pathlib import Path
 import functools,threading,tempfile,json,sys
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -10,7 +10,7 @@ class Q(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=str(APP)));threading.Thread(target=s.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);c=b.new_context(viewport={'width':390,'height':844},has_touch=True);p=c.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)));url=f'http://127.0.0.1:{s.server_port}/';p.goto(url);p.wait_for_function('!document.body.inert')
+ b=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);c=b.new_context(viewport={'width':390,'height':844},has_touch=True);p=c.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)));url=f'http://127.0.0.1:{s.server_port}/';p.goto(url);enter_building(p)
  def step(n):p.locator(f'[data-step="{n}"]').first.click()
  def fill(k,v):p.locator(f'[data-field="{k}"]').fill(v)
  def no_error():assert not p.locator('#flowError').inner_text(),p.locator('#flowError').inner_text()
@@ -57,13 +57,13 @@ with sync_playwright() as pw:
  packing=p.locator('#manualPacking').inner_text()
  expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug');expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden')
  # A second independent case must not acquire parts from the first.
- first_url=p.url;p.locator('[data-action=new]').click();p.wait_for_url('**/?skitse=*');p.wait_for_function('!document.body.inert');fill('name','Urørt sag');expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden');second_url=p.url
- p.goto(first_url);p.wait_for_function('!document.body.inert');assert model()['runs']==expected;step(2);assert p.locator('#manualPacking').inner_text()==packing
+ first_url=p.url;p.locator('[data-action=new]').click();p.wait_for_url('**/?skitse=*');enter_building(p);fill('name','Urørt sag');expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden');second_url=p.url
+ p.goto(first_url);enter_building(p);assert model()['runs']==expected;step(2);assert p.locator('#manualPacking').inner_text()==packing
  with p.expect_download() as dl:p.locator('[data-action=export]').first.click()
  with tempfile.TemporaryDirectory() as tmp:
   path=Path(tmp)/'case.html';dl.value.save_as(path);f=b.new_context(viewport={'width':390,'height':844});f.set_offline(True);q=f.new_page();q.on('pageerror',lambda e:errs.append(str(e)));q.route('http://portable.test/',lambda r:r.fulfill(body=path.read_text(),content_type='text/html'));q.goto('http://portable.test/');q.wait_for_function('!document.body.inert');q.locator('[data-step="2"]').first.click();assert q.locator('#manualPacking').inner_text()==packing;assert q.frames[1].evaluate('caseEngine.active().runs')==expected;f.close()
- c.set_offline(True);p.close();p=c.new_page();p.on('pageerror',lambda e:errs.append(str(e)));p.goto(first_url);p.wait_for_function('!document.body.inert');assert model()['runs']==expected;step(2);assert p.locator('#manualPacking').inner_text()==packing
- p.goto(second_url);p.wait_for_function('!document.body.inert');expect(p.locator('[data-field=name]')).to_have_value('Urørt sag');assert not model()['runs']
+ c.set_offline(True);p.close();p=c.new_page();p.on('pageerror',lambda e:errs.append(str(e)));p.goto(first_url);enter_building(p);assert model()['runs']==expected;step(2);assert p.locator('#manualPacking').inner_text()==packing
+ p.goto(second_url);enter_building(p);expect(p.locator('[data-field=name]')).to_have_value('Urørt sag');assert not model()['runs']
  assert not errs,errs
  print('PASS seven bay lengths, 98 selectable catalogue parts, manual counts, company bracing, narrow decks, three views, 320/390px touch, two isolated cases, offline reopen and standalone offline HTML')
  b.close()

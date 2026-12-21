@@ -1,6 +1,6 @@
 """Drawing navigation must leave both toolbars fully tappable."""
 from playwright.sync_api import expect, sync_playwright
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 from mobile import url, server
 
 sizes = [(320, 360), (320, 640), (360, 740), (390, 820), (430, 900),
@@ -9,6 +9,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=CHROMIUM)
     page = browser.new_page(has_touch=True, is_mobile=True, service_workers="block")
     page.goto(url)
+    enter_building(page)
     for width, height in sizes:
         page.set_viewport_size({"width":width, "height":height})
         page.locator('[data-action="sketch"]').first.tap()

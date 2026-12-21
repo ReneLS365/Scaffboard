@@ -1,4 +1,4 @@
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 import mobile as ui
 from mobile import (Path, act, add, cell, check, choose, eng, errors, field, fill, generate, json, loc, ok, ready, review, runs, saved, server, state, step, sync_playwright, sys, tap, totals, url)
 import hashlib
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
    choose(i);check(counts,name,pending=1,legacy=False)
   saved();placements=runs();pending=review();saved_state=state()
   assert len(pending)==1 and pending[0]['part']['qty']==3
-  ui.p.goto(other);ui.p.wait_for_function('!document.body.inert');step(2);totals({76:123})
+  ui.p.goto(other);enter_building(ui.p);step(2);totals({76:123})
   ui.p.goto(main);ui.p.wait_for_function('!document.body.inert');compare(ui.p,{99:6,75:6,76:4})
   capture(ui.p,out/'case.html')
   (out/'model.json').write_text(json.dumps([saved_state,placements,pending]))

@@ -1,3 +1,4 @@
+from runtime import enter_building
 from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -114,4 +115,5 @@ def model_summary(page, project):
 def show_drawing(page):
     expect(page.locator("body")).not_to_have_attribute("inert", "")
     if page.locator("#flowRoot").is_visible():
+        enter_building(page)
         page.locator('[data-action="sketch"]').first.click()

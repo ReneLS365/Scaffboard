@@ -48,7 +48,7 @@ function quickSideMenu(dialog,form){
     const sides=readQuickSides(),last=quickDeleted.at(-1);
     const undo=quickLastEdit&&sides.find(s=>s.id===quickLastEdit.id);
     form.hidden=!!sides.length;
-    $('quickCancel').textContent=sides.length?'Luk':'Annullér';
+    $('quickCancel').textContent=window.flowHost.screen==='quick'?'‹ Sager':sides.length?'Luk':'Annullér';
     menu.innerHTML=`
       ${last?`<div class="q-deleted">Slettet · ${esc(quickName(last.side))}
         <button id="qRestore">Fortryd sletning</button></div>`:''}
@@ -66,7 +66,7 @@ function quickSideMenu(dialog,form){
             <span>Redigér →</span>
           </button>
           <div class="q-bar"><button data-side-action="copy">Kopiér side</button>
-            <button data-side-action="delete">Slet</button></div>
+            <button data-side-action="delete">Slet side</button></div>
         </section>`).join('')}`:''}
       <p class="error" id="qSideError" role="alert"></p>`;
   }
