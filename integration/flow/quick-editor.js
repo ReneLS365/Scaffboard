@@ -24,11 +24,11 @@ function quickDoor(side,bays){
 function quickWarning(door){
   return door?.conflict?`<div class="q-warning" role="alert">Konflikt i fag ${door.i+1} · stigeopgang ved fast dør i nederste etage.</div>`:'';
 }
-const quickPaths={brace:'M3 19L19 3',ladder:'M6 2v18M16 2v18M6 5h10M6 10h10M6 15h10',console:'M2 4H20L2 18Z'};
+const quickPaths={swap:'M3 4v14h16V4M7 4v10h8V4',brace:'M3 19L19 3',ladder:'M6 2v18M16 2v18M6 5h10M6 10h10M6 15h10',console:'M2 4H20L2 18Z'};
 function quickIcon(kind){
   return `<svg aria-hidden="true" class="q-icon ${kind}" viewBox="0 0 22 22"><path d="${quickPaths[kind]}" stroke="currentColor" fill="none" stroke-width="2.5"/></svg>`;
 }
-const quickPartName=p=>p.kind==='brace'?'Diagonal':p.kind==='ladder'?'Stigeopgang':catalogPart(p.catalogId).label;
+const quickPartName=p=>p.kind==='swap'?'Dørudskiftning':p.kind==='brace'?'Diagonal':p.kind==='ladder'?'Stigeopgang':catalogPart(p.catalogId).label;
 const quickRoleName=l=>l.role==='work'?'Arbejdsetage':'Montagelag';
 
 function editQuick(dialog,side,replacing){
@@ -47,6 +47,9 @@ function editQuick(dialog,side,replacing){
     <div id="qBoard"></div>
     <div id="qStatus" aria-live="polite"></div>
     <div id="qPanel"></div>
+    <details id="qExtras"><summary>Materialevalg</summary>
+      <div id="qManual"></div>
+    </details>
     <details id="qPoint"><summary>Fast dørmarkering</summary>
       <form id="qDoorForm"><label>Meter fra venstre · tøm for at fjerne<input id="qDoor" inputmode="decimal"></label>
       <button>Opdatér markering</button></form>
@@ -81,7 +84,7 @@ function editQuick(dialog,side,replacing){
     $('qPlus').disabled=zoom===3;
     $('qSave').disabled=!!proposed;
     $('qJob').disabled=!!proposed;
-    $('qPoint').hidden=!!proposed;
+    $('qPoint').hidden=$('qExtras').hidden=!!proposed;
     board.inert=!!proposed;
     if(proposed)return showOrder();
     const l=levels[li],parts=l.parts.filter(p=>p.bay===current().id);
@@ -99,6 +102,36 @@ function editQuick(dialog,side,replacing){
         <label>Område<select id="qScope"><option value="bay">Valgt fag</option><option value="cell">Valgt felt</option><option value="level">Etage ${li+1}</option><option value="side">Hele siden</option></select></label></div>
       <button id="qApply">Anvend konsolvalg</button>`;
     $('qScope').value=scope;
+    drawChoices(l,parts);
+  }
+  function drawChoices(l,parts){
+    const swap=parts.some(p=>p.kind==='swap');
+    const rows=Array.from({length:side.bays.length+1},(_,i)=>i);
+    $('qManual').innerHTML=`
+      <strong>Fag ${bi+1} · Etage ${li+1} · ${quickMetres(l.height)}</strong>
+      <button id="qSwap" aria-pressed="${swap}">${swap?'Fjern dørudskiftning':'Dørudskiftning · to klo-dæk'}</button>
+      <small>Gælder kun dette felt. En fast dørmarkering ændrer ingen dele.</small>
+      <label>Registrerede rørankre på etage ${li+1}
+        <input id="qAnchors" type="number" inputmode="numeric" min="0" max="1000" value="${l.anchors?.qty||0}">
+      </label>
+      <label>Variant<select id="qAnchorType" ${l.anchors?'':'disabled'}>
+        <option value="">Uafklaret</option>
+        ${profile.anchors.map(id=>`<option value="${esc(id)}" ${l.anchors?.catalogId===id?'selected':''}>${esc(catalogPart(id).label)}</option>`).join('')}
+      </select></label>
+      <label>Indre hejseramme · 2 m<select id="qHoist">
+        <option value="">Ingen</option>
+        ${rows.slice(1,-1).map(i=>`<option value="${i}" ${side.frames?.[i].hoist?'selected':''}>Række ${i+1}</option>`).join('')}
+      </select></label>
+      <h3>Startrammer fra venstre</h3>
+      <small>Effektive montagemål · Kræver kontrol</small>
+      ${rows.map(i=>`<label>Række ${i+1}<select data-start="${i}">
+        <option value="">Ikke valgt</option>
+        <option value="66" ${side.frames?.[i].start==='66'?'selected':''}>66 cm med 25 cm indstik</option>
+        <option value="80" ${side.frames?.[i].start==='80'?'selected':''}>80 cm uden indstik</option>
+      </select></label>`).join('')}`;
+  }
+  function frameRows(){
+    return side.frames??=Array.from({length:side.bays.length+1},()=>({id:quickId(),start:'',hoist:false}));
   }
   function affected(){return single?[levels[li]]:levels;}
   function toggle(kind){
@@ -144,6 +177,17 @@ function editQuick(dialog,side,replacing){
       <div class="q-pair"><button id="qBack">Annullér flyt</button><button class="primary" id="qAccept" ${dest===bi?'disabled':''}>Acceptér</button></div>`;
   }
   dialog.onchange=e=>{
+    const el=e.target,l=levels[li];
+    if(el.dataset.start!=null)frameRows()[+el.dataset.start].start=el.value;
+    if(el.id==='qHoist')frameRows().forEach((row,i)=>row.hoist=String(i)===el.value);
+    if(el.id==='qAnchors'&&el.validity.valid){
+      const qty=Number(el.value);
+      if(qty)l.anchors={id:l.anchors?.id||quickId(),catalogId:l.anchors?.catalogId||null,qty};
+      else delete l.anchors;
+      $('qAnchorType').disabled=!qty;
+      if(!qty)$('qAnchorType').value='';
+    }
+    if(el.id==='qAnchorType'&&l.anchors)l.anchors.catalogId=el.value||null;
     if(e.target.id==='qDest')moveTo(+e.target.value);
     if(e.target.id==='qScope')scope=e.target.value;
     if(e.target.id==='qJob'){
@@ -181,7 +225,15 @@ function editQuick(dialog,side,replacing){
     }else if(part)toggle(part);
     else switch(btn.id){
       case 'quickCancel':dialog.close();return;
+      case 'qSwap':{
+        const l=levels[li],bay=current().id;
+        const old=l.parts.find(p=>p.bay===bay&&p.kind==='swap');
+        if(old)l.parts.splice(l.parts.indexOf(old),1);
+        else l.parts.push({id:quickId(),kind:'swap',bay});
+        break;
+      }
       case 'qSave':
+        if(!$('qAnchors').reportValidity())return;
         dialog.inert=true;
         try{
           await window.flowHost.saveQuick(side);
