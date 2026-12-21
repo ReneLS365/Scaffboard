@@ -31,14 +31,15 @@ function quickIcon(kind){
 const quickPartName=p=>p.kind==='swap'?'Dørudskiftning':p.kind==='brace'?'Diagonal':p.kind==='ladder'?'Stigeopgang':catalogPart(p.catalogId).label;
 const quickRoleName=l=>l.role==='work'?'Arbejdsetage':'Montagelag';
 
-function editQuick(dialog,side,replacing){
+function editQuick(dialog,side,index,copied=false){
   const {levels}=side,total=quickTotal(side),history=[];
   let bi=0,li=0,single=false,scope='bay',zoom=1,proposed=null;
   dialog.classList.add('q-edit');
   dialog.innerHTML=`
     <div class="q-bar"><button id="quickCancel">Annullér</button><strong id="quickTitle">${quickMetres(total)}</strong>
-      <button id="qSave" class="primary">${replacing?'Erstat':'Gem'}</button></div>
-    ${replacing?'<small>Erstat overskriver den gemte side i sagen.</small>':''}
+      <button id="qSave" class="primary">Gem</button></div>
+    <label class="q-name">Side ${index+1} · Navn<input id="qName" maxlength="60" required value="${esc(quickName(side))}"></label>
+    ${copied?'<small>Kopien er gemt. Annullér for at kassere efterfølgende ændringer.</small>':''}
     ${side.target!==total?`<small>Ønsket ${quickMetres(side.target)} · ${quickDifference(total-side.target)}</small>`:''}
     <div class="q-bar q-tools">
       <select id="qJob" aria-label="Opgave og etagetyper"><option value="roof">Tagudskiftning</option><option value="facade">Omfugning</option></select>
@@ -236,7 +237,14 @@ function editQuick(dialog,side,replacing){
         if(!$('qAnchors').reportValidity())return;
         dialog.inert=true;
         try{
-          await window.flowHost.saveQuick(side);
+          const name=$('qName').value.trim();
+          if(!name)throw Error('Angiv et navn på siden.');
+          if(name!==quickName(side))side.name=name;
+          const sides=readQuickSides();
+          const existing=sides.findIndex(s=>s.id===side.id);
+          if(existing<0)sides.push(side);
+          else sides[existing]=side;
+          await saveQuickSides(sides);
           dialog.close();
         }catch(error){
           $('qError').textContent=error.message;

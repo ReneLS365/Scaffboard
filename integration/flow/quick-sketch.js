@@ -90,13 +90,12 @@ function quickChain(row){
 }
 
 function openQuickSketch(){
-  const savedSide=engine().quickRead();
   const dialog=document.createElement('dialog');
   dialog.id='quickSketch';
   dialog.setAttribute('aria-labelledby','quickTitle');
   dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Hurtig skitse</h2>
       <button type="button" id="quickCancel">Annullér</button></div>
-    ${savedSide?'<button id="quickResume" class="primary">Åbn gemt side · '+quickMetres(quickTotal(savedSide))+'</button><button id="qMaterials">Materialeliste · gemt side</button>':''}
+    <section id="qSides"></section>
     <form id="quickForm" autocomplete="off">
       <p>Én lige stilladsside · ${esc(profile.system)}</p>
       <label>Ønsket stilladslængde (m)<input id="quickLength" inputmode="decimal" placeholder="13,00" autofocus></label>
@@ -110,6 +109,7 @@ function openQuickSketch(){
     <small class="quick-note">Gem fra redigering. Skitsen er ikke en montagegodkendelse.</small>`;
   root.append(dialog);
   const form=$('quickForm'),result=$('quickResult');
+  quickSideMenu(dialog,form);
   let target,levels,rows,selected;
   function preview(index){
     selected=index;
@@ -154,11 +154,11 @@ function openQuickSketch(){
     const button=event.target.closest('button');
     if(!button)return;
     if(button.id==='quickCancel')dialog.close();
-    if(button.id==='qMaterials')return showQuickMaterials(dialog,savedSide);
-    if(button.id==='quickResume')editQuick(dialog,savedSide,false);
     if(button.id==='quickChoose'){
+      const sides=readQuickSides();
       const side=newQuickSide(rows[selected],levels,target);
-      editQuick(dialog,side,!!savedSide);
+      side.name=availableQuickName(sides);
+      editQuick(dialog,side,sides.length);
     }
     if(button.id==='quickEdit'){
       result.hidden=true;

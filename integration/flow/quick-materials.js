@@ -87,9 +87,27 @@ function quickMaterials(side){
   return {lines:ordered,notes:[...notes]};
 }
 
-function showQuickMaterials(dialog,side){
-  const {lines,notes}=quickMaterials(side);
-  function trace(s){
+// Finish each side first, including its shared supports. Only variant totals cross sides.
+function combinedQuickMaterials(sides){
+  const totals=new Map(),notes=[];
+  for(const [index,side] of sides.entries()){
+    const name=(index+1)+' · '+quickName(side);
+    const result=quickMaterials(side);
+    for(const note of result.notes)notes.push(name+' · '+note);
+    for(const {label,qty,sources} of result.lines){
+      if(!totals.has(label))totals.set(label,{label,qty:0,contributions:[]});
+      const line=totals.get(label);
+      line.qty+=qty;
+      line.contributions.push({side,name,qty,sources});
+    }
+  }
+  const lines=[...totals.values()].sort((a,b)=>a.label.localeCompare(b.label,'da',{numeric:true}));
+  return {lines,notes};
+}
+
+function showQuickMaterials(dialog,sides){
+  const {lines,notes}=combinedQuickMaterials(sides);
+  function trace(side,s){
     const l=side.levels.find(l=>l.id===s.level);
     const bay=side.bays.findIndex(b=>b.id===s.bay);
     const place=[s.position?'Række '+s.position:'',bay>=0?'Fag '+(bay+1):'',
@@ -101,9 +119,17 @@ function showQuickMaterials(dialog,side){
     });
     return `<li data-source="${esc(JSON.stringify(s))}">${s.qty} × ${place}${choices.length?'<small>'+esc(choices.join(' · '))+'</small>':''}</li>`;
   }
+  function contribution({side,name,qty,sources}){
+    const summary=`<strong>${esc(name)}</strong><b>${qty} stk.</b>`;
+    // Keep the full traces out of the DOM until requested on larger cases.
+    if(sides.length>1)return `<details class="q-from" data-id="${esc(side.id)}">
+      <summary>${summary}</summary></details>`;
+    return `<div class="q-from" data-id="${esc(side.id)}">${summary}</div>
+      <ul>${sources.map(s=>trace(side,s)).join('')}</ul>`;
+  }
   dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Materialer</h2><button id="qCloseList">Luk</button></div>
-    <strong>Gemt side · ${quickMetres(quickTotal(side))}</strong>
-    <small>${side.bays.length} fag · ${side.levels.length} etager · To frie ender</small>
+    <strong>${sides.length===1?'Gemt side · '+quickMetres(quickTotal(sides[0])):'Samlet liste · '+sides.length+' sider'}</strong>
+    <small>To frie ender pr. side · Ingen hjørnesamlinger</small>
     <div class="notice"><strong>Delvis liste · Kræver kontrol</strong>
       <small>Varenumre og montagemål er ikke verificeret. Ingen montagegodkendelse.</small>
       ${notes.map(n=>'<small>'+esc(n)+'</small>').join('')}</div>
@@ -111,8 +137,18 @@ function showQuickMaterials(dialog,side){
     <section id="qLines">${lines.map(line=>`<details>
       <summary><span>${esc(line.label)}</span><b>${line.qty}</b></summary>
       <small>Varenummer og montagemål · Kræver kontrol</small>
-      <ul>${line.sources.map(trace).join('')}</ul>
+      ${line.contributions.map(contribution).join('')}
     </details>`).join('')}</section>`;
+  const details=$('qLines').children;
+  lines.forEach((line,i)=>{
+    details[i].querySelectorAll('details.q-from').forEach((el,j)=>{
+      el.addEventListener('toggle',()=>{
+        if(!el.open||el.querySelector('ul'))return;
+        const {side,sources}=line.contributions[j];
+        el.insertAdjacentHTML('beforeend',`<ul>${sources.map(s=>trace(side,s)).join('')}</ul>`);
+      });
+    });
+  });
   dialog.scrollTop=0;
   dialog.onclick=e=>{
     e.stopPropagation();

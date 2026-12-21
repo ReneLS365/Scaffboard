@@ -1,15 +1,25 @@
 // Optional case attachment, independent of the building workflow and its undo stack.
 let quickSide=null;
-function checkedQuick(side){
-  if(side==null)return null;
+function checkedQuick(value){
+  if(value==null)return null;
   const ids=new Set();
+  if(value.version===2){
+    if(!Array.isArray(value.sides)||value.sides.length<2||value.sides.length>10)
+      throw Error('Sagen kan højst have 10 skitsesider.');
+    return {version:2,sides:value.sides.map(side=>checkedQuickSide(side,ids))};
+  }
+  return checkedQuickSide(value,ids);
+}
+function checkedQuickSide(side,ids){
   function unique(id){
     if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||ids.has(id))return false;
     ids.add(id);
     return true;
   }
   const mm=(n,max)=>Number.isInteger(n)&&n>0&&n<=max;
-  if(side.version!==1||!unique(side.id)||!['roof','facade'].includes(side.job)||
+  if(side?.version!==1||!unique(side.id)||
+     (side.name!=null&&(typeof side.name!=='string'||!side.name.trim()||side.name.length>60))||
+     !['roof','facade'].includes(side.job)||
      !mm(side.target,160000)||!Array.isArray(side.bays)||!side.bays.length||side.bays.length>250||
      !Array.isArray(side.levels)||!side.levels.length||side.levels.length>20||
      side.bays.some(b=>!unique(b?.id)||!profile.companyBayLengthsMm?.includes(b.length)))

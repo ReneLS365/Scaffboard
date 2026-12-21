@@ -1,0 +1,116 @@
+// Keep the single-side format until a second side is actually saved.
+const quickLimit=10;
+const quickLimitText='Sagen har 10 sider. Slet en side, før du tilføjer eller kopierer.';
+const quickName=side=>side.name||'Side 1';
+// Like move history, undo belongs to this open case, never to the saved document.
+const quickDeleted=[];
+
+function readQuickSides(){
+  const saved=engine().quickRead();
+  return saved?.version===2?saved.sides:saved?[saved]:[];
+}
+function saveQuickSides(sides){
+  if(sides.length>quickLimit)throw Error(quickLimitText);
+  return window.flowHost.saveQuick(sides.length>1?{version:2,sides}:sides[0]??null);
+}
+function availableQuickName(sides,source){
+  const names=new Set(sides.map(quickName));
+  const prefix=source?quickName(source).slice(0,48)+' · kopi':'Side';
+  let i=1;
+  while(names.has(prefix+' '+i))i++;
+  return prefix+' '+i;
+}
+function copyQuickSide(source,name){
+  const copy=structuredClone(source),bays=new Map();
+  copy.id=quickId();
+  copy.name=name;
+  for(const b of copy.bays){
+    const id=quickId();
+    bays.set(b.id,id);
+    b.id=id;
+  }
+  for(const row of copy.frames||[])row.id=quickId();
+  for(const l of copy.levels){
+    l.id=quickId();
+    if(l.anchors)l.anchors.id=quickId();
+    for(const p of l.parts){
+      p.id=quickId();
+      p.bay=bays.get(p.bay);
+    }
+  }
+  return copy;
+}
+
+function quickSideMenu(dialog,form){
+  const menu=$('qSides');
+  function render(){
+    const sides=readQuickSides(),last=quickDeleted.at(-1);
+    form.hidden=!!sides.length;
+    $('quickCancel').textContent=sides.length?'Luk':'Annullér';
+    menu.innerHTML=`
+      ${last?`<div class="q-deleted">Slettet · ${esc(quickName(last.side))}
+        <button id="qRestore">Fortryd sletning</button></div>`:''}
+      ${sides.length?`
+        <div class="q-bar"><strong>${sides.length} af ${quickLimit} sider</strong><button id="qAdd">+ Tilføj side</button></div>
+        <button id="qMaterials" class="primary">Samlet materialeliste</button>
+        ${sides.length===quickLimit?`<small>${quickLimitText}</small>`:''}
+        ${sides.map((s,i)=>`<section class="q-side" data-id="${esc(s.id)}">
+          <button data-side-action="edit" ${i===0?'id="quickResume"':''}>
+            <strong>${i+1} · ${esc(quickName(s))}</strong>
+            <small>${quickMetres(quickTotal(s))} · ${s.bays.length} fag · ${s.levels.length} etager</small>
+            <span>Redigér →</span>
+          </button>
+          <div class="q-bar"><button data-side-action="copy">Kopiér side</button>
+            <button data-side-action="delete">Slet</button></div>
+        </section>`).join('')}`:''}
+      <p class="error" id="qSideError" role="alert"></p>`;
+  }
+  menu.onclick=async event=>{
+    event.stopPropagation();
+    const button=event.target.closest('button');
+    if(!button||dialog.inert)return;
+    const sides=readQuickSides();
+    const id=button.closest('[data-id]')?.dataset.id;
+    const index=sides.findIndex(s=>s.id===id),side=sides[index];
+    const action=button.dataset.sideAction;
+    if(button.id==='qMaterials')return showQuickMaterials(dialog,sides);
+    if(action==='edit')return editQuick(dialog,side,index);
+    if(button.id==='qAdd'&&sides.length<quickLimit){
+      menu.hidden=true;
+      form.hidden=false;
+      $('quickCancel').textContent='Annullér';
+      $('quickLength').focus();
+      return;
+    }
+    dialog.inert=true;
+    try{
+      if(action==='delete'){
+        sides.splice(index,1);
+        await saveQuickSides(sides);
+        quickDeleted.push({side,index});
+        if(quickDeleted.length>quickLimit)quickDeleted.shift();
+        render();
+        dialog.scrollTop=0;
+        return;
+      }
+      if(sides.length>=quickLimit)throw Error(quickLimitText);
+      if(button.id==='qRestore'){
+        const removed=quickDeleted.at(-1);
+        sides.splice(removed.index,0,removed.side);
+        await saveQuickSides(sides);
+        quickDeleted.pop();
+        render();
+      }else if(action==='copy'){
+        const copy=copyQuickSide(side,availableQuickName(sides,side));
+        await saveQuickSides([...sides,copy]);
+        editQuick(dialog,copy,sides.length,true);
+      }
+    }catch(error){
+      const location=button.closest('.q-side')||button.parentElement;
+      location.after($('qSideError'));
+      $('qSideError').textContent=error.message;
+      $('qSideError').scrollIntoView({block:'nearest'});
+    }finally{dialog.inert=false;}
+  };
+  render();
+}
