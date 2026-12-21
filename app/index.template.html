@@ -5302,14 +5302,14 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
             && !document.querySelector('dialog[open]')
             && state.scaffoldOpts.customDimText === committedDimensionText;
         window.flowHost={
-            async saveQuick(side) {
+            async saveQuick(side, packed) {
                 if (!draftDB || draftFailed) throw Error('Sagen kan ikke gemmes på enheden.');
-                const previous = engine.quickRead();
-                engine.quickWrite(side);
+                const previous = engine.quickRead(), previousPacked = engine.quickPackedRead();
+                engine.quickWrite(side, packed);
                 await Promise.resolve(); // Let changedCase enqueue the IndexedDB write.
                 await writeQueue;
                 if (draftFailed) {
-                    engine.quickWrite(previous);
+                    engine.quickWrite(previous, previousPacked);
                     throw Error('Ikke gemt. Kontrollér sagens lager eller andre åbne faner.');
                 }
             },

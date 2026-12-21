@@ -1,5 +1,18 @@
 // Optional case attachment, independent of the building workflow and its undo stack.
-let quickSide=null;
+let quickSide=null,quickPacked=[];
+// Packed stock belongs to the case, even if no saved side needs it any more.
+function checkedPacked(rows){
+  if(rows==null)return [];
+  if(!Array.isArray(rows))throw Error('Ugyldig pakkeliste.');
+  const keys=new Set();
+  return rows.map(row=>{
+    if(typeof row?.key!=='string'||!/^[a-zA-Z0-9:_-]{1,160}$/.test(row.key)||keys.has(row.key)||
+       typeof row.label!=='string'||!row.label.trim()||row.label.length>200||
+       !Number.isSafeInteger(row.qty)||row.qty<1)throw Error('Ugyldig pakket variant eller antal.');
+    keys.add(row.key);
+    return {key:row.key,label:row.label,qty:row.qty};
+  });
+}
 function checkedQuick(value){
   if(value==null)return null;
   const ids=new Set();
@@ -56,10 +69,12 @@ function checkedQuickSide(side,ids){
 }
 Object.assign(window.caseEngine,{
   quickRead:()=>structuredClone(quickSide),
-  quickWrite(value){
-    const checked=checkedQuick(value);
+  quickPackedRead:()=>structuredClone(quickPacked),
+  quickWrite(value,packed=quickPacked){
+    const checked=checkedQuick(value),counts=checkedPacked(packed);
     window.caseEngine.create();
     quickSide=checked;
+    quickPacked=counts;
     changedCase();
   }
 });

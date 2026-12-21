@@ -242,9 +242,11 @@ function editQuick(dialog,side,index,copied=false){
           if(name!==quickName(side))side.name=name;
           const sides=readQuickSides();
           const existing=sides.findIndex(s=>s.id===side.id);
+          const before=sides[existing];
           if(existing<0)sides.push(side);
           else sides[existing]=side;
           await saveQuickSides(sides);
+          if(before&&JSON.stringify(before)!==JSON.stringify(side))quickLastEdit=before;
           dialog.close();
         }catch(error){
           $('qError').textContent=error.message;
