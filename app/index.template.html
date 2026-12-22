@@ -5391,7 +5391,7 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
             && !document.querySelector('dialog[open]')
             && state.scaffoldOpts.customDimText === committedDimensionText;
         window.flowHost={
-            savedCases, deleteCase,
+            savedCases, deleteCase, canLeaveDraft,
             get screen() {
                 if (missingCase && (requestedId || requestedView === 'skitse' || seedText.trim())) return 'missing';
                 if (requestedView === 'sager') return 'cases';

@@ -208,6 +208,15 @@ def online(ctx):
     expect(watched.locator('#caseRows')).to_contain_text('Lager B')
     stale.locator('[data-field=name]').fill('Gammel fane')
     expect(stale.locator('#draftMessage')).to_contain_text('anden fane')
+    stale.locator('.back-home').tap()
+    expect(stale.locator('#flowError')).to_contain_text('Gem HTML-kopi')
+    expect(stale.locator('[data-field=name]')).to_have_value('Gammel fane')
+    with stale.expect_download() as recovery:
+        stale.locator('[data-action=export]').tap()
+    assert b'Gammel fane' in recovery.value.path().read_bytes()
+    stale.locator('.back-home').tap()
+    expect(stale.locator('#planBuilding')).to_be_visible()
+    ok(f'{width}px · unsaved edit retained until recovery copy, then home')
     removed=stored(a)
     assert removed[0]['deleted'] and removed[1:]==[None,['draft'],[]]
     assert stored(b)==kept and backup.read_bytes()==content

@@ -95,7 +95,17 @@ root.addEventListener('click',e=>{if(e.isTrusted&&e.pointerType==='touch'&&e.poi
 root.addEventListener('focusin',e=>{if(e.target.dataset.field)historyInput=null;});
 root.addEventListener('input',e=>{const key=e.target.dataset.field;if(!key)return;copying=null;assemblyEdit=-1;if(historyInput!==e.target){snapshot();historyInput=e.target;}if(key.startsWith('bosta.')&&!data.input.bosta)data.input.bosta={sections:'',foot:'',target:'',layers:[]};pathSet(key,e.target.type==='checkbox'?e.target.checked:e.target.value);if(key==='bosta.sections'){prepareBosta();$('bostaLayers').innerHTML=bostaLayers();}if(key.startsWith('bosta.layers.')&&e.target.type==='checkbox')$('bostaLayers').innerHTML=bostaLayers();if(key==='shape'){planCamera=null;while(data.input.sides.length<sideCount())data.input.sides.push({});while(data.input.selected.length<sideCount())data.input.selected.push(true);data.input.sides.length=sideCount();data.input.selected.length=sideCount();side=-1;store();render();return;}store();if(step===0){showOverrides();$('flowPreview').innerHTML=preview();$('flowSlopes').innerHTML=slopes();$('flowMissing').innerHTML=missing();if($('ridgePosition'))$('ridgePosition').hidden=data.input.centered;if($('runChoice'))$('runChoice').hidden=!roofSides().some(s=>s.overhang>0);updateStatus();}if($('flowResults'))$('flowResults').innerHTML=results(false);if(['job','settings.system'].includes(key)||key.endsWith('.kind')||key.startsWith('selected.'))render();});
 root.addEventListener('change',e=>{if(e.target.id==='profileSelect'&&e.target.value!==''){snapshot();const p=profiles()[+e.target.value];data.input.settings=clone(p.settings);data.input.profile=p.name;store();render();}});
-root.addEventListener('click',async e=>{const b=e.target.closest('button,[data-side]');if(!b||b.dataset.assembly)return;
+root.addEventListener('click',async e=>{const b=e.target.closest('button,[data-side],a.back-home');if(!b||b.dataset.assembly)return;
+if(b.matches('a.back-home,[data-action=cases]')){
+  e.preventDefault();
+  const saved=await window.flowHost.canLeaveDraft();
+  if(!b.isConnected)return;
+  if(!saved){
+    ($('flowError')||$('caseListError')).textContent='Ændringer er ikke gemt. Vælg “Gem HTML-kopi”, før du forlader sagen.';
+    return;
+  }
+  if(b.matches('a.back-home')){location.assign(b.href);return;}
+}
 if(b.id==='quickCases'){await listCases(true);return;}
 if(b.id==='planBuilding'){
   b.disabled=true;
