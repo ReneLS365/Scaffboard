@@ -248,6 +248,10 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #flowRoot #qLines .q-from b{white-space:nowrap;flex-shrink:0}
 #qLines div.q-from{display:flex;justify-content:space-between;gap:8px}
 #quickSketch .notice small{overflow-wrap:anywhere}
+#qDeckNeeds{margin-top:12px}
+#qDeckNeeds details{margin-top:6px;padding:2px 10px;background:white;border-radius:8px}
+#qDeckNeeds ul{padding:0;margin:0;list-style:none;font-size:14px}
+#qDeckNeeds li{border-top:1px solid #e1ebe4;padding:8px 0}
 
 /* Optional case-wide packing for Quick sketch */
 #qListContext{overflow-wrap:anywhere}
