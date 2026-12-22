@@ -38,6 +38,9 @@ function quickMaterials(side){
   }
   for(const [j,l] of levels.entries()){
     const work=l.role==='work',supports=new Map();
+    // Deck placement by bay, independent of shared supports and stock matches.
+    // Missing means no deck, null means the placement could not be resolved.
+    const consoleDecks=new Map();
     const height='dæk '+(l.height/1000).toLocaleString('da-DK')+' m over jord';
     if(work&&side.job==='roof')notes.add(height+' · Gelændere og fodspark er uafklarede og ikke medregnet på denne etage.');
     if(!work)notes.add('Montagelag og opgang på montagelag er ikke fuldt afklaret.');
@@ -71,6 +74,7 @@ function quickMaterials(side){
         }
       }
       if(swap&&(!work||consoleName!=='Konsol 70'||ladder)){
+        consoleDecks.set(b.id,null);
         const reasons=[];
         if(ladder)reasons.push('konflikt med opgang');
         if(consoleName!=='Konsol 70')reasons.push('mangler kompatibelt dækvalg');
@@ -82,7 +86,9 @@ function quickMaterials(side){
       }
       if(!work)continue;
       if(swap){
-        add('claw:'+b.length,'Klo-dæk '+length,{...at,choices:[swap.id,bracket.id]},2);
+        const replacement={...at,choices:[swap.id,bracket.id]};
+        add('claw:'+b.length,'Klo-dæk '+length,replacement,2);
+        consoleDecks.set(b.id,replacement);
       }else{
         if(ladder){
           const from={...at,choices:[ladder.id]};
@@ -91,6 +97,7 @@ function quickMaterials(side){
         }else add('deck:'+b.length,'Heldæk '+length,{...at,use:'ramme'});
         if(bracket){
           const from={...at,use:'konsol',choices:[bracket.id]};
+          consoleDecks.set(b.id,allowance?from:null);
           if(!allowance)notes.add(field+' · Ukendt konsoltype. Konsoldæk er ikke medregnet.');
           for(const [type,qty] of Object.entries(allowance||{})){
             const counted=consoleName==='Konsol 70';
@@ -117,7 +124,13 @@ function quickMaterials(side){
       for(const i of [0,bays.length]){
         const end={row:rows[i].id,position:i+1,level:l.id};
         if(l!==top)add('cross:single','Enkelt tværgelænder',end,2);
-        add('cross:double','Dobbelt tværgelænder',end);
+        const bay=bays[i===0?0:i-1].id;
+        const deck=consoleDecks.get(bay);
+        if(deck===null){
+          const field=i===0?'Fag 1':'Fag '+i;
+          const name=i===0?'Venstre ende':'Højre ende';
+          notes.add(field+' · '+height+' · '+name+' · Dobbelt tværgelænder uafklaret og ikke medregnet. Dækplaceringen er ukendt.');
+        }else if(deck)add('cross:double','Dobbelt tværgelænder',{...end,bay,choices:deck.choices});
       }
     }
   }
