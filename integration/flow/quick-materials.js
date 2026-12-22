@@ -1,6 +1,16 @@
+// Quantities per work cell, not a match to a product or a mounting dimension.
+// The profile has no verified deck-to-console combinations. Only the pre-existing
+// 70 cm allowance belongs to the generic deck line shared with frame decks.
+const quickConsoleDecks={
+  'Konsol 35':{halvdæk:1},
+  'Konsol 70':{heldæk:1},
+  'Konsol 100':{heldæk:1,halvdæk:1},
+  'Konsol 140':{heldæk:2}
+};
+
 // One saved side. Frame rows are positions, while cell choices travel with bay IDs.
 function quickMaterials(side){
-  const {bays,levels}=side,lines=new Map(),notes=new Set();
+  const {bays,levels}=side,lines=new Map(),notes=new Set(),decks=[];
   const top=levels.at(-1),rows=side.frames||bays.concat(null).map((_,i)=>({id:side.id+'-'+i}));
   function add(key,label,source,qty=1){
     if(!lines.has(key))lines.set(key,{key,label,qty:0,sources:[]});
@@ -8,7 +18,7 @@ function quickMaterials(side){
     line.qty+=qty;
     line.sources.push({side:side.id,...source,qty});
   }
-  if(side.job==='roof')notes.add('Tagets afslutning, gelændere og fodspark er ikke afklaret.');
+  if(side.job==='roof')notes.add('Tagets afslutning er uafklaret og ikke medregnet.');
   for(const [i,row] of rows.entries()){
     const at={row:row.id,position:i+1};
     if(row.start)add('start:'+row.start,row.start==='66'?'Startramme 66 cm med 25 cm indstik':'Startramme 80 cm uden indstik',at);
@@ -24,6 +34,8 @@ function quickMaterials(side){
   }
   for(const [j,l] of levels.entries()){
     const work=l.role==='work',supports=new Map();
+    const height='dæk '+(l.height/1000).toLocaleString('da-DK')+' m over jord';
+    if(work&&side.job==='roof')notes.add(height+' · Gelændere og fodspark er uafklarede og ikke medregnet på denne etage.');
     if(!work)notes.add('Montagelag og opgang på montagelag er ikke fuldt afklaret.');
     if(l.anchors){
       const a=l.anchors,at={level:l.id,choices:[a.id]};
@@ -45,19 +57,27 @@ function quickMaterials(side){
         add(key,!j?'Bunddiagonal · variant uafklaret':variant||'Diagonal · variant uafklaret',{...at,choices:[brace.id]});
       }
       const consoleName=bracket&&catalogPart(bracket.catalogId).label;
-      const wide=consoleName==='Konsol 70';
+      const field='Fag '+(i+1)+' · '+height;
+      const allowance=quickConsoleDecks[consoleName];
       if(bracket){
         // Count a support only once even if two neighbouring decks use it.
         for(const pos of [i,i+1]){
           if(!supports.has(pos))supports.set(pos,[]);
           supports.get(pos).push(bracket);
         }
-        if(!wide)notes.add('Dæk på andre konsoltyper end 70 cm er ikke afklaret.');
+      }
+      if(swap&&(!work||consoleName!=='Konsol 70'||ladder)){
+        const reasons=[];
+        if(ladder)reasons.push('konflikt med opgang');
+        if(consoleName!=='Konsol 70')reasons.push('mangler kompatibelt dækvalg');
+        if(!work)reasons.push('montagelag');
+        const omitted=ladder?'Dæk i ramme og på konsol, klo-dæk, lemdæk og løs stige':'Dæk i ramme og på konsol samt klo-dæk';
+        notes.add(field+' · Dørudskiftning · '+reasons.join(' og ')+'. '+omitted+' er ikke medregnet.');
+        if(work&&side.job==='facade')notes.add(field+' · Gelænder og fodspark er uafklarede og ikke medregnet.');
+        continue;
       }
       if(!work)continue;
-      if(swap&&(!wide||ladder)){
-        notes.add('Dørudskiftning kræver afklaring ved opgang eller manglende 70 cm-konsol. Dæk i feltet er udeladt.');
-      }else if(swap){
+      if(swap){
         add('claw:'+b.length,'Klo-dæk '+length,{...at,choices:[swap.id,bracket.id]},2);
       }else{
         if(ladder){
@@ -65,7 +85,16 @@ function quickMaterials(side){
           add('hatch:'+b.length,'Lemdæk '+length,from);
           add('ladder','Løs stige',from);
         }else add('deck:'+b.length,'Heldæk '+length,{...at,use:'ramme'});
-        if(wide)add('deck:'+b.length,'Heldæk '+length,{...at,use:'konsol',choices:[bracket.id]});
+        if(bracket){
+          const from={...at,use:'konsol',choices:[bracket.id]};
+          if(!allowance)notes.add(field+' · Ukendt konsoltype. Konsoldæk er ikke medregnet.');
+          for(const [type,qty] of Object.entries(allowance||{})){
+            const counted=consoleName==='Konsol 70';
+            if(counted)add('deck:'+b.length,'Heldæk '+length,from,qty);
+            decks.push({...from,side:side.id,type,qty,length:b.length,counted,
+              field,consoleName});
+          }
+        }
       }
       if(side.job==='roof')continue;
       add('guard:'+b.length,'Udvendigt gelænder '+length,swap?{...at,choices:[swap.id]}:at,swap?1:2);
@@ -74,7 +103,7 @@ function quickMaterials(side){
     for(const [i,parts] of supports){
       const at={row:rows[i].id,position:i+1,level:l.id,choices:parts.map(p=>p.id)};
       if(parts.some(p=>p.catalogId!==parts[0].catalogId)){
-        notes.add('Forskellige konsoltyper deler rammerække. Varianten er uafklaret.');
+        notes.add('Rammerække '+(i+1)+' · '+height+' · Forskellige konsoltyper deler én støtte. Varianten er uafklaret.');
         const ids=parts.map(p=>p.catalogId).sort();
         add('console:unknown:'+ids.join(':'),ids.map(id=>catalogPart(id).label).join(' / ')+' · variant uafklaret',at);
       }else add('console:'+parts[0].catalogId,catalogPart(parts[0].catalogId).label,at);
@@ -89,16 +118,30 @@ function quickMaterials(side){
     }
   }
   const ordered=[...lines.values()].sort((a,b)=>a.label.localeCompare(b.label,'da',{numeric:true}));
-  return {lines:ordered,notes:[...notes]};
+  return {lines:ordered,notes:[...notes],decks};
 }
 
 // Finish each side first, including its shared supports. Only variant totals cross sides.
 function combinedQuickMaterials(sides){
-  const totals=new Map(),notes=[];
+  const totals=new Map(),notes=[],needs=new Map();
   for(const [index,side] of sides.entries()){
     const name=(index+1)+' · '+quickName(side);
     const result=quickMaterials(side);
     for(const note of result.notes)notes.push(name+' · '+note);
+    // Group needs by bay length and deck type only for display. Unmatched
+    // needs have no stock key and never enter the variant balance.
+    for(const deck of result.decks){
+      const {type,length,qty,counted,field,consoleName}=deck;
+      const key=type+':'+length;
+      if(!needs.has(key))needs.set(key,{type,length,qty:0,counted:0,sources:[]});
+      const need=needs.get(key);
+      need.qty+=qty;
+      if(counted)need.counted+=qty;
+      const width=consoleName.slice('Konsol '.length);
+      const part=qty+' '+type+' til '+width+' cm-konsol, faglængde '+fmt(length/1000)+' m';
+      const text=name+' · '+field+' · '+(counted?part+' · medregnet i heldæklinjen':'mangler variant for '+part);
+      need.sources.push({deck,text});
+    }
     for(const {key,label,qty,sources} of result.lines){
       if(!totals.has(key))totals.set(key,{key,label,qty:0,contributions:[]});
       const line=totals.get(key);
@@ -107,11 +150,22 @@ function combinedQuickMaterials(sides){
     }
   }
   const lines=[...totals.values()].sort((a,b)=>a.label.localeCompare(b.label,'da',{numeric:true}));
-  return {lines,notes};
+  const decks=[...needs.values()].sort((a,b)=>b.length-a.length||a.type.localeCompare(b.type,'da'));
+  return {lines,notes,decks};
 }
 
 function showQuickMaterials(dialog,sides){
-  const {lines,notes}=combinedQuickMaterials(sides);
+  const {lines,notes,decks}=combinedQuickMaterials(sides);
+  const explanation='Katalogmatch er ikke bekræftet. Heldæk på 70 cm-konsoller indgår i heldæklinjen. Øvrige konsoldæk er ikke med i pakning.';
+  const warnings=[...notes];
+  if(decks.length)warnings.push('Konsoldæk · '+explanation);
+  const groups=decks.map(({qty,type,length,counted,sources})=>{
+    const title=qty+' '+type+' · fag '+fmt(length/1000)+' m';
+    const status=counted+' medregnet · '+(qty-counted)+' mangler variant';
+    warnings.push('Konsoldæk · '+title+' · '+status);
+    for(const {deck,text} of sources)if(!deck.counted)warnings.push(text);
+    return '<details><summary>'+title+'<small>'+status+'</small></summary></details>';
+  });
   function trace(side,s){
     const l=side.levels.find(l=>l.id===s.level);
     const bay=side.bays.findIndex(b=>b.id===s.bay);
@@ -137,7 +191,9 @@ function showQuickMaterials(dialog,sides){
     <small>To frie ender pr. side · Ingen hjørnesamlinger</small>
     <div class="notice"><strong>Delvis liste · Kræver kontrol</strong>
       <small>Varenumre og montagemål er ikke verificeret. Ingen montagegodkendelse.</small>
-      ${notes.map(n=>'<small>'+esc(n)+'</small>').join('')}</div>
+      ${notes.map(n=>'<small>'+esc(n)+'</small>').join('')}
+      ${decks.length?`<section id="qDeckNeeds"><strong>Konsoldæk · behov</strong>
+        <small>${explanation}</small>${groups.join('')}</section>`:''}</div>
     <div id="qPackTools"></div>
     <p id="qHint">Tryk på en linje for at se, hvor delene er talt.</p>
     <section id="qPackView" hidden></section>
@@ -146,6 +202,14 @@ function showQuickMaterials(dialog,sides){
       <small>Varenummer og montagemål · Kræver kontrol</small>
       ${line.contributions.map(contribution).join('')}
     </details>`).join('')}</section>`;
+  dialog.querySelectorAll('#qDeckNeeds details').forEach((group,i)=>{
+    const {sources}=decks[i];
+    group.addEventListener('toggle',()=>{
+      if(!group.open||group.querySelector('ul'))return;
+      group.insertAdjacentHTML('beforeend',`<ul>${sources.map(({deck,text})=>
+        `<li data-source="${esc(JSON.stringify(deck))}">${esc(text)}</li>`).join('')}</ul>`);
+    });
+  });
   const details=$('qLines').children;
   lines.forEach((line,i)=>{
     details[i].querySelectorAll('details.q-from').forEach((el,j)=>{
@@ -161,6 +225,6 @@ function showQuickMaterials(dialog,sides){
     e.stopPropagation();
     if(e.target.id==='qCloseList')dialog.close();
   };
-  quickPacking(dialog,lines,notes);
+  quickPacking(dialog,lines,warnings);
   $('qCloseList').focus({preventScroll:true});
 }
