@@ -113,7 +113,7 @@ def main():
         env.pop("SCAFF_HISTORY", None)
         app = tmp / "app"
         checks = [(n, app) for n in (
-            "drawing_nav", "stillads_task3", "end_view", "quick_sketch", "quick_close", "quick_editor", "quick_materials", "quick_console_decks", "quick_groups", "quick_sides", "quick_packing", "case_overview", "packing_task4", "building_task2", "building_3a", "building_flow",
+            "drawing_nav", "stillads_task3", "end_view", "quick_sketch", "quick_close", "quick_editor", "quick_materials", "quick_console_decks", "quick_cross", "quick_groups", "quick_sides", "quick_packing", "case_overview", "packing_task4", "building_task2", "building_3a", "building_flow",
             "release_pdf", "company_assembly", "company_catalog_dimensions",
             "bosta_control", "measure_flow", "gable", "gable_levels", "profile_isolation")]
         checks.extend([("journal",), ("drawing",), ("native",), ("release_journey", app, tmp/"export")])
