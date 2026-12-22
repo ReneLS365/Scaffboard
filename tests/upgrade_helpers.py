@@ -1,3 +1,4 @@
+from runtime import enter_building
 import mobile as ui
 from mobile import (APP, Path, Quiet, ThreadingHTTPServer, expect, loc, ready, record, saved, server, sys, tap, threading)
 import io,hashlib
@@ -23,7 +24,7 @@ def snapshot():
  return record(),pics
 def check(v):
  version='skitsebraet-flow-'+str(v)
- ui.p.wait_for_function('!!window.flowHost&&!document.body.inert')
+ enter_building(ui.p)
  expect(loc('#offlineState')).to_have_text('Klar til offlinebrug',timeout=20000)
  ui.p.wait_for_timeout(650)
  assert loc('meta[name=skitsebraet-shell]').get_attribute('content')==version

@@ -1,5 +1,5 @@
 """Building-first copy: complete mobile case, stale proposals, isolation and offline restore."""
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 import sys,tempfile,threading,functools,json
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -15,7 +15,7 @@ results=[]
 def ok(s):results.append(s);print('PASS',s)
 def fill(p,k,v):p.locator(f'[data-field="{k}"]').fill(v)
 def click(p,s):p.locator(s).first.click()
-def ready(p):p.wait_for_function('!document.body.inert && !!window.flowHost');expect(p.locator('#flowRoot')).to_be_visible()
+def ready(p):enter_building(p);expect(p.locator('#flowRoot')).to_be_visible()
 def step(p,n):click(p,f'[data-step="{n}"]')
 def saved(p):expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden')
 def state(p):return p.frames[1].evaluate('caseEngine.flowRead()')

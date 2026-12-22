@@ -1,5 +1,5 @@
 """Catalog-only changes: provenance, identifiers, old-case isolation, search and offline HTML."""
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 import functools,json,subprocess,tempfile,threading
 from pathlib import Path
 import sys
@@ -41,7 +41,7 @@ server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str
 
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True);p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto(url);p.wait_for_function('!document.body.inert');expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug',timeout=30000);p.close();p=ctx.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url);p.wait_for_function('!document.body.inert')
+ p.goto(url);enter_building(p);expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug',timeout=30000);p.close();p=ctx.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url);enter_building(p)
  for k,v in {'length':'12','depth':'8','eave':'5,10','ridge':'7','overhang':'0'}.items():p.locator(f'[data-field="{k}"]').fill(v)
  p.locator('[data-field=centered]').check();p.locator('[data-step="1"]').first.click();p.locator('#flowLevelSettings > summary').click();p.locator('[data-scenario=roof]').click();p.locator('[data-action=generate]').click();expect(p.locator('#draftMessage')).to_have_text('Gemt på enheden')
  # Include an actual old drawing in the case, not just its scaffold model.
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
   value=page.frames[1].evaluate('({plan:caseEngine.active(),workflow:caseEngine.flowRead(),parts:SketchModel.bom(caseEngine.active())})')
   value['drawing']=page.evaluate(drawing_read);return value
  before=case(p)
- p.reload();p.wait_for_function('!document.body.inert');assert case(p)==before
+ p.reload();enter_building(p);assert case(p)==before
  def catalog(page):
   page.locator('[data-step="1"]').first.click();page.locator('#flowLevelSettings > summary').click();page.locator('#companyCatalog > summary').click();return page.locator('#companyCatalogSearch')
  search=catalog(p)
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
  with tempfile.TemporaryDirectory() as tmp:
   path=Path(tmp)/'case.html';dl.value.save_as(path);fresh=browser.new_context(viewport={'width':390,'height':844},has_touch=True);fresh.set_offline(True);q=fresh.new_page();q.on('pageerror',lambda e:errors.append(str(e)));q.route('http://portable.test/',lambda r:r.fulfill(body=path.read_text(),content_type='text/html'));q.goto('http://portable.test/');q.wait_for_function('!document.body.inert');search_checks(q,catalog(q));fresh.close()
  print('PASS standalone HTML in fresh offline browser retains catalog, measurements and original case')
- expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug',timeout=30000);p.close();ctx.set_offline(True);p=ctx.new_page();p.goto(url);p.wait_for_function('!document.body.inert');assert case(p)==before;search_checks(p,catalog(p));assert not errors,errors
+ expect(p.locator('#offlineState')).to_have_text('Klar til offlinebrug',timeout=30000);p.close();ctx.set_offline(True);p=ctx.new_page();p.goto(url);enter_building(p);assert case(p)==before;search_checks(p,catalog(p));assert not errors,errors
  print('PASS saved case reopens offline unchanged; no browser script errors')
  browser.close()
 server.shutdown()

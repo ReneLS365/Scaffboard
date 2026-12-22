@@ -1,5 +1,5 @@
 """Measure the app's own vector output and render the A4 print check."""
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 import json,sys,tempfile,functools,threading,hashlib
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
   c=browser.new_context(service_workers='block',viewport={'width':1100,'height':920})
   p=c.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url)
   def click(sel):p.locator(sel).first.click()
-  p.wait_for_function('!document.body.inert')
+  enter_building(p)
   click('[data-action=cases]');click('[data-action=files]')
   p.locator('#importSketchFile').set_input_files({'name':'test.json','mimeType':'application/json','buffer':json.dumps(sample(scale)).encode()})
   p.wait_for_url('**/?skitse=rc-control-'+str(scale));p.wait_for_function('!document.body.inert')

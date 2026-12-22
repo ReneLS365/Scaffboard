@@ -89,7 +89,9 @@ function quickChain(row){
   }).join(' + ')+' m';
 }
 
-function openQuickSketch(){
+function openQuickSketch(dedicated=false){
+  // close() queues its event. Release the old controls' IDs before reusing them.
+  root.querySelector('#quickSketch:not([open])')?.remove();
   const dialog=document.createElement('dialog');
   dialog.id='quickSketch';
   dialog.setAttribute('aria-labelledby','quickTitle');
@@ -110,6 +112,24 @@ function openQuickSketch(){
   root.append(dialog);
   const form=$('quickForm'),result=$('quickResult');
   quickSideMenu(dialog,form);
+  if(dedicated){
+    const id=new URL(location.href).searchParams.get('skitse');
+    const current=engine().active();
+    const name=caseTitle(engine().flowRead()?.input.name || (current.title==='Ny fagplan'?'':current.title),id);
+    const title=document.createElement('div');
+    title.className='quick-case';
+    title.innerHTML=`<small>${id?'Sag · '+esc(id.slice(0,8)):'Lokal kladde'}</small>
+      ${data.proposal||current.buildings?.length?'<strong>'+esc(name)+'</strong>':
+        '<label>Sagsnavn<input id="quickCaseName" maxlength="100" value="'+esc(name)+'"></label>'}
+      <small id="flowSave" role="status"></small>`;
+    $('qSides').before(title);
+    updateStatus();
+    if($('quickCaseName'))$('quickCaseName').onchange=e=>{
+      data.input.name=e.target.value.trim()||name;
+      e.target.value=data.input.name;
+      store();
+    };
+  }
   let target,levels,rows,selected;
   function preview(index){
     selected=index;
@@ -170,6 +190,14 @@ function openQuickSketch(){
       result.querySelector('[aria-pressed=true]').focus({preventScroll:true});
     }
   };
-  dialog.onclose=()=>dialog.remove();
+  dialog.onclose=()=>{
+    if(!dialog.isConnected||dialog.open)return;
+    dialog.remove();
+    if(!dedicated)return;
+    const menu=dialog.querySelector('#qSides');
+    if(menu&&!menu.hidden&&result.hidden)location.assign(location.pathname+'?vis=sager');
+    else openQuickSketch(true);
+  };
   dialog.showModal();
+  if(dedicated)$('quickCancel').focus({preventScroll:true});
 }

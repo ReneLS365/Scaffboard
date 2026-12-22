@@ -1,5 +1,5 @@
 """Full mobile journey, reconciliation and discontinued anchors on the extracted runtime."""
-from runtime import CHROMIUM
+from runtime import CHROMIUM, enter_building
 from runtime import HISTORY
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  for n in FILES:(dest/n).write_bytes((HISTORY/'6'/n).read_bytes())
  server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=tmp));threading.Thread(target=server.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{server.server_port}/'
  browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox']);ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True);p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('dialog',lambda d:d.accept())
- def ready():p.wait_for_function('!document.body.inert && !!window.flowHost')
+ def ready():enter_building(p)
  def step(n):p.locator(f'[data-step="{n}"]').first.tap()
  def fill(k,v):p.locator(f'[data-field="{k}"]').fill(v)
  def model():return p.frames[1].evaluate('caseEngine.active()')

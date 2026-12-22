@@ -1,5 +1,5 @@
 """Task 3. Exercise the mobile editor, native model and actual offline download."""
-from runtime import HISTORY
+from runtime import HISTORY, enter_building
 from pathlib import Path
 import functools, threading, json, sys, subprocess, re
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -17,7 +17,7 @@ def ok(s):
 def ready(p):
  p.set_default_timeout(15000)
  p.set_default_navigation_timeout(30000)
- p.wait_for_function('!document.body.inert && !!window.flowHost')
+ enter_building(p)
  p.on('pageerror',lambda e: errors.append(str(e)))
  p.on('dialog',lambda d:d.accept())
 def loc(s):return p.locator(s).first

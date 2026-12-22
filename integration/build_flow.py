@@ -153,7 +153,7 @@ policy = (f"default-src 'none'; script-src 'sha256-{digest}'; style-src 'unsafe-
           "img-src data: blob:; form-action 'none'; base-uri 'none'")
 source = once(source, '<head>', f'<head>\n<meta http-equiv="Content-Security-Policy" content="{policy}">')
 ui = component('ui.js')
-for key, name in [('GABLE', 'gable.js'), ('PACKING', 'packing.js'), ('BUILDING', 'building.js'), ('QUICK_SKETCH', 'quick-sketch.js'), ('QUICK_SIDES', 'quick-sides.js'), ('QUICK_EDITOR', 'quick-editor.js'), ('QUICK_MATERIALS', 'quick-materials.js'), ('QUICK_PACKING', 'quick-packing.js')]:
+for key, name in [('GABLE', 'gable.js'), ('PACKING', 'packing.js'), ('BUILDING', 'building.js'), ('CASES', 'cases.js'), ('QUICK_SKETCH', 'quick-sketch.js'), ('QUICK_SIDES', 'quick-sides.js'), ('QUICK_EDITOR', 'quick-editor.js'), ('QUICK_MATERIALS', 'quick-materials.js'), ('QUICK_PACKING', 'quick-packing.js')]:
     ui = once(ui, '/* ' + key + ' */', component(name))
 panel = lookup + 'const BOSTA_DOCUMENTS=' + inline(documents) + ';\n'
 panel += '\n'.join(component(n) for n in ('bosta.js', 'placement.js', 'assembly.js', 'part-symbols.js', 'side-view.js'))

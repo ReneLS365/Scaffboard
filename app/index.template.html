@@ -456,7 +456,7 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
     <!-- =========================================================
          HOVED-VIEWPORT CANVAS (Tegner bordplade, skarpt papir, tegning & live-preview)
          ========================================================= -->
-    <section id="flowRoot" aria-label="Bygning, stillads og pakning"><div class="shell"><h1>Tilføj bygning</h1><p>Åbner sagen…</p></div></section>
+    <section id="flowRoot" aria-label="Scaffboard"><div class="shell"><h1>Scaffboard</h1><p>Åbner…</p></div></section>
     <nav id="caseNav" aria-label="Sagsnavigation">
         <button id="flowReturn" type="button" aria-label="Tilbage til bygning og stillads" hidden>← Tilbage<span class="wide"> til bygning og stillads</span></button>
         <button id="caseButton" type="button" aria-label="Åbn sagsoverblik">Sag<span class="wide"> · Tegning</span> ▾</button>
@@ -2029,6 +2029,90 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
             });
         }
 
+        // The case key is the existing database name. Read-only visits never create a draft.
+        const requestedView = new URL(location.href).searchParams.get('vis');
+        let missingCase = false;
+        const changes = typeof BroadcastChannel === 'function' ? new BroadcastChannel('Scaffboard-cases') : null;
+
+        async function savedCases() {
+            if (!indexedDB.databases) throw Error('Denne browser kan ikke vise sager på enheden.');
+            const items = [];
+            for (const {name} of await indexedDB.databases()) {
+                const prefix = 'SkitseBraet-v4:seed:';
+                const id = name?.startsWith(prefix) ? name.slice(prefix.length) : null;
+                if ((id !== null && !drawingId(id)) || name !== newDraftName(id)) continue;
+                const db = await openDraftDB(name, false);
+                if (!db) continue;
+                try {
+                    const item = await new Promise((resolve, reject) => {
+                        const tx = db.transaction('meta');
+                        const meta = tx.objectStore('meta');
+                        const draft = meta.get('draft'), scaffold = meta.get('scaffold');
+                        tx.onabort = () => reject(tx.error);
+                        tx.oncomplete = () => {
+                            if (!draft.result || draft.result.deleted) return resolve(null);
+                            const s = scaffold.result;
+                            const plan = s?.projects?.find(p=>p.id===s.active)?.title;
+                            const title = s?.workflow?.input?.name || (plan === 'Ny fagplan' ? '' : plan);
+                            const sides = s?.quick?.sides?.length ?? (s?.quick ? 1 : 0);
+                            resolve({id, title, sides, revision:draft.result.revision});
+                        };
+                    });
+                    if (item) items.push(item);
+                } finally { db.close(); }
+            }
+            return items;
+        }
+
+        async function deleteCase({id, revision}) {
+            if (id !== null && !drawingId(id)) throw Error('Ugyldigt sags-ID.');
+            if (!Number.isSafeInteger(revision) || revision < 1) throw Error('Ukendt sagsrevision.');
+            const name = newDraftName(id);
+            const db = await openDraftDB(name, false);
+            if (!db) throw Error('Sagen findes ikke længere. Opdatér oversigten.');
+            try {
+                await new Promise((resolve, reject) => {
+                    // Erase drawings, photos and scaffold together. Keep only a non-writable
+                    // revision so even older tabs and legacy migration cannot restore this key.
+                    const tx = db.transaction(['meta','steps'], 'readwrite');
+                    const meta = tx.objectStore('meta');
+                    const check = meta.get('draft');
+                    let error;
+                    check.onsuccess = () => {
+                        if (!check.result || check.result.deleted || check.result.revision !== revision) {
+                            error = 'Sagen er ændret eller slettet. Opdatér oversigten og prøv igen.';
+                            tx.abort();
+                            return;
+                        }
+                        tx.objectStore('steps').clear();
+                        meta.clear();
+                        meta.put({deleted:true, revision:-1}, 'draft');
+                    };
+                    tx.oncomplete = resolve;
+                    tx.onabort = () => reject(Error(error || 'Lageret afviste sletningen. Sagen er ikke slettet.'));
+                });
+            } finally { db.close(); }
+            changes?.postMessage(name);
+            if (name === draftDB?.name) {
+                draftFailed = true;
+                location.replace(location.pathname + '?vis=sager');
+            }
+        }
+
+        function checkRemovedCase() {
+            if (!draftDB || missingCase) return;
+            const req = draftDB.transaction('meta').objectStore('meta').get('draft');
+            req.onsuccess = () => {
+                if (!req.result?.deleted) return;
+                draftFailed = true;
+                location.replace(location.pathname + '?vis=sager');
+            };
+        }
+        if (changes) changes.onmessage = event => {
+            if (event.data === draftDB?.name) checkRemovedCase();
+        };
+        window.addEventListener('pageshow', event => { if (event.persisted) checkRemovedCase(); });
+
         function readDraft(db) {
             return new Promise((resolve, reject) => {
                 const tx = db.transaction(['meta', 'steps']);
@@ -2088,7 +2172,7 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
                 const check = meta.get('draft');
                 let conflict = false;
                 check.onsuccess = () => {
-                    if ((check.result?.revision ?? 0) !== draftRevision) {
+                    if (check.result?.deleted || (check.result?.revision ?? 0) !== draftRevision) {
                         conflict = true;
                         tx.abort();
                         return;
@@ -5256,12 +5340,19 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
                     setScaffoldCase(source.scaffold);
                 }
                 const id = importedId || source?.id;
-                draftDB = await openDraftDB(newDraftName(id));
-                let draft = await readDraft(draftDB);
+                draftDB = await openDraftDB(newDraftName(id), !!source);
+                let draft = draftDB ? await readDraft(draftDB) : {};
+                if (draft.meta?.deleted || (!draft.meta && (importedId || requestedView === 'skitse'))) {
+                    missingCase = true;
+                    draftDB?.close();
+                    draftDB = null;
+                    return;
+                }
                 if (!draft.meta && !importedId) {
                     const legacy = await readLegacyDraft(source?.id);
                     if (legacy) fallback = legacy;
                     if (legacy || source) {
+                        draftDB ??= await openDraftDB(newDraftName(id));
                         await initializeDraft(draftDB, fallback,photoAssets);
                         draft = await readDraft(draftDB);
                     }
@@ -5277,8 +5368,6 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
                     loadHistory(data);
                     draftRevision = draft.meta.revision;
                     setStatus('Gemt på enheden');
-                } else if (importedId) {
-                    throw new Error('Skitsekladden findes ikke på enheden');
                 } else setStatus('Ny kladde');
             } catch {
                 draftFailed = true;
@@ -5302,6 +5391,23 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
             && !document.querySelector('dialog[open]')
             && state.scaffoldOpts.customDimText === committedDimensionText;
         window.flowHost={
+            savedCases, deleteCase, canLeaveDraft,
+            get screen() {
+                if (missingCase && (requestedId || requestedView === 'skitse' || seedText.trim())) return 'missing';
+                if (requestedView === 'sager') return 'cases';
+                if (requestedView === 'skitse') return draftFailed ? 'missing' : 'quick';
+                if (requestedView === 'bygning') return missingCase || !draftDB ? 'missing' : 'building';
+                return importedId || seedText.trim() ? 'building' : 'home';
+            },
+            async openBuilding() {
+                if (missingCase) { await this.newCase(); return false; }
+                if (!draftDB && !draftFailed) {
+                    draftDB = await openDraftDB(newDraftName(null));
+                    // Another tab might have saved the first local draft since this page loaded.
+                    if ((await readDraft(draftDB)).meta) { location.reload(); return false; }
+                }
+                return true;
+            },
             async saveQuick(side, packed) {
                 if (!draftDB || draftFailed) throw Error('Sagen kan ikke gemmes på enheden.');
                 const previous = engine.quickRead(), previousPacked = engine.quickPackedRead();
@@ -5313,11 +5419,12 @@ body:has(#topBar.ui-top-hidden) #caseNav {display:none}
                     throw Error('Ikke gemt. Kontrollér sagens lager eller andre åbne faner.');
                 }
             },
-            paper:()=>({denom:state.scaleDenom}),engine:()=>engine, drawing:()=>{returnToDrawing();}, view:(v,s,focus)=>{openCaseArea();engine.flowView(v,s,focus);}, legacy:()=>{engine.flowLegacy();returnToDrawing();}, export:()=>exportEditable(), files:()=>{returnToDrawing();el('saveBtn').click();}, newCase:async()=>{
+            paper:()=>({denom:state.scaleDenom}),engine:()=>engine, drawing:()=>{returnToDrawing();}, view:(v,s,focus)=>{openCaseArea();engine.flowView(v,s,focus);}, legacy:()=>{engine.flowLegacy();returnToDrawing();}, export:()=>exportEditable(), files:()=>{returnToDrawing();el('saveBtn').click();}, newCase:async(quick=false)=>{
             if(pendingWrites||draftFailed)throw new Error('Vent til sagen er gemt, eller hent en sikkerhedskopi.');
             const id=crypto.randomUUID(), db=await openDraftDB(newDraftName(id));
-            await initializeDraft(db,{version:2,id,steps:[],cursor:-1,scaffold:null},new Map());db.close();
-            location.href=location.pathname+'?skitse='+id;
+            try { await initializeDraft(db,{steps:[],cursor:-1,scaffold:null}); }
+            finally { db.close(); }
+            location.href=location.pathname+'?skitse='+id+(quick?'&vis=skitse':'');
         }};
         start();
     })();
