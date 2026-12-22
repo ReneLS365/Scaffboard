@@ -90,6 +90,8 @@ function quickChain(row){
 }
 
 function openQuickSketch(dedicated=false){
+  // close() queues its event. Release the old controls' IDs before reusing them.
+  root.querySelector('#quickSketch:not([open])')?.remove();
   const dialog=document.createElement('dialog');
   dialog.id='quickSketch';
   dialog.setAttribute('aria-labelledby','quickTitle');
@@ -189,10 +191,11 @@ function openQuickSketch(dedicated=false){
     }
   };
   dialog.onclose=()=>{
-    const inOverview=dialog.contains(form)&&!$('qSides').hidden&&result.hidden;
+    if(!dialog.isConnected||dialog.open)return;
     dialog.remove();
     if(!dedicated)return;
-    if(inOverview)location.assign(location.pathname+'?vis=sager');
+    const menu=dialog.querySelector('#qSides');
+    if(menu&&!menu.hidden&&result.hidden)location.assign(location.pathname+'?vis=sager');
     else openQuickSketch(true);
   };
   dialog.showModal();
