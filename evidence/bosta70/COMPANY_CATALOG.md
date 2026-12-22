@@ -2,6 +2,20 @@
 
 Opdateret 10. december 2026 i det eksisterende katalog under Stillads → Firmaets dele. Der er nu 99 poster: alle 97 oprindelige ID’er/firmanavne er bevaret, og to smalle ståldæk er tilføjet som `company-098` og `company-099`. Den oprindelige akkordseddel bruges som kilde til betegnelser, ikke som bekræftelse af fysiske mål. Priser og lagerantal er fortsat ikke indført.
 
+## Bekræftede montagebredder
+
+Firmaet har bekræftet ét halvdæk, **Hünnebeck ståldæk 300/32, varenr. 427984**.
+Det er firmaets 3 m ståldæk med katalog-ID `company-024`. Det oprindelige
+firmanavn Ståldæk 300/35 er bevaret til opslag og gamle sager. /32 er
+producentens katalogbetegnelse. Firmaets verificerede montagebredde er
+**300 mm**. Øvrige halvdæk har fortsat uafklaret montagebredde og producentmatch.
+
+Firmaets heldæk (Gulvplade /70) har verificeret montagebredde **660 mm**.
+Producentnummeret er uafklaret. Målene står under effektiv bredde. Fysisk
+bredde, effektiv længde, lemdæk og 190 mm-dæk er uændrede. Ingen af disse
+oplysninger dokumenterer en kombination af dæk og konsol eller aktiverer
+automatisk valg til pakning.
+
 ## Kort ændringslog
 
 - Ramme 80/70: fysisk højde **800 mm uden indstik**, kilde **firmaoplysning**. Indstikslængde og effektiv byggehøjde står som **Mål ikke bekræftet**. Højden er ikke brugt som dækkote.
@@ -17,7 +31,7 @@ Opdateret 10. december 2026 i det eksisterende katalog under Stillads → Firmae
 
 [company-catalog.json](company-catalog.json) er fortsat katalogets eneste datakilde. Hver post har separate `designation`, `physical` og `effective` grupper, hver med `height`, `length` og `width`. `valueMm` er et helt antal millimeter eller `null`; ukendt er aldrig nul. Hvert mål har status, kilde-ID, målereference og felter til dokumentside og producentvarenummer. Indstikslængde ligger særskilt. Breddekoderne /70 og /35 er tekstkoder, ikke fysiske mm-værdier.
 
-Statusserne er **firmaoplysning**, **målt på delen**, **producentdokumenteret** og **uafklaret**. De nye oplysninger er registreret som firmaoplysninger fra samtalen, ikke som vores egen fysiske opmåling. Ingen af firmaets poster har et sikkert producentmatch endnu. Ved et fremtidigt producentmatch skal både side og varenummer udfyldes.
+Statusserne er **firmaoplysning**, **målt på delen**, **producentdokumenteret** og **uafklaret**. De nye oplysninger er registreret som firmaoplysninger fra samtalen, ikke som vores egen fysiske opmåling. Det ene bekræftede producentmatch er oplyst af firmaet. Mål fra producentdokumenter kræver side og varenummer.
 
 Kataloget bruges til visning, søgning og eksplicit manuel udvælgelse af dele pr. fag/niveau. Kun de valgte antal summeres i den manuelle pakkeliste. Ingen mål føres automatisk over i sagens bygningsmodel, rammesektioner, profilindstillinger eller pakkeberegning. Montageautomatik for uafklarede BOSTA-dele er fortsat slået fra.
 

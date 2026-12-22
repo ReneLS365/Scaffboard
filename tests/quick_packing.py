@@ -198,18 +198,20 @@ def variants():
     action(1, 'edit')
     tap('#qExtras summary')
     tap('[data-col="1"][data-row="1"]')
-    loc('#qAnchorType').select_option('company-075')
+    expect(loc('#qAnchorType')).to_have_count(0)
+    loc('#qAnchors').fill('4')
+    loc('#qAnchors').blur()
     save()
     materials()
     tap('[data-mode=rest]')
-    check('anchor:unknown', 42, 8, 34)
-    check('anchor:company-075', 6, 0, 6)
+    check('anchor:unknown', 46, 8, 38)
+    expect(ui.p.locator('#qPackView [data-variant^="anchor:"]')).to_have_count(1)
     ui.p.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined})")
     tap('#qCopyList')
     text = loc('#qCopyStatus textarea').input_value()
-    assert '34 × Røranker · variant uafklaret' in text and '6 × Rør anker alu' in text
+    assert '38 × Røranker · Behov 46 · Pakket 8' in text and text.count('× Røranker')==1
     capture('manual')
-    ok(f'{width}px · unknown and catalog variants separate, manual text fallback')
+    ok(f'{width}px · anchor total after editing one level, manual text fallback')
 
 
 with sync_playwright() as pw:

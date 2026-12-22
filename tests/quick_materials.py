@@ -15,13 +15,13 @@ EXPECTED = {
     'Ramme 2 m': 24, 'Spindelfod': 12, 'Trykudligner': 12,
     'Heldæk 3 m': 26, 'Heldæk 2 m': 17,
     'Lemdæk 3 m': 4, 'Lemdæk 2 m': 1, 'Løs stige': 5,
-    'Klo-dæk 2 m': 2, 'Konsol 70': 30,
+    'Klo-dæk 2 m': 2, 'Konsol 70 cm': 30,
     'Udvendigt gelænder 3 m': 30, 'Udvendigt gelænder 2 m': 19,
     'Fodspark 3 m': 15, 'Fodspark 2 m': 9,
     'Bunddiagonal · variant uafklaret': 1, 'Diagonaler 203': 4,
     'Enkelt tværgelænder': 16, 'Dobbelt tværgelænder': 10,
     'Ende-G': 2, 'L-rør': 3, 'Hejseramme 2 m': 1,
-    'Røranker · variant uafklaret': 24, 'Retvinklet kobling': 24,
+    'Røranker': 24, 'Retvinklet kobling': 24,
     'Rawlplug': 24, 'Øjeskrue': 24,
 }
 
@@ -111,7 +111,7 @@ def exercise():
     loc('#qJob').select_option('facade')
     tap('[data-part=brace]')
     loc('#qScope').select_option('side')
-    loc('#qConsole').select_option(label='Konsol 70')
+    loc('#qConsole').select_option(label='Konsol 70 cm')
     tap('#qApply')
     cell(3, 1)
     tap('[data-part=ladder]')
@@ -189,7 +189,7 @@ def variants():
         tap('#qApply')
         save()
         actual = materials()
-        assert actual['Konsol 70'] == supports and actual['Heldæk 3 m'] == decks, actual
+        assert actual['Konsol 70 cm'] == supports and actual['Heldæk 3 m'] == decks, actual
         tap('#qCloseList')
     edit()
     loc('#qJob').select_option('roof')

@@ -81,6 +81,10 @@ def exercise(original, rev, previous_counts):
     menu(1)
     first = totals()
     assert len(first)==27
+    # The original SC-03 HTML has the same 27 quantities under its old labels.
+    if 'Konsol 70' in previous_counts:
+        previous_counts['Konsol 70 cm']=previous_counts.pop('Konsol 70')
+        previous_counts['Røranker']=previous_counts.pop('Røranker · variant uafklaret')
     assert {k:v[base['id']] for k,v in first.items()}==previous_counts
     tap('#qCloseList')
     menu(1)
@@ -115,7 +119,7 @@ def exercise(original, rev, previous_counts):
     capture('pair')
     both = totals()
     assert both=={k:{base['id']:v['original'],copy['id']:v['original']} for k,v in first.items()}
-    for key, n in [('Heldæk 3 m',52),('Heldæk 2 m',34),('Konsol 70',60)]:
+    for key, n in [('Heldæk 3 m',52),('Heldæk 2 m',34),('Konsol 70 cm',60)]:
         assert sum(both[key].values())==n
     line = ui.p.locator('#qLines > details', has_text='Heldæk 3 m')
     line.locator(':scope > summary').tap()
@@ -133,25 +137,26 @@ def exercise(original, rev, previous_counts):
     action(1, 'edit')
     tap('#qExtras summary')
     tap('[data-col="1"][data-row="1"]')
-    loc('#qAnchorType').select_option('company-075')
+    expect(loc('#qAnchorType')).to_have_count(0)
+    loc('#qAnchors').fill('4')
+    loc('#qAnchors').blur()
     save()
     changed = snapshot()
     assert changed['quick']['sides'][0]==base
     expected = deepcopy(copy)
-    expected['levels'][1]['anchors']['catalogId']='company-075'
+    expected['levels'][1]['anchors']['qty']=4
     assert changed['quick']['sides'][1]==expected
     menu(2)
     altered = totals()
-    unknown = 'Røranker · variant uafklaret'
-    both[unknown][copy['id']]=18
-    both['Rør anker alu']={copy['id']:6}
+    for part in ('Røranker','Retvinklet kobling','Rawlplug','Øjeskrue'):
+        both[part][copy['id']]=22
     assert altered==both
-    unresolved = ui.p.locator('#qLines > details', has_text=unknown)
-    unresolved.locator(':scope > summary').tap()
-    expect(unresolved).to_contain_text('1 · Side 1')
-    expect(unresolved).to_contain_text('2 · Gård')
-    unresolved.evaluate("el=>el.scrollIntoView({block:'center'})")
-    capture('variant')
+    anchors = ui.p.locator('#qLines > details', has_text='Røranker')
+    anchors.locator(':scope > summary').tap()
+    expect(anchors).to_contain_text('1 · Side 1')
+    expect(anchors).to_contain_text('2 · Gård')
+    anchors.evaluate("el=>el.scrollIntoView({block:'center'})")
+    capture('anchors')
     tap('#qCloseList')
     menu(2)
     action(0,'delete')
@@ -169,7 +174,7 @@ def exercise(original, rev, previous_counts):
         }
         return true;
     }''')
-    ok(f'{width}px · copy-only edit, 24 + 18 unresolved and 6 aluminium, delete and restore')
+    ok(f'{width}px · copy-only edit, 24 + 22 anchors and accessories, delete and restore')
 
     tap('#qAdd')
     for key,val in [('Length','7'), ('Height','3'), ('Floors','2')]:
@@ -202,7 +207,7 @@ def exercise(original, rev, previous_counts):
     tap('#quickCancel')
     menu(10)
     counts=totals()
-    assert counts['Konsol 70']==both['Konsol 70']
+    assert counts['Konsol 70 cm']==both['Konsol 70 cm']
     assert len(counts['Spindelfod'])==10
     ok(f'{width}px · 10 sides, add/copy rejected at limit without writes')
     return final,counts

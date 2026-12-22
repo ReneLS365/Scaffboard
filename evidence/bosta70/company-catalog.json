@@ -1009,7 +1009,7 @@
       "manufacturerArticleNumber": null,
       "stockQuantity": null,
       "automaticCounting": false,
-      "verification": "Firmanavn /70 bevaret; rammens 800 mm overføres ikke til dækbredde",
+      "verification": "Heldæk · firmaets verificerede montagebredde er 660 mm. Producentnummer er uafklaret.",
       "displayName": "Gulvplade 300/70",
       "aliases": [
         "Gulvplade 300/70"
@@ -1088,10 +1088,10 @@
             "manufacturerArticleNumber": null
           },
           "width": {
-            "valueMm": null,
-            "status": "uafklaret",
-            "sourceId": "company-sheet",
-            "reference": "Mål ikke bekræftet",
+            "valueMm": 660,
+            "status": "firmaoplysning",
+            "sourceId": "company-deck-widths",
+            "reference": "Verificeret montagebredde for firmaets del",
             "documentPage": null,
             "manufacturerArticleNumber": null
           }
@@ -1120,7 +1120,7 @@
       "manufacturerArticleNumber": null,
       "stockQuantity": null,
       "automaticCounting": false,
-      "verification": "Firmanavn /70 bevaret; rammens 800 mm overføres ikke til dækbredde",
+      "verification": "Heldæk · firmaets verificerede montagebredde er 660 mm. Producentnummer er uafklaret.",
       "displayName": "Gulvplade 250/70",
       "aliases": [
         "Gulvplade 250/70"
@@ -1199,10 +1199,10 @@
             "manufacturerArticleNumber": null
           },
           "width": {
-            "valueMm": null,
-            "status": "uafklaret",
-            "sourceId": "company-sheet",
-            "reference": "Mål ikke bekræftet",
+            "valueMm": 660,
+            "status": "firmaoplysning",
+            "sourceId": "company-deck-widths",
+            "reference": "Verificeret montagebredde for firmaets del",
             "documentPage": null,
             "manufacturerArticleNumber": null
           }
@@ -1231,7 +1231,7 @@
       "manufacturerArticleNumber": null,
       "stockQuantity": null,
       "automaticCounting": false,
-      "verification": "Firmanavn /70 bevaret; rammens 800 mm overføres ikke til dækbredde",
+      "verification": "Heldæk · firmaets verificerede montagebredde er 660 mm. Producentnummer er uafklaret.",
       "displayName": "Gulvplade 200/70",
       "aliases": [
         "Gulvplade 200/70"
@@ -1310,10 +1310,10 @@
             "manufacturerArticleNumber": null
           },
           "width": {
-            "valueMm": null,
-            "status": "uafklaret",
-            "sourceId": "company-sheet",
-            "reference": "Mål ikke bekræftet",
+            "valueMm": 660,
+            "status": "firmaoplysning",
+            "sourceId": "company-deck-widths",
+            "reference": "Verificeret montagebredde for firmaets del",
             "documentPage": null,
             "manufacturerArticleNumber": null
           }
@@ -1342,7 +1342,7 @@
       "manufacturerArticleNumber": null,
       "stockQuantity": null,
       "automaticCounting": false,
-      "verification": "Firmanavn /70 bevaret; rammens 800 mm overføres ikke til dækbredde",
+      "verification": "Heldæk · firmaets verificerede montagebredde er 660 mm. Producentnummer er uafklaret.",
       "displayName": "Gulvplade 150/70",
       "aliases": [
         "Gulvplade 150/70"
@@ -1421,10 +1421,10 @@
             "manufacturerArticleNumber": null
           },
           "width": {
-            "valueMm": null,
-            "status": "uafklaret",
-            "sourceId": "company-sheet",
-            "reference": "Mål ikke bekræftet",
+            "valueMm": 660,
+            "status": "firmaoplysning",
+            "sourceId": "company-deck-widths",
+            "reference": "Verificeret montagebredde for firmaets del",
             "documentPage": null,
             "manufacturerArticleNumber": null
           }
@@ -1453,7 +1453,7 @@
       "manufacturerArticleNumber": null,
       "stockQuantity": null,
       "automaticCounting": false,
-      "verification": "Firmanavn /70 bevaret; rammens 800 mm overføres ikke til dækbredde",
+      "verification": "Heldæk · firmaets verificerede montagebredde er 660 mm. Producentnummer er uafklaret.",
       "displayName": "Gulvplade 125/70",
       "aliases": [
         "Gulvplade 125/70"
@@ -1532,10 +1532,10 @@
             "manufacturerArticleNumber": null
           },
           "width": {
-            "valueMm": null,
-            "status": "uafklaret",
-            "sourceId": "company-sheet",
-            "reference": "Mål ikke bekræftet",
+            "valueMm": 660,
+            "status": "firmaoplysning",
+            "sourceId": "company-deck-widths",
+            "reference": "Verificeret montagebredde for firmaets del",
             "documentPage": null,
             "manufacturerArticleNumber": null
           }
@@ -1564,7 +1564,7 @@
       "manufacturerArticleNumber": null,
       "stockQuantity": null,
       "automaticCounting": false,
-      "verification": "Firmanavn /70 bevaret; rammens 800 mm overføres ikke til dækbredde",
+      "verification": "Heldæk · firmaets verificerede montagebredde er 660 mm. Producentnummer er uafklaret.",
       "displayName": "Gulvplade 70/70",
       "aliases": [
         "Gulvplade 70/70"
@@ -1643,10 +1643,10 @@
             "manufacturerArticleNumber": null
           },
           "width": {
-            "valueMm": null,
-            "status": "uafklaret",
-            "sourceId": "company-sheet",
-            "reference": "Mål ikke bekræftet",
+            "valueMm": 660,
+            "status": "firmaoplysning",
+            "sourceId": "company-deck-widths",
+            "reference": "Verificeret montagebredde for firmaets del",
             "documentPage": null,
             "manufacturerArticleNumber": null
           }
@@ -2570,15 +2570,18 @@
       "label": "Ståldæk 300/35",
       "group": "Dæk og adgang",
       "sourcePage": 1,
-      "manufacturerArticleNumber": null,
+      "manufacturerArticleNumber": "427984",
       "stockQuantity": null,
       "automaticCounting": false,
-      "verification": "Halvdæk er bekræftet firmanavn; fysisk bredde er hverken sat til 350 eller 320 mm",
-      "displayName": "Halvdæk · ståldæk 300/35",
+      "verification": "Hünnebeck 427984 · /32 er katalogbetegnelsen. Firmaets verificerede montagebredde er 300 mm.",
+      "displayName": "Halvdæk · ståldæk 300/32 · Hünnebeck 427984",
       "aliases": [
         "Ståldæk 300/35",
         "halvdæk",
-        "halvdæk ståldæk 300"
+        "halvdæk ståldæk 300",
+        "Ståldæk 300/32",
+        "Halvdæk 3 m",
+        "427984"
       ],
       "designationCodes": {
         "width": "35"
@@ -2654,10 +2657,10 @@
             "manufacturerArticleNumber": null
           },
           "width": {
-            "valueMm": null,
-            "status": "uafklaret",
-            "sourceId": "company-sheet",
-            "reference": "Mål ikke bekræftet",
+            "valueMm": 300,
+            "status": "firmaoplysning",
+            "sourceId": "company-deck-widths",
+            "reference": "Verificeret montagebredde for firmaets del",
             "documentPage": null,
             "manufacturerArticleNumber": null
           }
@@ -2676,7 +2679,8 @@
         "status": "reviewed",
         "date": "2026-12-10",
         "note": "Alle dimensioner gennemgået. Uoplyste mål er uafklarede."
-      }
+      },
+      "manufacturerDesignation": "Hünnebeck ståldæk 300/32"
     },
     {
       "id": "company-025",
@@ -10895,6 +10899,12 @@
       "title": "Brugerens præcisering af rammer, /70, halvdæk og 190 mm-ståldæk, 10. december 2026",
       "page": null,
       "reliableFor": "Oplyste fysiske mål; ikke verificerede effektive montagemål"
+    },
+    "company-deck-widths": {
+      "kind": "firmaoplysning",
+      "title": "Bekræftede montagemål for firmaets dæk",
+      "page": null,
+      "reliableFor": "Montagebredde for heldæk og 3 m ståldæk /32 samt identifikation af dette ståldæk"
     }
   },
   "companyBayLengthsMm": [
