@@ -120,8 +120,8 @@ def check_sides(*sides):
             assert any(f'{qty} {kind} · fag {m} m' in t and
                        f'{count} medregnet · {qty-count} mangler variant' in t for t in summaries)
     for size in HAND:
-        assert lines[f'Konsol {size}']==2*len(sides)
-    ok(f'{width}px · {lengths} m · each side 4 full / 2 half, 1 included, 0 catalogue matches, exact field IDs')
+        assert lines[f'Konsol {size} cm']==2*len(sides)
+    ok(f'{width}px · {lengths} m · each side 4 full / 2 half, 1 included, 0 confirmed deck/console combinations, exact field IDs')
 
 
 def packing():
@@ -155,8 +155,8 @@ def packing():
 def exceptions():
     write(side('Kort',1000,[[35,35,100]]))
     lines=materials()
-    assert lines['Heldæk 1 m']==3 and lines['Konsol 35']==2 and lines['Konsol 100']==1
-    assert lines['Konsol 100 / Konsol 35 · variant uafklaret']==1
+    assert lines['Heldæk 1 m']==3 and lines['Konsol 35 cm']==2 and lines['Konsol 100 cm']==1
+    assert lines['Konsol 100 cm / Konsol 35 cm · variant uafklaret']==1
     expect(loc('#quickSketch .notice')).to_contain_text('Rammerække 3 · dæk 1 m over jord · Forskellige konsoltyper')
     assert len(sources())==4
     expect(loc('#qDeckNeeds')).to_contain_text('mangler variant for 1 halvdæk til 35 cm-konsol, faglængde 1 m')

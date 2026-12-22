@@ -8,19 +8,26 @@ function quickBalances(lines,packed){
     const name=bay?label+' · fag '+fmt(Number(bay[1])/1000)+' m':label;
     variants.set(key,{key,label:name,need:qty});
   }
-  for(const {key,label} of packed.values()){
-    if(!variants.has(key))variants.set(key,{key,label,need:0});
+  // Sum legacy stock before computing shortages, including stock with zero demand.
+  for(const item of packed.values()){
+    const key=quickAnchorKeys.has(item.key)?quickAnchorKey:item.key;
+    if(!variants.has(key)){
+      const bracket=quickConsoles.find(c=>'console:'+c.id===key);
+      const label=key===quickAnchorKey?'Røranker':bracket?quickConsoleLabel(bracket):item.label;
+      variants.set(key,{key,label,need:0});
+    }
+    const row=variants.get(key);
+    row.count=(row.count||0)+item.qty;
   }
-  return [...variants.values()].map(row=>{
-    const count=packed.get(row.key)?.qty||0;
-    return {...row,count,missing:Math.max(0,row.need-count),extra:Math.max(0,count-row.need)};
-  });
+  return [...variants.values()].map(({key,label,need,count=0})=>({
+    key,label,need,count,missing:Math.max(0,need-count),extra:Math.max(0,count-need)
+  }));
 }
 
 function quickPackText(title,rest,rows,notes){
   const text=[title,rest?'Restliste':'Samlet materialeliste',
     'Delvis liste · Kræver kontrol',
-    'Varenumre og montagemål er ikke verificeret. Ingen montagegodkendelse.',
+    'Ikke alle varenumre og montagemål er verificeret. Ingen montagegodkendelse.',
     ...notes.map(packClean),''];
   const selected=rows.filter(r=>rest?r.missing:r.need);
   if(!selected.length)text.push(rest?'Ingen mangler på de viste varianter.':'Intet aktuelt behov.');
@@ -96,8 +103,12 @@ function quickPacking(dialog,lines,notes){
       return;
     }
     const next=new Map(packed);
-    if(qty)next.set(row.key,{key:row.key,label:row.label,qty});
-    else next.delete(row.key);
+    // Replace the old split counts only on an explicit change of their total.
+    if(qty!==row.count){
+      if(row.key===quickAnchorKey)for(const key of quickAnchorKeys)next.delete(key);
+      if(qty)next.set(row.key,{key:row.key,label:row.label,qty});
+      else next.delete(row.key);
+    }
     busy=true;
     dialog.inert=true;
     status.textContent='Gemmer …';

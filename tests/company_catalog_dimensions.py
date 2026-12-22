@@ -13,7 +13,8 @@ assert len(items)==99 and len({i['id'] for i in items})==99
 assert {i['id'] for i in items}=={f'company-{n:03}' for n in range(1,100)}
 assert [i['id'] for i in items if i.get('discontinued')]==['company-074']
 for i in items:
- assert not i['automaticCounting'] and i['manufacturerArticleNumber'] is None
+ assert not i['automaticCounting']
+ assert i['manufacturerArticleNumber']==('427984' if i['id']=='company-024' else None)
  assert i['dimensionReview']['status']=='reviewed'
  for level in ['designation','physical','effective']:
   assert set(i['dimensions'][level])=={'height','length','width'}
@@ -22,7 +23,16 @@ for i in items:
    assert m['status'] in ['firmaoplysning','målt på delen','producentdokumenteret','uafklaret']
    assert m['sourceId'] in data['measurementSources']
    if m['status']=='producentdokumenteret':assert m['documentPage'] and m['manufacturerArticleNumber']
-   if level=='effective':assert m['valueMm'] is None
+   if level=='effective':
+    full=i['label'].startswith('Gulvplade ') and i['label'].endswith('/70')
+    width=300 if i['id']=='company-024' else 660 if full else None
+    assert m['valueMm']==(width if axis=='width' else None)
+    if m['valueMm'] is not None:
+     assert m['status']=='firmaoplysning' and m['sourceId']=='company-deck-widths'
+half=byname['Ståldæk 300/35']
+assert half['manufacturerDesignation']=='Hünnebeck ståldæk 300/32'
+assert half['dimensions']['designation']['length']['valueMm']==3000
+assert half['dimensions']['designation']['width']['valueMm'] is None
 r=byname['Ramme 80/70'];assert r['dimensions']['physical']['height']['valueMm']==800;assert r['insertionLength']['valueMm'] is None
 for i in items:
  if i['label'].startswith('Ramme '):
@@ -63,6 +73,11 @@ with sync_playwright() as pw:
   search.fill('/70');assert page.locator('[data-catalog-id]').count()==14
   search.fill('halvdæk');assert page.locator('[data-catalog-id]').count()==8;expect(page.locator('#companyCatalogResults')).to_contain_text('gulvplade');expect(page.locator('#companyCatalogResults')).to_contain_text('ståldæk')
   search.fill('Gulvplade 250/35');assert page.locator('[data-catalog-id]').count()==1
+  search.fill('427984');assert page.locator('[data-catalog-id]').count()==1
+  row=page.locator('[data-catalog-id="company-024"]')
+  for term in ('Hünnebeck 427984','300/32','300 mm','Ståldæk 300/35'):expect(row).to_contain_text(term)
+  search.fill('Gulvplade 300/70');row=page.locator('[data-catalog-id="company-010"]')
+  expect(row).to_contain_text('660 mm');expect(row).to_contain_text('Producentnummer er uafklaret')
   search.fill('190');assert page.locator('[data-catalog-id]').count()==2
   expect(page.locator('#companyCatalogResults')).to_contain_text('2.500 mm');expect(page.locator('#companyCatalogResults')).to_contain_text('3.000 mm')
   search.fill('Diagonaler 203');expect(page.locator('#companyCatalogResults')).not_to_contain_text('2.030 mm')

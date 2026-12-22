@@ -87,7 +87,7 @@ def side(size):
     tap('#quickChoose')
     loc('#qJob').select_option('facade')
     loc('#qScope').select_option('side')
-    loc('#qConsole').select_option(label=f'Konsol {size}')
+    loc('#qConsole').select_option(label=f'Konsol {size} cm')
     tap('#qApply')
     tap('#qSave')
     expect(loc('#qMaterials')).to_be_visible()
@@ -102,12 +102,12 @@ def materials():
 
 def pack(size,qty,need):
     lines=materials()
-    assert lines[f'Konsol {size}']==need
+    assert lines[f'Konsol {size} cm']==need
     expect(loc('#qSurplus')).to_be_empty()
     expect(loc('[data-mode=pack]')).to_have_text('Start pakning')
     assert not stored(key())[1].get('quickPacked')
     tap('[data-mode=pack]')
-    row=ui.p.locator('#qPackView article').filter(has_text=f'Konsol {size}')
+    row=ui.p.locator('#qPackView article').filter(has_text=f'Konsol {size} cm')
     expect(row.locator('dd')).to_have_text([str(need),'0',str(need)])
     row.locator('input').fill(str(qty))
     row.locator('[type=submit]').tap()
@@ -152,14 +152,14 @@ def online(ctx):
     tap('[data-side-action=delete]')
     expect(loc('#qRestore')).to_be_visible()
     materials()
-    expect(loc('#qSurplus')).to_contain_text('9 × Konsol 100 · behov 0')
+    expect(loc('#qSurplus')).to_contain_text('9 × Konsol 100 cm · behov 0')
     tap('#qCloseList')
     tap('#qRestore')
     expect(loc('.q-side')).to_be_visible()
     assert stored(b)[1]==kept[1]
     tap('#qAdd')
     side(100)
-    assert materials()['Konsol 100']==80
+    assert materials()['Konsol 100 cm']==80
     expect(loc('#qSurplus')).to_be_empty()
     tap('#qCloseList')
     ui.p.locator('[data-side-action=delete]').last.tap()
@@ -231,7 +231,7 @@ def reopened(ctx,a,old,direct,b,kept,lines,removed):
     expect(loc('.q-side')).to_be_visible()
     assert key()==b and stored(b)==kept and materials()==lines
     tap('[data-mode=pack]')
-    expect(ui.p.locator('#qPackView article').filter(has_text='Konsol 100').locator('dd')).to_have_text(['40','9','31'])
+    expect(ui.p.locator('#qPackView article').filter(has_text='Konsol 100 cm').locator('dd')).to_have_text(['40','9','31'])
     for link in (direct,old):
         ui.p=page(ctx,link)
         overview(1)

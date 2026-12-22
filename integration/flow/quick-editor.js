@@ -1,6 +1,7 @@
 const quickId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
 const quickTotal=side=>side.bays.reduce((sum,b)=>sum+b.length,0);
 const quickConsoles=profile.items.filter(item=>!item.discontinued&&/^Konsol\s/.test(item.label));
+const quickConsoleLabel=item=>item.label+' cm';
 const quickRole=(job,i,n)=>job==='roof'&&i<n-1?'assembly':'work';
 function newQuickSide(row,levels,target){
   const job=data.input.job==='roof'?'roof':'facade';
@@ -28,7 +29,7 @@ const quickPaths={swap:'M3 4v14h16V4M7 4v10h8V4',brace:'M3 19L19 3',ladder:'M6 2
 function quickIcon(kind){
   return `<svg aria-hidden="true" class="q-icon ${kind}" viewBox="0 0 22 22"><path d="${quickPaths[kind]}" stroke="currentColor" fill="none" stroke-width="2.5"/></svg>`;
 }
-const quickPartName=p=>p.kind==='swap'?'Dørudskiftning':p.kind==='brace'?'Diagonal':p.kind==='ladder'?'Stigeopgang':catalogPart(p.catalogId).label;
+const quickPartName=p=>p.kind==='swap'?'Dørudskiftning':p.kind==='brace'?'Diagonal':p.kind==='ladder'?'Stigeopgang':quickConsoleLabel(catalogPart(p.catalogId));
 const quickRoleName=l=>l.role==='work'?'Arbejdsetage':'Montagelag';
 
 function editQuick(dialog,side,index,copied=false){
@@ -99,7 +100,7 @@ function editQuick(dialog,side,index,copied=false){
         <button id="qOne" aria-pressed="${single}">Kun etage ${li+1}</button></div>
       <div class="q-pair">${['brace','ladder'].map(k=>`<button data-part="${k}" aria-pressed="${affected().every(level=>level.parts.some(p=>p.bay===current().id&&p.kind===k))}">${quickIcon(k)}${quickPartName({kind:k})}</button>`).join('')}</div>
       <div class="q-pair"><label>Konsol<select id="qConsole"><option value="">Ingen</option>
-        ${quickConsoles.map(c=>`<option value="${esc(c.id)}" ${c.id===consolePart?.catalogId?'selected':''}>${esc(c.label)}</option>`).join('')}</select></label>
+        ${quickConsoles.map(c=>`<option value="${esc(c.id)}" ${c.id===consolePart?.catalogId?'selected':''}>${esc(quickConsoleLabel(c))}</option>`).join('')}</select></label>
         <label>Område<select id="qScope"><option value="bay">Valgt fag</option><option value="cell">Valgt felt</option><option value="level">Etage ${li+1}</option><option value="side">Hele siden</option></select></label></div>
       <button id="qApply">Anvend konsolvalg</button>`;
     $('qScope').value=scope;
@@ -115,10 +116,6 @@ function editQuick(dialog,side,index,copied=false){
       <label>Registrerede rørankre på etage ${li+1}
         <input id="qAnchors" type="number" inputmode="numeric" min="0" max="1000" value="${l.anchors?.qty||0}">
       </label>
-      <label>Variant<select id="qAnchorType" ${l.anchors?'':'disabled'}>
-        <option value="">Uafklaret</option>
-        ${profile.anchors.map(id=>`<option value="${esc(id)}" ${l.anchors?.catalogId===id?'selected':''}>${esc(catalogPart(id).label)}</option>`).join('')}
-      </select></label>
       <label>Indre hejseramme · 2 m<select id="qHoist">
         <option value="">Ingen</option>
         ${rows.slice(1,-1).map(i=>`<option value="${i}" ${side.frames?.[i].hoist?'selected':''}>Række ${i+1}</option>`).join('')}
@@ -185,10 +182,7 @@ function editQuick(dialog,side,index,copied=false){
       const qty=Number(el.value);
       if(qty)l.anchors={id:l.anchors?.id||quickId(),catalogId:l.anchors?.catalogId||null,qty};
       else delete l.anchors;
-      $('qAnchorType').disabled=!qty;
-      if(!qty)$('qAnchorType').value='';
     }
-    if(el.id==='qAnchorType'&&l.anchors)l.anchors.catalogId=el.value||null;
     if(e.target.id==='qDest')moveTo(+e.target.value);
     if(e.target.id==='qScope')scope=e.target.value;
     if(e.target.id==='qJob'){

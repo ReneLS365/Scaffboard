@@ -8,6 +8,10 @@ const quickConsoleDecks={
   'Konsol 140':{heldæk:2}
 };
 
+// Reuse the material-neutral key that older cases used for unspecified anchors.
+const quickAnchorKey='anchor:unknown';
+const quickAnchorKeys=new Set([quickAnchorKey,...profile.anchors.map(id=>'anchor:'+id)]);
+
 // One saved side. Frame rows are positions, while cell choices travel with bay IDs.
 function quickMaterials(side){
   const {bays,levels}=side,lines=new Map(),notes=new Set(),decks=[];
@@ -39,7 +43,7 @@ function quickMaterials(side){
     if(!work)notes.add('Montagelag og opgang på montagelag er ikke fuldt afklaret.');
     if(l.anchors){
       const a=l.anchors,at={level:l.id,choices:[a.id]};
-      add('anchor:'+(a.catalogId||'unknown'),a.catalogId?catalogPart(a.catalogId).label:'Røranker · variant uafklaret',at,a.qty);
+      add(quickAnchorKey,'Røranker',at,a.qty);
       add('coupler:right','Retvinklet kobling',at,a.qty);
       add('plug','Rawlplug',at,a.qty);
       add('eye-screw','Øjeskrue',at,a.qty);
@@ -105,8 +109,8 @@ function quickMaterials(side){
       if(parts.some(p=>p.catalogId!==parts[0].catalogId)){
         notes.add('Rammerække '+(i+1)+' · '+height+' · Forskellige konsoltyper deler én støtte. Varianten er uafklaret.');
         const ids=parts.map(p=>p.catalogId).sort();
-        add('console:unknown:'+ids.join(':'),ids.map(id=>catalogPart(id).label).join(' / ')+' · variant uafklaret',at);
-      }else add('console:'+parts[0].catalogId,catalogPart(parts[0].catalogId).label,at);
+        add('console:unknown:'+ids.join(':'),ids.map(id=>quickConsoleLabel(catalogPart(id))).join(' / ')+' · variant uafklaret',at);
+      }else add('console:'+parts[0].catalogId,quickConsoleLabel(catalogPart(parts[0].catalogId)),at);
     }
     // Two free ends on a single facade. The top has Ende-G in place of singles.
     if(work&&side.job==='facade'){
@@ -156,7 +160,7 @@ function combinedQuickMaterials(sides){
 
 function showQuickMaterials(dialog,sides){
   const {lines,notes,decks}=combinedQuickMaterials(sides);
-  const explanation='Katalogmatch er ikke bekræftet. Heldæk på 70 cm-konsoller indgår i heldæklinjen. Øvrige konsoldæk er ikke med i pakning.';
+  const explanation='Kombinationen af konsol og dæk er ikke bekræftet. Heldæk på 70 cm-konsoller indgår i heldæklinjen. Øvrige konsoldæk er ikke med i pakning.';
   const warnings=[...notes];
   if(decks.length)warnings.push('Konsoldæk · '+explanation);
   const groups=decks.map(({qty,type,length,counted,sources})=>{
@@ -190,7 +194,7 @@ function showQuickMaterials(dialog,sides){
     <strong id="qListContext">${sides.length===1?'Gemt side · '+quickMetres(quickTotal(sides[0])):'Samlet liste · '+sides.length+' sider'}</strong>
     <small>To frie ender pr. side · Ingen hjørnesamlinger</small>
     <div class="notice"><strong>Delvis liste · Kræver kontrol</strong>
-      <small>Varenumre og montagemål er ikke verificeret. Ingen montagegodkendelse.</small>
+      <small>Ikke alle varenumre og montagemål er verificeret. Ingen montagegodkendelse.</small>
       ${notes.map(n=>'<small>'+esc(n)+'</small>').join('')}
       ${decks.length?`<section id="qDeckNeeds"><strong>Konsoldæk · behov</strong>
         <small>${explanation}</small>${groups.join('')}</section>`:''}</div>
