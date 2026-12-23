@@ -38,6 +38,13 @@ function checkedQuickSide(side,ids){
      side.bays.some(b=>!unique(b?.id)||!profile.companyBayLengthsMm?.includes(b.length)))
     throw Error('Ugyldig skitseside.');
   const total=side.bays.reduce((sum,b)=>sum+b.length,0);
+  // Older sides can have an accepted deviation without a recorded margin.
+  if(side.margin!=null){
+    const {mm,direction}=side.margin,delta=total-side.target;
+    if(!Number.isSafeInteger(mm)||mm<=0||!['shorter','longer','both'].includes(direction)||
+       Math.abs(delta)>mm||delta<0&&direction==='longer'||delta>0&&direction==='shorter')
+      throw Error('Ugyldig margen for faglængden.');
+  }
   if(total>160000+Math.min(...profile.companyBayLengthsMm)||
      (side.door!=null&&(!Number.isInteger(side.door)||side.door<0||side.door>total)))
     throw Error('Ugyldig længde eller dørposition.');

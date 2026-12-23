@@ -3,10 +3,11 @@ const quickTotal=side=>side.bays.reduce((sum,b)=>sum+b.length,0);
 const quickConsoles=profile.items.filter(item=>!item.discontinued&&/^Konsol\s/.test(item.label));
 const quickConsoleLabel=item=>item.label+' cm';
 const quickRole=(job,i,n)=>job==='roof'&&i<n-1?'assembly':'work';
-function newQuickSide(row,levels,target){
+function newQuickSide(order,levels,target,margin){
   const job=data.input.job==='roof'?'roof':'facade';
   return {version:1,id:quickId(),job,target,door:null,
-    bays:row.counts.flatMap((n,i)=>Array.from({length:n},()=>({id:quickId(),length:quickLengths[i]}))),
+    ...(margin?{margin}:{}),
+    bays:order.map(length=>({id:quickId(),length})),
     levels:levels.map((height,i)=>({id:quickId(),height,role:quickRole(job,i,levels.length),parts:[]}))};
 }
 
@@ -41,7 +42,7 @@ function editQuick(dialog,side,index,copied=false){
       <button id="qSave" class="primary">Gem</button></div>
     <label class="q-name">Side ${index+1} · Navn<input id="qName" maxlength="60" required value="${esc(quickName(side))}"></label>
     ${copied?'<small>Kopien er gemt. Annullér for at kassere efterfølgende ændringer.</small>':''}
-    ${side.target!==total?`<small>Ønsket ${quickMetres(side.target)} · ${quickDifference(total-side.target)}</small>`:''}
+    ${quickSideMeasure(side)}
     <div class="q-bar q-tools">
       <select id="qJob" aria-label="Opgave og etagetyper"><option value="roof">Tagudskiftning</option><option value="facade">Omfugning</option></select>
       <button id="qMinus" aria-label="Zoom ud">−</button><button id="qPlus" aria-label="Zoom ind">+</button>
