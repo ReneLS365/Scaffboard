@@ -1,6 +1,6 @@
 // Quantities per work cell, not a match to a product or a mounting dimension.
-// The profile has no verified deck-to-console combinations. Only the pre-existing
-// 70 cm allowance belongs to the generic deck line shared with frame decks.
+// All known decks belong in materials. Only the 70 cm allowance is already
+// part of the packing balance shared with frame decks.
 const quickConsoleDecks={
   'Konsol 35':{halvdæk:1},
   'Konsol 70':{heldæk:1},
@@ -16,10 +16,11 @@ const quickAnchorKeys=new Set([quickAnchorKey,...profile.anchors.map(id=>'anchor
 function quickMaterials(side){
   const {bays,levels}=side,lines=new Map(),notes=new Set(),decks=[];
   const top=levels.at(-1),rows=side.frames||bays.concat(null).map((_,i)=>({id:side.id+'-'+i}));
-  function add(key,label,source,qty=1){
-    if(!lines.has(key))lines.set(key,{key,label,qty:0,sources:[]});
+  function add(key,label,source,qty=1,packingNeed=qty){
+    if(!lines.has(key))lines.set(key,{key,label,qty:0,packingNeed:0,sources:[]});
     const line=lines.get(key);
     line.qty+=qty;
+    line.packingNeed+=packingNeed;
     line.sources.push({side:side.id,...source,qty});
   }
   if(side.job==='roof')notes.add('Tagets afslutning er uafklaret og ikke medregnet.');
@@ -101,7 +102,9 @@ function quickMaterials(side){
           if(!allowance)notes.add(field+' · Ukendt konsoltype. Konsoldæk er ikke medregnet.');
           for(const [type,qty] of Object.entries(allowance||{})){
             const counted=consoleName==='Konsol 70';
-            if(counted)add('deck:'+b.length,'Heldæk '+length,from,qty);
+            const full=type==='heldæk';
+            add((full?'deck:':'half-deck:')+b.length,(full?'Heldæk ':'Halvdæk ')+length,
+              from,qty,counted?qty:0);
             decks.push({...from,side:side.id,type,qty,length:b.length,counted,
               field,consoleName});
           }
@@ -159,10 +162,11 @@ function combinedQuickMaterials(sides){
       const text=name+' · '+field+' · '+part+(counted?' · medregnet i heldæklinjen':' · uafklaret');
       need.sources.push({deck,text});
     }
-    for(const {key,label,qty,sources} of result.lines){
-      if(!totals.has(key))totals.set(key,{key,label,qty:0,contributions:[]});
+    for(const {key,label,qty,packingNeed,sources} of result.lines){
+      if(!totals.has(key))totals.set(key,{key,label,qty:0,packingNeed:0,contributions:[]});
       const line=totals.get(key);
       line.qty+=qty;
+      line.packingNeed+=packingNeed;
       line.contributions.push({side,name,qty,sources});
     }
   }
@@ -226,6 +230,8 @@ function showQuickDeckReport(report,rest){
 
 function showQuickMaterials(dialog,sides){
   const {lines,notes,decks}=combinedQuickMaterials(sides);
+  const review=notes.length||lines.some(line=>line.key.includes(':unknown:'));
+  const warning=review?'Delvis liste · Kræver kontrol':'';
   function trace(side,s){
     const l=side.levels.find(l=>l.id===s.level);
     const bay=side.bays.findIndex(b=>b.id===s.bay);
@@ -249,8 +255,7 @@ function showQuickMaterials(dialog,sides){
   dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Materialer</h2><button id="qCloseList">Luk</button></div>
     <strong id="qListContext">${sides.length===1?'Gemt side · '+quickMetres(quickTotal(sides[0])):'Samlet liste · '+sides.length+' sider'}</strong>
     <small>To frie ender pr. side · Ingen hjørnesamlinger</small>
-    <div class="notice"><strong>Delvis liste · Kræver kontrol</strong>
-      <small>Ikke alle varenumre og montagemål er verificeret. Ingen montagegodkendelse.</small>
+    <div id="qListNotice"><strong></strong><small></small>
       ${notes.map(n=>'<small>'+esc(n)+'</small>').join('')}
       <div id="qDeckInfo"></div></div>
     <div id="qPackTools"></div>
@@ -258,7 +263,7 @@ function showQuickMaterials(dialog,sides){
     <section id="qPackView" hidden></section>
     <section id="qLines">${lines.map(line=>`<details>
       <summary><span>${esc(line.label)}</span><b>${line.qty}</b></summary>
-      <small>Varenummer og montagemål · Kræver kontrol</small>
+      ${line.key.includes(':unknown:')?'<small>Variant uafklaret · Kræver kontrol</small>':''}
       ${line.contributions.map(contribution).join('')}
     </details>`).join('')}</section>`;
   const details=$('qLines').children;
@@ -276,6 +281,6 @@ function showQuickMaterials(dialog,sides){
     e.stopPropagation();
     if(e.target.id==='qCloseList')dialog.close();
   };
-  quickPacking(dialog,lines,notes,decks);
+  quickPacking(dialog,lines,notes,decks,warning);
   $('qCloseList').focus({preventScroll:true});
 }
