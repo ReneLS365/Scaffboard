@@ -238,7 +238,12 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #qDoorForm button{margin:6px 0}
 
 /* Saved side and material sources */
-#flowRoot #qMaterials,#flowRoot #qSwap{width:100%;margin:8px 0}
+#flowRoot #qMaterials{width:100%;margin:8px 0}
+#qDoorChoice{margin-top:10px;padding:10px;background:#edf5f0;border-radius:10px}
+#flowRoot #qDoorChoice p{margin:6px 0;font-size:14px}
+#flowRoot #qDoorChoice button{width:100%;margin:4px 0}
+#qDoorChoice button[aria-pressed=true]::before{content:'✓ '}
+#qDoorChoice small{margin-top:6px}
 #flowRoot #qExtras{padding:0 10px 10px;background:white;border-radius:12px}
 #qExtras summary{cursor:pointer;padding:12px 0;font-weight:700}
 #qManual label,#qManual h3{margin-top:12px}

@@ -83,6 +83,13 @@ function editQuick(dialog,side,index,copied=false){
       <span>m</span>${bays.map((b,i)=>`<button class="q-handle" data-col="${i}" aria-label="Fag ${i+1}, ${fmt(b.length/1000)} m" aria-pressed="${i===bi}">${fmt(b.length/1000)}</button>`).join('')}
       ${rows.reverse().join('')}</div>`;
     $('qStatus').innerHTML=quickWarning(door)+`<small>${doorText()}</small><small>A · Arbejdsetage &nbsp; M · Montagelag</small>`;
+    for(const level of levels){
+      const ladder=level.parts.find(p=>p.kind==='ladder');
+      if(ladder&&level.parts.some(p=>p.kind==='swap'&&p.bay===ladder.bay)){
+        const number=bays.findIndex(b=>b.id===ladder.bay)+1;
+        $('qStatus').innerHTML+=`<div class="q-warning" role="alert">Dørvalg i konflikt med stigeopgang · fag ${number} · ${quickMetres(level.height)}. Kræver kontrol.</div>`;
+      }
+    }
     $('qMinus').disabled=zoom===1;
     $('qPlus').disabled=zoom===3;
     $('qSave').disabled=!!proposed;
@@ -107,13 +114,48 @@ function editQuick(dialog,side,index,copied=false){
     $('qScope').value=scope;
     drawChoices(l,parts);
   }
+  function doorChoice(l,parts){
+    const swap=parts.find(p=>p.kind==='swap');
+    const bracket=parts.find(p=>p.kind==='console');
+    const name=bracket&&catalogPart(bracket.catalogId).label;
+    const length=fmt(current().length/1000)+' m';
+    const decks=Object.entries(quickConsoleDecks[name]||{}).map(([type,n])=>n+' '+type+' à '+length);
+    const legacy=swap&&swap.replacement===undefined;
+    const blocked=parts.some(p=>p.kind==='ladder')?'Konflikt med stigeopgang. Afklar feltet før dørvalg.':
+      l.role!=='work'?'Montagelag · hoveddækket er uafklaret.':'';
+    const after=swap?.replacement==='none'?'Ingen erstatning i rammen.':
+      swap?.replacement==='claw'?'1 klo-dæk à '+length+' i rammen.':'Vælg en mulighed nedenfor.';
+    return `<section id="qDoorChoice">
+      <strong>Dør under stilladset</strong>
+      ${legacy?'<p class="q-warning">Tidligere dørvalg med to klo-dæk. Bevares, indtil du ændrer det.</p>':''}
+      ${blocked?`<p class="q-warning">${blocked}</p>`:`
+        <p><b>Før</b> · ${legacy?'Tidligere dørvalg.':'1 heldæk à '+length+' i rammen fjernes.'}</p>
+        <p><b>Efter</b> · ${after}</p>
+        <p>${bracket?`<b>${legacy?'Ved nyt valg':'Beholdes'}</b> · ${esc(name)} cm og ${decks.join(' + ')}.`:'Ingen konsol eller konsoldæk i feltet.'}</p>
+        <button id="qSwap" aria-pressed="${swap?.replacement==='claw'}">1 klo-dæk à ${length}</button>
+        <button id="qSwapEmpty" aria-pressed="${swap?.replacement==='none'}">Ingen erstatning</button>`}
+      ${swap?'<button id="qSwapRemove">Fjern dørvalg</button>':''}
+      <small>Kun dette felt. En fast dørmarkering ændrer ingen dele. Ingen montagegodkendelse.</small>
+    </section>`;
+  }
+  function changeDoor(replacement){
+    const l=levels[li],bay=current().id;
+    const old=l.parts.find(p=>p.bay===bay&&p.kind==='swap');
+    if(replacement&&old?.replacement===replacement)return;
+    const pos=old?l.parts.indexOf(old):l.parts.length;
+    history.push({bi,li,undoDoor(){
+      const at=l.parts.findIndex(p=>p.bay===bay&&p.kind==='swap');
+      if(at>=0)l.parts.splice(at,1);
+      if(old)l.parts.splice(pos,0,old);
+    }});
+    if(replacement)l.parts.splice(pos,old?1:0,{id:old?.id||quickId(),kind:'swap',bay,replacement});
+    else l.parts.splice(pos,1);
+  }
   function drawChoices(l,parts){
-    const swap=parts.some(p=>p.kind==='swap');
     const rows=Array.from({length:side.bays.length+1},(_,i)=>i);
     $('qManual').innerHTML=`
       <strong>Fag ${bi+1} · Etage ${li+1} · ${quickMetres(l.height)}</strong>
-      <button id="qSwap" aria-pressed="${swap}">${swap?'Fjern dørudskiftning':'Dørudskiftning · to klo-dæk'}</button>
-      <small>Gælder kun dette felt. En fast dørmarkering ændrer ingen dele.</small>
+      ${doorChoice(l,parts)}
       <label>Registrerede rørankre på etage ${li+1}
         <input id="qAnchors" type="number" inputmode="numeric" min="0" max="1000" value="${l.anchors?.qty||0}">
       </label>
@@ -221,13 +263,9 @@ function editQuick(dialog,side,index,copied=false){
     }else if(part)toggle(part);
     else switch(btn.id){
       case 'quickCancel':dialog.close();return;
-      case 'qSwap':{
-        const l=levels[li],bay=current().id;
-        const old=l.parts.find(p=>p.bay===bay&&p.kind==='swap');
-        if(old)l.parts.splice(l.parts.indexOf(old),1);
-        else l.parts.push({id:quickId(),kind:'swap',bay});
-        break;
-      }
+      case 'qSwap':changeDoor('claw');break;
+      case 'qSwapEmpty':changeDoor('none');break;
+      case 'qSwapRemove':changeDoor(null);break;
       case 'qSave':
         if(!$('qAnchors').reportValidity())return;
         dialog.inert=true;
@@ -263,7 +301,11 @@ function editQuick(dialog,side,index,copied=false){
         break;
       case 'qUndo':{
         const prev=history.pop();
-        side.bays=prev.bays;
+        if(prev.bays)side.bays=prev.bays;
+        else{
+          prev.undoDoor();
+          li=prev.li;
+        }
         bi=prev.bi;
         break;
       }

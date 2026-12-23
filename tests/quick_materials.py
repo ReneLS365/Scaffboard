@@ -13,9 +13,9 @@ EXPECTED = {
     'Startramme 66 cm med 25 cm indstik': 4,
     'Startramme 80 cm uden indstik': 2,
     'Ramme 2 m': 24, 'Spindelfod': 12, 'Trykudligner': 12,
-    'Heldæk 3 m': 26, 'Heldæk 2 m': 17,
+    'Heldæk 3 m': 26, 'Heldæk 2 m': 18,
     'Lemdæk 3 m': 4, 'Lemdæk 2 m': 1, 'Løs stige': 5,
-    'Klo-dæk 2 m': 2, 'Konsol 70 cm': 30,
+    'Klo-dæk 2 m': 1, 'Konsol 70 cm': 30,
     'Udvendigt gelænder 3 m': 30, 'Udvendigt gelænder 2 m': 19,
     'Fodspark 3 m': 15, 'Fodspark 2 m': 9,
     'Bunddiagonal · variant uafklaret': 1, 'Diagonaler 203': 4,
@@ -53,10 +53,13 @@ def save():
     saved()
 
 
-def materials():
+def materials(partial=True):
     tap('#openQuickSketch')
     tap('#qMaterials')
-    expect(loc('#quickSketch .notice')).to_contain_text('Delvis liste · Kræver kontrol')
+    if partial:
+        expect(loc('#quickSketch .notice')).to_contain_text('Delvis liste · Kræver kontrol')
+    else:
+        expect(loc('#quickSketch .notice')).to_have_count(0)
     rows = loc('#qLines').evaluate("""e=>Array.from(e.children, row=>({
         name:row.querySelector('summary span').textContent,
         qty:Number(row.querySelector('summary b').textContent),
@@ -139,7 +142,11 @@ def exercise():
         loc('#qAnchors').fill('6')
         loc('#qAnchors').blur()
     cell(4, 1)
+    expect(loc('#qDoorChoice')).to_contain_text('Før · 1 heldæk à 2 m i rammen fjernes')
     tap('#qSwap')
+    expect(loc('#qDoorChoice')).to_contain_text('Efter · 1 klo-dæk à 2 m i rammen')
+    expect(loc('#qDoorChoice')).to_contain_text('Beholdes · Konsol 70 cm og 1 heldæk à 2 m')
+    loc('#qDoorChoice').evaluate("e=>e.scrollIntoView({block:'center'})")
     capture('manual')
     tap('#qMove')
     loc('#qDest').select_option('0')
@@ -162,11 +169,118 @@ def exercise():
     edit()
     tap('#qExtras summary')
     cell(4, 1)
-    tap('#qSwap')
+    tap('#qSwapEmpty')
     tap('#quickCancel')
     assert snapshot() == original
     ok(f'{width}px · hand counts, stable source IDs, marker, replacement, cancellation and undo')
     return original
+
+
+def without_claw(original):
+    edit()
+    cell(4,1)
+    tap('#qExtras summary')
+    tap('#qSwapEmpty')
+    expect(loc('#qDoorChoice')).to_contain_text('Efter · Ingen erstatning i rammen')
+    loc('#qDoorChoice').evaluate("e=>e.scrollIntoView({block:'center'})")
+    capture('door-empty')
+    tap('#qUndo')
+    expect(loc('#qSwap')).to_have_attribute('aria-pressed','true')
+    tap('#qSwapEmpty')
+    save()
+    expected=EXPECTED.copy()
+    del expected['Klo-dæk 2 m']
+    assert materials()==expected
+    tap('#qCloseList')
+    parts=snapshot()['quick']['levels'][0]['parts']
+    old=original['quick']['levels'][0]['parts']
+    assert parts==[dict(p,replacement='none') if p['kind']=='swap' else p for p in old]
+    tap('#openQuickSketch')
+    tap('#qRevert')
+    expect(loc('#qRevert')).to_have_count(0)
+    assert snapshot()==original
+    tap('#quickCancel')
+    verify()
+    ok(f'{width}px · no replacement 18 full, 0 claw, all other lines identical, both undo paths')
+
+
+def cases():
+    from quick_fixture import legacy_side
+    stock=[dict(key='claw:2000',label='Klo-dæk 2 m',qty=2)]
+    ui.p.evaluate('args=>flowHost.saveQuick(...args)',[legacy_side(),stock])
+    saved()
+    original=snapshot()
+    assert materials()=={**EXPECTED,'Heldæk 2 m':17,'Klo-dæk 2 m':2}
+    tap('#qCloseList')
+    edit()
+    cell(4,1)
+    tap('#qExtras summary')
+    expect(loc('#qDoorChoice')).to_contain_text('Tidligere dørvalg')
+    expect(ui.p.locator('#qDoorChoice button',has_text='to klo-dæk')).to_have_count(0)
+    tap('#qSwapEmpty')
+    tap('#quickCancel')
+    assert snapshot()==original
+    edit()
+    cell(4,1)
+    tap('#qExtras summary')
+    tap('#qSwap')
+    save()
+    verify()
+    assert snapshot()['quickPacked']==stock
+    tap('#openQuickSketch')
+    tap('#qRevert')
+    expect(loc('#qRevert')).to_have_count(0)
+    assert snapshot()==original
+    tap('#quickCancel')
+    ok(f'{width}px · old 17/2 unchanged, explicit conversion to 18/1, stock unchanged, restored')
+
+    # A single work cell, without a console or a fixed door marker.
+    side=dict(id='test',version=1,job='facade',target=3000,bays=[dict(id='b',length=3000)],
+              frames=[dict(id='left',start='66',hoist=False),dict(id='right',start='80',hoist=False)],
+              levels=[dict(id='level',height=1000,role='work',parts=[])])
+    ui.p.evaluate('s=>flowHost.saveQuick(s,[])',side)
+    saved()
+    edit()
+    tap('#qExtras summary')
+    expect(loc('#qDoorChoice')).to_contain_text('Ingen konsol eller konsoldæk')
+    tap('#qSwap')
+    save()
+    actual=materials(partial=False)
+    assert actual['Klo-dæk 3 m']==1 and 'Heldæk 3 m' not in actual
+    assert 'Dobbelt tværgelænder' not in actual
+    tap('#qCloseList')
+    edit()
+    tap('#qExtras summary')
+    tap('#qSwapEmpty')
+    save()
+    del actual['Klo-dæk 3 m']
+    assert materials(partial=False)==actual
+    tap('#qCloseList')
+    edit()
+    loc('#qConsole').select_option(label='Konsol 100 cm')
+    tap('#qApply')
+    tap('#qExtras summary')
+    tap('#qSwap')
+    expect(loc('#qDoorChoice')).to_contain_text('1 heldæk à 3 m + 1 halvdæk à 3 m')
+    tap('[data-part=ladder]')
+    expect(loc('#qStatus')).to_contain_text('konflikt med stigeopgang')
+    expect(loc('#qSwap')).to_have_count(0)
+    save()
+    actual=materials()
+    assert actual['Heldæk 3 m']==actual['Halvdæk 3 m']==1 and actual['Konsol 100 cm']==2
+    assert 'Klo-dæk 3 m' not in actual and 'Lemdæk 3 m' not in actual and 'Løs stige' not in actual
+    expect(loc('#quickSketch .notice')).to_contain_text('Fag 1 · dæk 1 m over jord · Dørudskiftning · konflikt med opgang')
+    assert {p['kind'] for p in snapshot()['quick']['levels'][0]['parts']}=={'console','ladder','swap'}
+    tap('#qCloseList')
+    edit()
+    tap('#qExtras summary')
+    tap('#qSwapRemove')
+    expect(loc('#qSwap')).to_have_count(0)
+    save()
+    actual=materials(partial=False)
+    assert actual['Lemdæk 3 m']==actual['Løs stige']==1
+    tap('#qCloseList')
+    ok(f'{width}px · 3 m without console, ladder conflict preserved, 100 cm console and both decks remain')
 
 
 def variants():
@@ -177,7 +291,7 @@ def variants():
     save()
     actual = materials()
     assert actual['Lemdæk 3 m'] == 5 and 'Lemdæk 2 m' not in actual
-    assert actual['Heldæk 3 m'] == 25 and actual['Heldæk 2 m'] == 18
+    assert actual['Heldæk 3 m'] == 25 and actual['Heldæk 2 m'] == 19
     assert actual['Løs stige'] == 5
     tap('#qCloseList')
     # Two adjacent removals on level 2, then one isolated end on level 3.
@@ -221,7 +335,10 @@ with sync_playwright() as pw:
                     verify()
                     assert snapshot() == original
                     ok(f'{width}px · all lines restored offline')
+                    without_claw(original)
                     variants()
+                    tap('#qCloseList')
+                    cases()
                 else:
                     expect(loc('#offlineState')).to_have_text('Klar til offlinebrug', timeout=20000)
                     original = exercise()
