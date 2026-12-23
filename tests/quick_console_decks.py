@@ -64,10 +64,13 @@ def write(*sides, stock=None):
     saved()
 
 
-def materials():
+def materials(partial=True):
     tap('#openQuickSketch')
     tap('#qMaterials')
-    expect(loc('#quickSketch .notice')).to_contain_text('Delvis liste · Kræver kontrol')
+    if partial:
+        expect(loc('#quickSketch .notice')).to_contain_text('Delvis liste · Kræver kontrol')
+    else:
+        expect(loc('#quickSketch')).not_to_contain_text('Kræver kontrol')
     layout()
     return loc('#qLines').evaluate("""e=>Object.fromEntries(Array.from(e.children,r=>
         [r.querySelector('summary span').textContent,+r.querySelector('summary b').textContent]))""")
@@ -85,11 +88,37 @@ def sources():
         li=>JSON.parse(li.dataset.source))""")
 
 
-def check_sides(*sides):
+def check_sides(*sides,stocked=False):
     lines=materials()
     expect(loc('#quickSketch .notice')).not_to_contain_text('Tagets')
     if len(sides)==1:
         capture('console-needs')
+    lengths=[s['bays'][1]['length']//1000 for s in sides]
+    expected={}
+    for m in set(lengths):
+        n=lengths.count(m)
+        # 7 frame decks and 4 full console decks, plus two half decks.
+        expected[f'Heldæk {m} m']=11*n
+        expected[f'Halvdæk {m} m']=2*n
+        assert lines[f'Lemdæk {m} m']==n
+    extra=check_deck_totals(expected)
+    if stocked:
+        # 11 material decks include 3 outside the old packing balance.
+        # The 9 packed still exceed the 8 on the packing line by one.
+        assert '1 × Heldæk 2 m · Behov 8 · Pakket 9' in extra,extra
+        expect(loc('#qSurplus')).to_contain_text('1 × Heldæk 2 m · behov 8')
+    if len(sides)==2 and len(set(lengths))==1:
+        row=ui.p.locator('#qLines > details',has_text='Halvdæk 2 m')
+        row.locator(':scope > summary').tap()
+        expect(row.locator('.q-from b')).to_have_text(['2 stk.','2 stk.'])
+        for i,s in enumerate(sides):
+            group=row.locator('.q-from').nth(i)
+            group.locator('summary').tap()
+            expect(group.locator('li')).to_have_count(2)
+            trace=group.locator('li').evaluate_all('els=>els.map(e=>JSON.parse(e.dataset.source))')
+            assert all(r['side']==s['id'] and r['bay']==s['bays'][1]['id'] for r in trace)
+            assert [r['level'] for r in trace]==[level['id'] for level in s['levels'][:2]]
+    tap('[data-mode=pack]')
     actual=sources()
     assert len(actual)==5*len(sides)
     for s in sides:
@@ -108,20 +137,17 @@ def check_sides(*sides):
         expect(loc('#qDeckNeeds')).to_contain_text(
             f"{s['name']} · Fag 2 · dæk 3 m over jord · 1 halvdæk til 100 cm-konsol, faglængde {length} m · uafklaret")
     assert lines['Løs stige']==len(sides)
-    assert not any('halvdæk' in k.lower() for k in lines)
-    lengths=[s['bays'][1]['length']//1000 for s in sides]
     summaries=ui.p.locator('#qDeckNeeds summary').all_inner_texts()
     assert len(summaries)==2*len(set(lengths))
     for m in set(lengths):
         n=lengths.count(m)
-        # 8 frame positions, one hatch with ladder, one counted 70 cm deck.
-        assert lines[f'Heldæk {m} m']==8*n and lines[f'Lemdæk {m} m']==n
         for kind,qty,count in [('heldæk',4*n,n),('halvdæk',2*n,0)]:
             assert any(f'{qty} {kind} · fag {m} m' in t and
                        f'Pakbare {count} · Uafklarede {qty-count}' in t for t in summaries)
     for size in HAND:
         assert lines[f'Konsol {size} cm']==2*len(sides)
-    ok(f'{width}px · {lengths} m · each side 4 full / 2 half, 1 included, 0 confirmed deck/console combinations, exact field IDs')
+    tap('[data-mode=all]')
+    ok(f'{width}px · {lengths} m · each side 4 full / 2 half in materials, 1 in packing, 0 confirmed deck/console combinations, exact field IDs')
 
 
 def packing():
@@ -162,15 +188,59 @@ def packing():
     ok(f'{width}px · existing deck and console keys, packed 9/4/3 unchanged, surplus 1, remainder 4')
 
 
+def check_deck_totals(expected):
+    rows=loc('#qLines').evaluate("""e=>Array.from(e.children,r=>
+        [r.querySelector('summary span').textContent,+r.querySelector('summary b').textContent])""")
+    actual=[(name,n) for name,n in rows if name.startswith(('Heldæk ','Halvdæk '))]
+    tap('#qCopyList')
+    expect(loc('#qCopyStatus')).to_have_text('Listen er kopieret.')
+    text=ui.p.evaluate('navigator.clipboard.readText()')
+    totals,_,extra=text.partition('\nFor meget pakket\n')
+    copied=[line.split(' · ')[0] for line in totals.splitlines()
+            if 'heldæk' in line.lower() or 'halvdæk' in line.lower()]
+    print(f'{width}px · list {actual}, copy {copied[:4]} ({len(copied)} lines)')
+    assert sorted(actual)==sorted(expected.items()),actual
+    assert sorted(copied)==sorted(f'{qty} × {label}' for label,qty in expected.items()),copied
+    assert 'varenummer' not in text.lower() and 'varenumre' not in text.lower()
+    assert 'Ingen montagegodkendelse' in text
+    expect(loc('#qDeckNeeds')).to_have_count(0)
+    expect(loc('#qLines')).not_to_contain_text('Varenummer')
+    return extra
+
+
 def samsung():
     # Hand count excludes the eleven decks in the frames.
     s=side('Langside',3000,[[100]*11])
     for bay in s['bays'][-2:]:
         bay['length']=1500
     s['target']=30000
+    s['frames']=[dict(id=f'row{i}',start='66',hoist=False) for i in range(12)]
     write(s,stock=[])
-    lines=materials()
-    assert lines['Heldæk 3 m']==9 and lines['Heldæk 1,5 m']==2
+    materials(partial=False)
+    totals={'Heldæk 3 m':18,'Halvdæk 3 m':9,'Heldæk 1,5 m':4,'Halvdæk 1,5 m':2}
+    assert not check_deck_totals(totals)
+    assert 'Kræver kontrol' not in ui.p.evaluate('navigator.clipboard.readText()')
+    trace=loc('#qLines').evaluate('''e=>Object.fromEntries(Array.from(e.children,r=>
+        [r.querySelector('summary span').textContent,
+         Array.from(r.querySelectorAll('li'),li=>JSON.parse(li.dataset.source))]))''')
+    for label,qty in totals.items():
+        console=[r for r in trace[label] if r['use']=='konsol']
+        frame=[r for r in trace[label] if r['use']=='ramme']
+        n=9 if '3 m' in label else 2
+        assert len(console)==n and len(frame)==qty-n
+        indexes=range(9) if n==9 else range(9,11)
+        assert all(r['side']=='Langside' and r['level']=='Langsidel0' and r['qty']==1 for r in console)
+        assert [(r['bay'],r['choices']) for r in console]==[(f'Langsideb{i}',[f'Langsidec0-{i}']) for i in indexes]
+    line=ui.p.locator('#qLines > details',has_text='Halvdæk 1,5 m')
+    line.evaluate("e=>e.scrollIntoView({block:'start'})")
+    capture('decks-total')
+    line.locator('summary').tap()
+    expect(line).to_contain_text('Fag 10 · 1,00 m · konsol')
+    capture('decks-trace')
+    tap('[data-mode=pack]')
+    tap('#qCopyList')
+    expect(loc('#qCopyStatus')).to_have_text('Listen er kopieret.')
+    assert '18 × Heldæk 3 m' in ui.p.evaluate('navigator.clipboard.readText()')
     expected={('heldæk',3000):9,('halvdæk',3000):9,('heldæk',1500):2,('halvdæk',1500):2}
     actual=sources()
     assert len(actual)==22 and not any(d['counted'] for d in actual)
@@ -178,21 +248,12 @@ def samsung():
         subset=[d for d in actual if (d['type'],d['length'])==(kind,length)]
         assert sum(d['qty'] for d in subset)==qty
         assert {d['bay'] for d in subset}=={b['id'] for b in s['bays'] if b['length']==length}
-    tap('[data-mode=pack]')
     rows=ui.p.locator('#qPackView article')
     decks=[(r.get_attribute('data-variant'),r.locator('dd').first.inner_text())
            for r in rows.all() if 'dæk' in r.locator('strong').inner_text().lower()]
     assert sorted(decks)==[('deck:1500','2'),('deck:3000','9')]
     ok(f'{width}px · 30 m · 9+9 at 3 m, 2+2 at 1.5 m, console decks 22 needed / 0 packable, frames 11')
-    tap('[data-mode=all]')
     expect(loc('#qDeckNeeds')).to_contain_text('Behov 22 · Pakbare 0 · Uafklarede 22')
-    capture('decks-total')
-    tap('#qCopyList')
-    expect(loc('#qCopyStatus')).to_have_text('Listen er kopieret.')
-    text=ui.p.evaluate('navigator.clipboard.readText()')
-    assert text.count('Behov 22 · Pakbare 0 · Uafklarede 22')==1
-    assert text.count('ikke dokumenteret')==4 and '9 × Heldæk 3 m · Behov 9' in text
-    tap('[data-mode=pack]')
     for r in rows.all():
         r.locator('[data-done]').tap()
         expect(r.locator('[role=status]')).to_have_text('Gemt på enheden')
@@ -209,7 +270,7 @@ def samsung():
         summary.tap()
         if not i:
             expect(rest.locator('li').first).to_be_visible()
-            capture('decks-trace')
+            capture('rest-trace')
     expect(rest.locator('li')).to_have_count(22)
     expect(rest).to_contain_text('Langside · Fag 11 · dæk 1 m over jord')
     layout()
@@ -227,9 +288,10 @@ def samsung():
 def exceptions():
     write(side('Kort',1000,[[35,35,100]]),stock=[])
     lines=materials()
-    assert lines['Heldæk 1 m']==3 and lines['Konsol 35 cm']==2 and lines['Konsol 100 cm']==1
+    assert lines['Heldæk 1 m']==4 and lines['Halvdæk 1 m']==3 and lines['Konsol 35 cm']==2 and lines['Konsol 100 cm']==1
     assert lines['Konsol 100 cm / Konsol 35 cm · variant uafklaret']==1
     expect(loc('#quickSketch .notice')).to_contain_text('Rammerække 3 · dæk 1 m over jord · Forskellige konsoltyper')
+    tap('[data-mode=pack]')
     assert len(sources())==4
     expect(loc('#qDeckNeeds')).to_contain_text('1 halvdæk til 35 cm-konsol, faglængde 1 m · uafklaret')
     expect(loc('#qDeckNeeds')).to_contain_text('mangler en katalogvariant i denne længde')
@@ -294,6 +356,9 @@ with sync_playwright() as pw:
                     tap('#openQuickSketch')
                     tap('[data-side-action=delete]')
                     tap('#qMaterials')
+                    extra=check_deck_totals({'Heldæk 3 m':11,'Halvdæk 3 m':2})
+                    assert '9 × Heldæk 2 m · Behov 0 · Pakket 9' in extra
+                    tap('[data-mode=pack]')
                     expect(loc('#qDeckNeeds')).to_contain_text('Behov 6 · Pakbare 1 · Uafklarede 5')
                     assert eng('caseEngine.quickPackedRead()')==STOCK
                     tap('#qCloseList')
@@ -302,7 +367,7 @@ with sync_playwright() as pw:
                     expect(ui.p.locator('.q-side')).to_have_count(2)
                     assert eng('caseEngine.snapshot()')==before
                     tap('#quickCancel')
-                check_sides(a,b)
+                check_sides(a,b,stocked=True)
                 packing()
                 assert eng('caseEngine.snapshot()')==before
                 assert not ui.errors,ui.errors

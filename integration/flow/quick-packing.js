@@ -28,12 +28,16 @@ function quickRestStatus(report){
   return report?'Alle pakbare linjer er pakket. Konsoldæk kræver stadig kontrol.':'Ingen mangler på de viste varianter.';
 }
 
-function quickPackText(title,rest,rows,notes,report){
-  const text=[title,rest?'Restliste':'Samlet materialeliste',
-    'Delvis liste · Kræver kontrol',
-    'Ikke alle varenumre og montagemål er verificeret. Ingen montagegodkendelse.',
-    ...notes.map(packClean),''];
-  if(report){
+const quickPackWarning='Delvis liste · Kræver kontrol';
+const quickPackDisclaimer='Ikke alle varenumre og montagemål er verificeret. Ingen montagegodkendelse.';
+const quickListDisclaimer='Ingen montagegodkendelse.';
+
+function quickPackText(title,rest,rows,{notes,report,warning,materials}){
+  const text=[title,rest?'Restliste':'Samlet materialeliste'];
+  if(rest||warning)text.push(rest?quickPackWarning:warning);
+  text.push(rest?quickPackDisclaimer:quickListDisclaimer);
+  text.push(...notes.map(packClean),'');
+  if(rest&&report){
     text.push(report.title);
     if(report.status)text.push(report.status);
     text.push(report.info);
@@ -41,11 +45,18 @@ function quickPackText(title,rest,rows,notes,report){
       text.push([group.title,group.status,group.reason].filter(Boolean).join(' · '));
       for(const source of group.sources)text.push('  '+packClean(source.text));
     }
-    text.push('',rest?'Pakbare mangler':'Pakkelinjer');
+    text.push('','Pakbare mangler');
   }
-  const selected=rows.filter(r=>rest?r.missing:r.need);
+  // The list includes every deck. Surplus always uses the packing balance.
+  const balances=new Map(rows.map(row=>[row.key,row]));
+  const selected=rest?rows.filter(r=>r.missing):materials;
   if(!selected.length)text.push(rest?quickRestStatus(report):'Intet aktuelt behov.');
-  for(const r of selected){
+  for(const item of selected){
+    if(!rest&&item.qty!==item.packingNeed){
+      text.push(item.qty+' × '+packClean(item.label));
+      continue;
+    }
+    const r=balances.get(item.key);
     text.push((rest?r.missing:r.need)+' × '+packClean(r.label)+
       ' · Behov '+r.need+' · Pakket '+r.count+' · Mangler '+r.missing);
   }
@@ -57,7 +68,9 @@ function quickPackText(title,rest,rows,notes,report){
   return text.join('\n');
 }
 
-function quickPacking(dialog,lines,notes,decks){
+function quickPacking(dialog,materials,notes,decks,warning){
+  const lines=materials.filter(line=>line.packingNeed).map(({key,label,packingNeed})=>
+    ({key,label,qty:packingNeed}));
   const tools=$('qPackTools'),view=$('qPackView');
   const title=packClean(engine().flowRead()?.input.name)||packClean(engine().active()?.title)||'Lokal kladde';
   const context=$('qListContext').textContent;
@@ -86,9 +99,13 @@ function quickPacking(dialog,lines,notes,decks){
       ${extra.map(r=>`<div>${r.extra} × ${esc(r.label)} · behov ${r.need}</div>`).join('')}</section>`;
   }
   function render(){
-    const rows=quickBalances(lines,packed);
     const all=mode==='all',rest=mode==='rest';
-    report=quickDeckReport(decks,rest);
+    const rows=quickBalances(lines,packed);
+    const notice=$('qListNotice');
+    notice.classList.toggle('notice',!all||!!warning);
+    notice.querySelector('strong').textContent=all?warning:quickPackWarning;
+    notice.querySelector('small').textContent=all?quickListDisclaimer:quickPackDisclaimer;
+    report=all?null:quickDeckReport(decks,rest);
     showQuickDeckReport(report,rest);
     $('qLines').hidden=$('qHint').hidden=!all;
     view.hidden=all;
@@ -164,7 +181,9 @@ function quickPacking(dialog,lines,notes,decks){
       dialog.scrollTop=0;
     }else if(button.id==='qCopyList'){
       const message=$('qCopyStatus');
-      const text=quickPackText(title,mode==='rest',quickBalances(lines,packed),notes,report);
+      const rest=mode==='rest';
+      const rows=quickBalances(lines,packed);
+      const text=quickPackText(title,rest,rows,{notes,report,warning,materials});
       try{
         await navigator.clipboard.writeText(text);
         message.textContent='Listen er kopieret.';
