@@ -66,6 +66,9 @@ function checkedQuickSide(side,ids){
     for(const part of l.parts){
       if(!unique(part?.id)||!bays.has(part.bay)||!['brace','ladder','console','swap'].includes(part.kind))
         throw Error('Ugyldigt delvalg.');
+      // A swap with no replacement field is a saved two-deck choice.
+      if(part.kind==='swap'&&part.replacement!==undefined&&!['claw','none'].includes(part.replacement))
+        throw Error('Ugyldigt dørvalg.');
       const slot=part.kind==='ladder'?'ladder':part.kind+':'+part.bay;
       if(slots.has(slot)||part.kind==='console'&&!/^Konsol\s/.test(catalogPart(part.catalogId)?.label))
         throw Error('Ugyldig kombination.');

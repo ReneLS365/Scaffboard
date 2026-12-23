@@ -74,11 +74,13 @@ function quickMaterials(side){
           supports.get(pos).push(bracket);
         }
       }
-      if(swap&&(!work||consoleName!=='Konsol 70'||ladder)){
+      // Preserve explicit pre-change swaps until the user replaces them.
+      const legacy=swap&&swap.replacement===undefined;
+      if(swap&&(!work||legacy&&(consoleName!=='Konsol 70'||ladder))){
         consoleDecks.set(b.id,null);
         const reasons=[];
         if(ladder)reasons.push('konflikt med opgang');
-        if(consoleName!=='Konsol 70')reasons.push('mangler kompatibelt dækvalg');
+        if(legacy&&consoleName!=='Konsol 70')reasons.push('mangler kompatibelt dækvalg');
         if(!work)reasons.push('montagelag');
         const omitted=ladder?'Dæk i ramme og på konsol, klo-dæk, lemdæk og løs stige':'Dæk i ramme og på konsol samt klo-dæk';
         notes.add(field+' · Dørudskiftning · '+reasons.join(' og ')+'. '+omitted+' er ikke medregnet.');
@@ -86,12 +88,14 @@ function quickMaterials(side){
         continue;
       }
       if(!work)continue;
-      if(swap){
+      if(legacy){
         const replacement={...at,choices:[swap.id,bracket.id]};
         add('claw:'+b.length,'Klo-dæk '+length,replacement,2);
         consoleDecks.set(b.id,replacement);
       }else{
-        if(ladder){
+        if(swap){
+          if(!ladder&&swap.replacement==='claw')add('claw:'+b.length,'Klo-dæk '+length,{...at,use:'ramme',choices:[swap.id]});
+        }else if(ladder){
           const from={...at,choices:[ladder.id]};
           add('hatch:'+b.length,'Lemdæk '+length,from);
           add('ladder','Løs stige',from);
@@ -108,6 +112,11 @@ function quickMaterials(side){
             decks.push({...from,side:side.id,type,qty,length:b.length,counted,
               field,consoleName});
           }
+        }
+        if(swap&&ladder){
+          notes.add(field+' · Dørudskiftning · konflikt med opgang. Hoveddæk, klo-dæk, lemdæk og løs stige er ikke medregnet.');
+          if(side.job==='facade')notes.add(field+' · Gelænder og fodspark er uafklarede og ikke medregnet.');
+          continue;
         }
       }
       if(side.job==='roof')continue;
