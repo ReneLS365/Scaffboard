@@ -42,6 +42,13 @@ function copyQuickSide(source,name){
   return copy;
 }
 
+function quickSideMeasure(side){
+  const delta=quickTotal(side)-side.target;
+  if(!delta&&!side.margin)return '';
+  return `<small>Ønsket ${quickMetres(side.target)} · ${quickDeviation(delta)}</small>
+    ${side.margin?`<small>${quickMarginText(side.margin)}</small>`:''}`;
+}
+
 function quickSideMenu(dialog,form){
   const menu=$('qSides');
   function render(){
@@ -63,6 +70,7 @@ function quickSideMenu(dialog,form){
           <button data-side-action="edit" ${i===0?'id="quickResume"':''}>
             <strong>${i+1} · ${esc(quickName(s))}</strong>
             <small>${quickMetres(quickTotal(s))} · ${s.bays.length} fag · ${s.levels.length} etager</small>
+            ${quickSideMeasure(s)}
             <span>Redigér →</span>
           </button>
           <div class="q-bar"><button data-side-action="copy">Kopiér side</button>

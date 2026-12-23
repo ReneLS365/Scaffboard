@@ -11,10 +11,30 @@ function compareBays(a,b){
   return 0;
 }
 
-function quickSuggestions(target){
-  const shortest=quickLengths.at(-1),limit=target+shortest;
+const quickMaxTotal=160000+quickLengths.at(-1);
+function quickAllowed(delta,margin){
+  return delta===0||!!margin&&Math.abs(delta)<=margin.mm&&
+    (margin.direction==='both'||margin.direction===(delta<0?'shorter':'longer'));
+}
+
+// The margin ranking must run before pruning each subtotal. A useful remainder
+// can be outside the four best exact-mode rows even at the same total.
+function quickSuggestions(target,margin=null){
+  const shortest=quickLengths.at(-1);
+  const limit=margin?Math.min(quickMaxTotal,target+(margin.direction==='shorter'?0:margin.mm)):target+shortest;
+  const short=quickLengths.indexOf(700),scarce=quickLengths.indexOf(1000);
+  function compareMargin(a,b){
+    for(const i of [short,scarce]){
+      if(i>=0&&a.counts[i]!==b.counts[i])return a.counts[i]-b.counts[i];
+    }
+    if(a.threes!==b.threes)return b.threes-a.threes;
+    for(let i=0;i<quickLengths.length;i++){
+      if(a.counts[i]!==b.counts[i])return b.counts[i]-a.counts[i];
+    }
+    return 0;
+  }
   function best(rows){
-    return rows.sort(compareBays).slice(0,4);
+    return margin?rows.sort(compareMargin).slice(0,6):rows.sort(compareBays).slice(0,4);
   }
   function gcd(a,b){return b?gcd(b,a%b):a;}
   const unit=quickLengths.reduce(gcd);
@@ -38,6 +58,19 @@ function quickSuggestions(target){
     for(const [total,rows] of withLength)solutions.set(total,best([...(solutions.get(total)||[]),...rows]));
   }
   const exact=solutions.get(target);
+  if(margin){
+    const choices=[];
+    for(const [total,rows] of solutions){
+      if(total&&quickAllowed(total-target,margin))choices.push(...rows);
+    }
+    const ranked=best(choices);
+    // Keep an exact alternative and both permitted directions in reach, even
+    // when several high-ranking combinations have the very same length.
+    for(const option of [exact?.[0],choices.find(r=>r.total<target),choices.find(r=>r.total>target)]){
+      if(option&&!ranked.includes(option))ranked.push(option);
+    }
+    return ranked.sort(compareMargin);
+  }
   if(exact)return exact;
   const totals=[...solutions.keys()].filter(n=>n>0).sort((a,b)=>a-b);
   const lower=totals.filter(n=>n<target).at(-1),upper=totals.find(n=>n>target);
@@ -51,8 +84,19 @@ function quickDifference(delta){
   return (delta>0?'+':'−')+fmt(Math.abs(delta)/10)+' cm';
 }
 
+function quickDeviation(delta){
+  if(!delta)return 'Præcist match';
+  return fmt(Math.abs(delta)/10)+' cm '+(delta<0?'kortere':'længere');
+}
+function quickMarginText(margin){
+  const names={shorter:'kortere',longer:'længere',both:'begge retninger'};
+  return 'Margen '+fmt(margin.mm/10)+' cm · '+names[margin.direction];
+}
+function quickBayOrder(row){
+  return row.counts.flatMap((count,i)=>Array(count).fill(quickLengths[i]));
+}
 function quickElevation(row,levels){
-  const bays=row.counts.flatMap((count,i)=>Array(count).fill(quickLengths[i]));
+  const bays=quickBayOrder(row);
   const label=mm=>(mm/1000).toLocaleString('da-DK',{maximumFractionDigits:3});
   const left=12,width=levels.some(mm=>label(mm).length>3)?226:248,right=left+width,top=18;
   // Keep the labels apart even for very long sides or a low first deck.
@@ -104,10 +148,32 @@ function openQuickSketch(dedicated=false){
       <label>Højde til øverste dæk (m)<input id="quickHeight" inputmode="decimal" placeholder="9,00"></label>
       <label>Antal etager<input id="quickFloors" inputmode="numeric" placeholder="5"></label>
       <small>Ét dæk pr. etage. Der er 2 m mellem dækkene.</small>
+      <div id="qTolerance">
+        <label class="q-opt"><input type="checkbox" id="qAllow">Tillad margen på denne side</label>
+        <div id="qBounds" hidden>
+          <label>Retning<select id="qDirection"><option value="shorter">Kortere</option><option value="longer">Længere</option><option value="both">Begge</option></select></label>
+          <label>Margen (cm)<input id="qMargin" inputmode="decimal" value="15"></label>
+        </div>
+      </div>
       <p class="error" id="quickError" role="alert"></p>
       <button class="primary" type="submit">Vis skitse</button>
+      <button id="qPick" type="submit">Vælg fag selv</button>
     </form>
     <section id="quickResult" hidden></section>
+    <section id="qCustom" hidden>
+      <div class="q-readout">
+        <div class="quick-target"><strong id="qGoal"></strong><button id="qRetarget">Ret mål</button></div>
+        <div id="qMeasure" aria-live="polite"></div>
+      </div>
+      <h3>Vælg fag selv</h3>
+      <div class="q-lengths">${quickLengths.map(mm=>`<button data-length="${mm}">+ ${quickMetres(mm)}</button>`).join('')}</div>
+      <p id="qSequenceTitle"></p>
+      <div id="qSequence"></div>
+      <div id="qLimits"></div>
+      <p id="qReason" role="status"></p>
+      <button class="primary" id="qUse">Brug fag og redigér</button>
+      <button id="qSuggest">Vis forslag</button>
+    </section>
     <small class="quick-note">Gem fra redigering. Skitsen er ikke en montagegodkendelse.</small>`;
   root.append(dialog);
   const form=$('quickForm'),result=$('quickResult');
@@ -130,22 +196,86 @@ function openQuickSketch(dedicated=false){
       store();
     };
   }
-  let target,levels,rows,selected;
-  function preview(index){
+  let target,levels,rows,selected,margin;
+  const custom=$('qCustom'),tolerance=$('qTolerance'),manual=[];
+  function readMargin(){
+    if(!$('qAllow').checked)return null;
+    const value=$('qMargin').value.trim();
+    const mm=/^\d+(?:[,.]\d)?$/.test(value)?Math.round(num(value)*10):NaN;
+    if(!Number.isSafeInteger(mm)||mm<=0)return false;
+    return {mm,direction:$('qDirection').value};
+  }
+  function preview(index,explicit=false){
     selected=index;
     const row=rows[index];
+    const delta=row?row.total-target:0;
+    const allowed=quickAllowed(delta,margin);
+    const difference=margin?quickDeviation:quickDifference;
     result.innerHTML=`<div class="quick-target">Ønsket ${quickMetres(target)}<button id="quickEdit">Ret mål</button></div>
-      <div class="quick-actual"><strong>Forslag · ${quickMetres(row.total)}</strong>
-        <span>${quickDifference(row.total-target)}</span></div>
-      ${row.total!==target?'<p class="notice">Ingen præcis kombination. Dit ønskede mål er uændret.</p>':''}
+      <small>${margin?quickMarginText(margin):'Præcis længde'}</small>
+      <button id="qManualBays">Vælg fag selv</button>
+      ${row?`<div class="quick-actual"><strong>Forslag · ${quickMetres(row.total)}</strong>
+        <span>${difference(delta)}</span></div>
+      ${!allowed?'<p class="notice">Ingen præcis kombination. Tillad margen under Ret mål for at vælge en anden længde.</p>':''}
       <h3>${row.count} fag · ${row.count+1} rammerækker</h3>
       <div class="quick-paper">${quickElevation(row,levels)}</div>
       <small>Fagmål i meter · Højder fra jorden</small>
-      <button id="quickChoose" class="primary spaced">Vælg og redigér forslag</button>
+      <button id="quickChoose" class="primary spaced" ${allowed?'':'disabled'}>${delta?'Vælg '+quickMetres(row.total)+' · '+quickDeviation(delta):'Vælg og redigér forslag'}</button>
       <h3 class="spaced">Fagkombinationer</h3>
-      ${rows.map((r,i)=>`<button class="quick-choice" data-quick="${i}" aria-pressed="${index===i}">
-        <span>${quickChain(r)}</span>${r.total!==target?`<b>${quickDifference(r.total-target)}</b>`:''}</button>`).join('')}`;
+      ${rows.map((r,i)=>`<button class="quick-choice" data-quick="${i}" aria-pressed="${index===i&&(explicit||r.total===target)}">
+        <span>${quickChain(r)}</span>${margin?`<small>${quickMetres(r.total)} · ${quickDeviation(r.total-target)}</small>`:r.total!==target?`<b>${quickDifference(r.total-target)}</b>`:''}</button>`).join('')}`:
+        '<p class="notice">Ingen kombination inden for margenen. Ret mål eller margen.</p>'}`;
     dialog.scrollTop=0;
+  }
+  function suggestions(){
+    margin=readMargin();
+    if(margin===false)return $('qReason').textContent=marginError;
+    rows=quickSuggestions(target,margin);
+    $('quickError').before(tolerance);
+    custom.hidden=form.hidden=true;
+    result.hidden=false;
+    preview(0);
+    $('quickEdit').focus({preventScroll:true});
+  }
+  const marginError='Angiv en positiv margen i cm med højst én decimal.';
+  function updateManual(){
+    margin=readMargin();
+    const total=manual.reduce((sum,n)=>sum+n,0),delta=total-target;
+    const allowed=quickAllowed(delta,margin);
+    const remaining=delta<0&&!allowed?'Mangler '+quickMetres(-delta):quickDeviation(delta);
+    $('qMeasure').innerHTML=`Fag i alt ${quickMetres(total)}<strong>${remaining}</strong>`;
+    $('qSequenceTitle').textContent=manual.length?manual.length+' fag · '+(manual.length+1)+' rammerækker · Tryk for at fjerne':'Tryk på en længde for at tilføje et fag.';
+    $('qSequence').innerHTML=manual.map((mm,i)=>`<button data-remove="${i}" aria-label="Fjern fag ${i+1}, ${quickMetres(mm)}">${i+1}. ${fmt(mm/1000)} m ×</button>`).join('');
+    let reason='';
+    if(margin===false)reason=marginError;
+    else if(total>quickMaxTotal)reason='Fagsummen må højst være '+quickMetres(quickMaxTotal)+'. Fjern et fag.';
+    else if(manual.length&&!allowed){
+      reason=margin?'Uden for valgt margen. Ret fag, retning eller margen.':'Præcis længde er valgt. Ret fag eller tillad margen.';
+    }
+    $('qReason').textContent=reason;
+    $('qUse').disabled=!manual.length||margin===false||total>quickMaxTotal||!allowed;
+    $('qSuggest').disabled=margin===false;
+  }
+  function pick(){
+    result.hidden=form.hidden=true;
+    custom.hidden=false;
+    $('qLimits').append(tolerance);
+    $('qGoal').textContent='Ønsket '+quickMetres(target);
+    updateManual();
+    dialog.scrollTop=0;
+    $('qRetarget').focus({preventScroll:true});
+  }
+  tolerance.oninput=()=>{
+    $('qBounds').hidden=!$('qAllow').checked;
+    if(!custom.hidden)updateManual();
+  };
+  function choose(order){
+    const total=order.reduce((sum,n)=>sum+n,0);
+    if(!order.length||total>quickMaxTotal||margin===false||!quickAllowed(total-target,margin))return;
+    const sides=readQuickSides();
+    const side=newQuickSide(order,levels,target,margin);
+    side.name=availableQuickName(sides);
+    editQuick(dialog,side,sides.length);
   }
   function metres(input){
     const value=input.value.trim();
@@ -163,31 +293,37 @@ function openQuickSketch(dedicated=false){
     if(first<=0)return error.textContent='Første dæk skal være over jorden. Hæv øverste dæk eller vælg færre etager.';
     error.textContent='';
     levels=Array.from({length:floors},(_,i)=>first+i*2000);
-    rows=quickSuggestions(target);
-    form.hidden=true;
-    result.hidden=false;
-    preview(0);
-    $('quickEdit').focus({preventScroll:true});
+    if(readMargin()===false)return error.textContent=marginError;
+    if(event.submitter?.id==='qPick')pick();
+    else suggestions();
   };
   dialog.onclick=event=>{
     event.stopPropagation();
     const button=event.target.closest('button');
     if(!button)return;
     if(button.id==='quickCancel')dialog.close();
-    if(button.id==='quickChoose'){
-      const sides=readQuickSides();
-      const side=newQuickSide(rows[selected],levels,target);
-      side.name=availableQuickName(sides);
-      editQuick(dialog,side,sides.length);
+    if(button.id==='quickChoose')choose(quickBayOrder(rows[selected]));
+    if(button.id==='qManualBays')pick();
+    if(button.id==='qSuggest')suggestions();
+    if(button.dataset.length){
+      manual.push(Number(button.dataset.length));
+      updateManual();
     }
-    if(button.id==='quickEdit'){
-      result.hidden=true;
+    if(button.dataset.remove!=null){
+      manual.splice(Number(button.dataset.remove),1);
+      updateManual();
+    }
+    if(button.id==='qUse')choose(manual);
+    if(button.id==='quickEdit'||button.id==='qRetarget'){
+      $('quickError').before(tolerance);
+      result.hidden=custom.hidden=true;
       form.hidden=false;
       $('quickLength').focus();
     }
     if(button.dataset.quick!=null){
-      preview(Number(button.dataset.quick));
-      result.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      const index=Number(button.dataset.quick);
+      preview(index,true);
+      result.querySelectorAll('.quick-choice')[index].focus({preventScroll:true});
     }
   };
   dialog.onclose=()=>{
