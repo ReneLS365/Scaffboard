@@ -156,7 +156,7 @@ function combinedQuickMaterials(sides){
       if(counted)need.counted+=qty;
       const width=consoleName.slice('Konsol '.length);
       const part=qty+' '+type+' til '+width+' cm-konsol, faglængde '+fmt(length/1000)+' m';
-      const text=name+' · '+field+' · '+(counted?part+' · medregnet i heldæklinjen':'mangler variant for '+part);
+      const text=name+' · '+field+' · '+part+(counted?' · medregnet i heldæklinjen':' · uafklaret');
       need.sources.push({deck,text});
     }
     for(const {key,label,qty,sources} of result.lines){
@@ -171,18 +171,61 @@ function combinedQuickMaterials(sides){
   return {lines,notes,decks};
 }
 
+// A matching catalogue designation explains what is missing. It does not
+// authorise a stock line or change the legacy 70 cm allowance.
+function quickDeckReason(type,length){
+  const width=type==='heldæk'?'70':'35';
+  const found=profile.items.some(item=>!item.discontinued&&
+    /^(Gulvplade|Ståldæk) /.test(item.label)&&item.designationCodes?.width===width&&
+    item.dimensions.designation.length.valueMm===length);
+  return found?'Dæktypen findes i denne længde. Kombinationen med konsollen er ikke dokumenteret.'
+    :'Der mangler en katalogvariant i denne længde.';
+}
+
+function quickDeckReport(decks,rest){
+  const groups=[];
+  let total=0,packable=0;
+  for(const {qty,type,length,counted,sources} of decks){
+    const pending=qty-counted;
+    if(rest&&!pending)continue;
+    total+=qty;
+    packable+=counted;
+    groups.push({
+      title:(rest?pending:qty)+' '+type+' · fag '+fmt(length/1000)+' m',
+      status:rest?'':'Pakbare '+counted+' · Uafklarede '+pending,
+      reason:pending?quickDeckReason(type,length):'',
+      sources:rest?sources.filter(s=>!s.deck.counted):sources
+    });
+  }
+  if(!groups.length)return null;
+  const title=rest?'Uafklarede konsoldæk · '+(total-packable):'Konsoldæk';
+  const status=rest?'':'Behov '+total+' · Pakbare '+packable+' · Uafklarede '+(total-packable);
+  const info=rest?'Kræver kontrol. Kan ikke markeres som pakket.':
+    (packable?'70 cm-konsollens dæk indgår i heldæklinjen uden bekræftet producentmatch. ':'')+
+    (total>packable?'Uafklarede dæk kan ikke pakkes.':'');
+  return {title,status,info,groups};
+}
+
+function showQuickDeckReport(report,rest){
+  const slot=$('qDeckInfo');
+  slot.replaceChildren();
+  if(!report)return;
+  const {title,status,info,groups}=report;
+  slot.innerHTML=`<section class="q-decks" id="${rest?'qDeckRest':'qDeckNeeds'}">
+    <strong>${title}</strong>${status?`<div>${status}</div>`:''}<small>${info} Tryk for at se detaljer.</small>
+    ${groups.map(g=>`<details><summary>${g.title}${g.status?`<small>${g.status}</small>`:''}</summary>
+      ${g.reason?`<p>${g.reason}</p>`:''}</details>`).join('')}</section>`;
+  slot.querySelectorAll('details').forEach((group,i)=>{
+    group.addEventListener('toggle',()=>{
+      if(!group.open||group.querySelector('ul'))return;
+      group.insertAdjacentHTML('beforeend',`<ul>${groups[i].sources.map(({deck,text})=>
+        `<li data-source="${esc(JSON.stringify(deck))}">${esc(text)}</li>`).join('')}</ul>`);
+    });
+  });
+}
+
 function showQuickMaterials(dialog,sides){
   const {lines,notes,decks}=combinedQuickMaterials(sides);
-  const explanation='Kombinationen af konsol og dæk er ikke bekræftet. Heldæk på 70 cm-konsoller indgår i heldæklinjen. Øvrige konsoldæk er ikke med i pakning.';
-  const warnings=[...notes];
-  if(decks.length)warnings.push('Konsoldæk · '+explanation);
-  const groups=decks.map(({qty,type,length,counted,sources})=>{
-    const title=qty+' '+type+' · fag '+fmt(length/1000)+' m';
-    const status=counted+' medregnet · '+(qty-counted)+' mangler variant';
-    warnings.push('Konsoldæk · '+title+' · '+status);
-    for(const {deck,text} of sources)if(!deck.counted)warnings.push(text);
-    return '<details><summary>'+title+'<small>'+status+'</small></summary></details>';
-  });
   function trace(side,s){
     const l=side.levels.find(l=>l.id===s.level);
     const bay=side.bays.findIndex(b=>b.id===s.bay);
@@ -209,8 +252,7 @@ function showQuickMaterials(dialog,sides){
     <div class="notice"><strong>Delvis liste · Kræver kontrol</strong>
       <small>Ikke alle varenumre og montagemål er verificeret. Ingen montagegodkendelse.</small>
       ${notes.map(n=>'<small>'+esc(n)+'</small>').join('')}
-      ${decks.length?`<section id="qDeckNeeds"><strong>Konsoldæk · behov</strong>
-        <small>${explanation}</small>${groups.join('')}</section>`:''}</div>
+      <div id="qDeckInfo"></div></div>
     <div id="qPackTools"></div>
     <p id="qHint">Tryk på en linje for at se, hvor delene er talt.</p>
     <section id="qPackView" hidden></section>
@@ -219,14 +261,6 @@ function showQuickMaterials(dialog,sides){
       <small>Varenummer og montagemål · Kræver kontrol</small>
       ${line.contributions.map(contribution).join('')}
     </details>`).join('')}</section>`;
-  dialog.querySelectorAll('#qDeckNeeds details').forEach((group,i)=>{
-    const {sources}=decks[i];
-    group.addEventListener('toggle',()=>{
-      if(!group.open||group.querySelector('ul'))return;
-      group.insertAdjacentHTML('beforeend',`<ul>${sources.map(({deck,text})=>
-        `<li data-source="${esc(JSON.stringify(deck))}">${esc(text)}</li>`).join('')}</ul>`);
-    });
-  });
   const details=$('qLines').children;
   lines.forEach((line,i)=>{
     details[i].querySelectorAll('details.q-from').forEach((el,j)=>{
@@ -242,6 +276,6 @@ function showQuickMaterials(dialog,sides){
     e.stopPropagation();
     if(e.target.id==='qCloseList')dialog.close();
   };
-  quickPacking(dialog,lines,warnings);
+  quickPacking(dialog,lines,notes,decks);
   $('qCloseList').focus({preventScroll:true});
 }
