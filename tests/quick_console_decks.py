@@ -88,7 +88,7 @@ def sources():
         li=>JSON.parse(li.dataset.source))""")
 
 
-def check_sides(*sides):
+def check_sides(*sides,stocked=False):
     lines=materials()
     expect(loc('#quickSketch .notice')).not_to_contain_text('Tagets')
     if len(sides)==1:
@@ -101,7 +101,12 @@ def check_sides(*sides):
         expected[f'Heldæk {m} m']=11*n
         expected[f'Halvdæk {m} m']=2*n
         assert lines[f'Lemdæk {m} m']==n
-    check_deck_totals(expected)
+    extra=check_deck_totals(expected)
+    if stocked:
+        # 11 material decks include 3 outside the old packing balance.
+        # The 9 packed still exceed the 8 on the packing line by one.
+        assert '1 × Heldæk 2 m · Behov 8 · Pakket 9' in extra,extra
+        expect(loc('#qSurplus')).to_contain_text('1 × Heldæk 2 m · behov 8')
     if len(sides)==2 and len(set(lengths))==1:
         row=ui.p.locator('#qLines > details',has_text='Halvdæk 2 m')
         row.locator(':scope > summary').tap()
@@ -362,7 +367,7 @@ with sync_playwright() as pw:
                     expect(ui.p.locator('.q-side')).to_have_count(2)
                     assert eng('caseEngine.snapshot()')==before
                     tap('#quickCancel')
-                check_sides(a,b)
+                check_sides(a,b,stocked=True)
                 packing()
                 assert eng('caseEngine.snapshot()')==before
                 assert not ui.errors,ui.errors

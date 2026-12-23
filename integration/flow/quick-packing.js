@@ -32,7 +32,7 @@ const quickPackWarning='Delvis liste · Kræver kontrol';
 const quickPackDisclaimer='Ikke alle varenumre og montagemål er verificeret. Ingen montagegodkendelse.';
 const quickListDisclaimer='Ingen montagegodkendelse.';
 
-function quickPackText(title,rest,rows,{notes,report,warning,combined}){
+function quickPackText(title,rest,rows,{notes,report,warning,materials}){
   const text=[title,rest?'Restliste':'Samlet materialeliste'];
   if(rest||warning)text.push(rest?quickPackWarning:warning);
   text.push(rest?quickPackDisclaimer:quickListDisclaimer);
@@ -47,13 +47,18 @@ function quickPackText(title,rest,rows,{notes,report,warning,combined}){
     }
     text.push('','Pakbare mangler');
   }
-  const selected=rows.filter(r=>rest?r.missing:r.need);
+  // The list includes every deck. Surplus always uses the packing balance.
+  const balances=new Map(rows.map(row=>[row.key,row]));
+  const selected=rest?rows.filter(r=>r.missing):materials;
   if(!selected.length)text.push(rest?quickRestStatus(report):'Intet aktuelt behov.');
-  for(const r of selected){
-    // A material total may include decks outside the packing balance.
-    const quantity=(rest?r.missing:r.need)+' × '+packClean(r.label);
-    text.push(!rest&&combined.has(r.key)?quantity:
-      quantity+' · Behov '+r.need+' · Pakket '+r.count+' · Mangler '+r.missing);
+  for(const item of selected){
+    if(!rest&&item.qty!==item.packingNeed){
+      text.push(item.qty+' × '+packClean(item.label));
+      continue;
+    }
+    const r=balances.get(item.key);
+    text.push((rest?r.missing:r.need)+' × '+packClean(r.label)+
+      ' · Behov '+r.need+' · Pakket '+r.count+' · Mangler '+r.missing);
   }
   const extra=rows.filter(r=>r.extra);
   if(extra.length){
@@ -64,7 +69,6 @@ function quickPackText(title,rest,rows,{notes,report,warning,combined}){
 }
 
 function quickPacking(dialog,materials,notes,decks,warning){
-  const combined=new Set(materials.filter(m=>m.qty!==m.packingNeed).map(m=>m.key));
   const lines=materials.filter(line=>line.packingNeed).map(({key,label,packingNeed})=>
     ({key,label,qty:packingNeed}));
   const tools=$('qPackTools'),view=$('qPackView');
@@ -96,7 +100,7 @@ function quickPacking(dialog,materials,notes,decks,warning){
   }
   function render(){
     const all=mode==='all',rest=mode==='rest';
-    const rows=quickBalances(all?materials:lines,packed);
+    const rows=quickBalances(lines,packed);
     const notice=$('qListNotice');
     notice.classList.toggle('notice',!all||!!warning);
     notice.querySelector('strong').textContent=all?warning:quickPackWarning;
@@ -178,8 +182,8 @@ function quickPacking(dialog,materials,notes,decks,warning){
     }else if(button.id==='qCopyList'){
       const message=$('qCopyStatus');
       const rest=mode==='rest';
-      const rows=quickBalances(rest?lines:materials,packed);
-      const text=quickPackText(title,rest,rows,{notes,report,warning,combined});
+      const rows=quickBalances(lines,packed);
+      const text=quickPackText(title,rest,rows,{notes,report,warning,materials});
       try{
         await navigator.clipboard.writeText(text);
         message.textContent='Listen er kopieret.';
