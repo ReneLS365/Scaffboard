@@ -31,8 +31,8 @@ def inputs(target):
 def inventory():
     tap('#qMaterials')
     totals=loc('#qLines').inner_text()
-    tap('[data-mode=pack]')
-    packing=loc('#qPackView').inner_text()
+    expect(loc('[data-mode]')).to_have_count(0)
+    packing=snapshot().get('quickPacked',[])
     tap('#qCloseList')
     expect(loc('#qMaterials')).to_be_visible()
     return totals,packing

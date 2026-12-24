@@ -83,32 +83,21 @@ def check_counts():
         line.evaluate("e=>e.scrollIntoView({block:'start'})")
         capture('trace-'+('anchors' if label=='Røranker' else 'consoles'))
         line.locator(':scope > summary').tap()
-    for mode,amount in [('all',6),('pack',6),('rest',2)]:
-        if mode!='all':
-            tap(f'[data-mode="{mode}"]')
-            balance(6,4)
-            expect(loc('[data-variant="console:company-045"]').locator('dd')).to_have_text(['5','2','3'])
-            expect(loc('[data-variant="console:company-044"]').locator('dd')).to_have_text(['1','0','1'])
-        tap('#qCopyList')
-        expect(loc('#qCopyStatus')).to_have_text('Listen er kopieret.')
-        text=ui.p.evaluate('navigator.clipboard.readText()')
-        assert [l for l in text.splitlines() if 'anker' in l.lower()]==[
-            f'{amount} × Røranker · Behov 6 · Pakket 4 · Mangler 2']
-        assert 'Konsol 35 cm · Behov 5 · Pakket 2 · Mangler 3' in text
-    anchor().evaluate("e=>e.scrollIntoView({block:'center'})")
-    capture('anchor-rest')
+    tap('#qCopyList')
+    expect(loc('#qCopyStatus')).to_have_text('Listen er kopieret.')
+    text=ui.p.evaluate('navigator.clipboard.readText()')
+    assert [l for l in text.splitlines() if 'anker' in l.lower()]==['6 × Røranker']
+    assert '5 × Konsol 35 cm' in text and '1 × Konsol 70 cm' in text
+    assert 'Pakket' not in text and 'Mangler' not in text
+    assert snapshot()['quickPacked']==STOCK
     tap('#qCloseList')
-    ok(f'{width}px · 35 cm 3+2=5, 70 cm 1, mixed 1, 6 anchors and accessories, packed 4, missing 2')
+    ok(f'{width}px · 35 cm 3+2=5, 70 cm 1, mixed 1, 6 anchors and accessories, old stock unchanged')
 
 
-def anchor():
-    return ui.p.locator('#qPackView [data-variant^="anchor:"]')
-
-
-def balance(need,packed):
-    expect(anchor()).to_have_count(1)
-    expect(anchor().locator('strong')).to_have_text('Røranker')
-    expect(anchor().locator('dd')).to_have_text([str(need),str(packed),str(max(0,need-packed))])
+def balance(need):
+    expect(details('Røranker').locator(':scope > summary b')).to_have_text(str(need))
+    expect(loc('#qSurplus,[data-mode]')).to_have_count(0)
+    assert snapshot()['quickPacked']==STOCK
 
 
 def edit_and_undo(original):
@@ -127,8 +116,7 @@ def edit_and_undo(original):
     assert edited['quick']['sides'][0]['levels'][0]['anchors']==dict(A['levels'][0]['anchors'],qty=3)
     assert edited['quickPacked']==STOCK
     materials()
-    tap('[data-mode=pack]')
-    balance(7,4)
+    balance(7)
     tap('#qCloseList')
     tap('#openQuickSketch')
     tap('#qRevert')
@@ -137,39 +125,14 @@ def edit_and_undo(original):
     tap('[data-side-action=delete]')
     expect(ui.p.locator('.q-side')).to_have_count(1)
     tap('#qMaterials')
-    tap('[data-mode=pack]')
-    balance(1,4)
-    expect(loc('#qSurplus')).to_contain_text('3 × Røranker · behov 1')
+    balance(1)
     tap('#qCloseList')
     tap('#openQuickSketch')
     tap('#qRestore')
     expect(ui.p.locator('.q-side')).to_have_count(2)
     assert snapshot()==original
     tap('#quickCancel')
-    ok(f'{width}px · edited legacy quantity, variant retained, surplus after deletion, undo both')
-
-
-def change_stock():
-    materials()
-    tap('[data-mode=pack]')
-    tap('[data-variant="console:company-044"] [data-done]')
-    expect(loc('[data-variant="console:company-044"] [role=status]')).to_have_text('Gemt på enheden')
-    assert snapshot()['quickPacked'][:4]==STOCK
-    for qty in (4,5,6,0):
-        if qty==6:
-            anchor().locator('[data-done]').tap()
-        else:
-            anchor().locator('input').fill(str(qty))
-            anchor().locator('[type=submit]').tap()
-        expect(anchor().locator('[role=status]')).to_have_text('Gemt på enheden')
-        balance(6,qty)
-        stock=[r for r in snapshot()['quickPacked'] if r['key'].startswith('anchor:')]
-        if qty==4:
-            assert stock==STOCK[:3]
-        else:
-            assert [r['qty'] for r in stock]==([qty] if qty else [])
-    assert snapshot()['quick']==dict(version=2,sides=[A,B])
-    ok(f'{width}px · unrelated packing leaves old keys, aggregate correction 4 → 5 → 6 → 0 without duplicates')
+    ok(f'{width}px · edited legacy quantity, variant retained, stock after deletion, undo both')
 
 
 with sync_playwright() as pw:
@@ -201,7 +164,6 @@ with sync_playwright() as pw:
                     assert snapshot()==original
                     if stage=='offline':
                         edit_and_undo(original)
-                        change_stock()
                         ok(f'{width}px · offline browser restart')
                 assert not ui.errors,ui.errors
                 ctx.close()

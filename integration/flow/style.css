@@ -242,7 +242,13 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #qDoorChoice{margin-top:10px;padding:10px;background:#edf5f0;border-radius:10px}
 #flowRoot #qDoorChoice p{margin:6px 0;font-size:14px}
 #flowRoot #qDoorChoice button{width:100%;margin:4px 0}
-#qDoorChoice button[aria-pressed=true]::before{content:'✓ '}
+#flowRoot #qDoorDialog{width:370px;max-width:94%;max-height:90dvh;border:0;border-radius:16px;padding:18px;color:inherit;overflow-wrap:anywhere}
+#qDoorDialog::backdrop{background:#102e28a8}
+#qDoorDialog .q-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#flowRoot #qDoorDialog button{width:100%;margin:4px 0;padding:9px 5px}
+#flowRoot #qDoorDialog h3{margin:8px 0;font-size:19px}
+#flowRoot #qDoorDialog p{margin:8px 0;font-size:15px}
+#flowRoot #qDoorDialog p b{color:#1c624a}
 #qDoorChoice small{margin-top:6px}
 #flowRoot #qExtras{padding:0 10px 10px;background:white;border-radius:12px}
 #qExtras summary{cursor:pointer;padding:12px 0;font-weight:700}
@@ -272,29 +278,10 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #flowRoot #qLines .q-from b{white-space:nowrap;flex-shrink:0}
 #qLines div.q-from{display:flex;justify-content:space-between;gap:8px}
 #quickSketch .notice small{overflow-wrap:anywhere}
-#flowRoot .q-decks{margin-top:12px}
-#flowRoot .q-decks>div{font-size:14px;font-weight:650;text-wrap:balance}
-#flowRoot .q-decks details{margin:8px 0 0;padding:2px 10px;background:white;border-radius:8px}
-#flowRoot .q-decks summary{min-height:44px;padding:10px 0}
-#flowRoot .q-decks p{font-size:14px;margin:0 0 8px}
-#flowRoot .q-decks ul{padding:0;margin:0;list-style:none;font-size:14px}
-#flowRoot .q-decks li{border-top:1px solid #e1ebe4;padding:8px 0}
-
-/* Optional case-wide packing for Quick sketch */
 #qListContext{overflow-wrap:anywhere}
-#qPackTools{margin:12px 0}
-.qp-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#flowRoot #qPackTools button,#flowRoot .qp-row button{padding:7px;font-size:15px}
 #qCopyList,#qCopyStatus textarea{width:100%;margin-top:6px}
 #qCopyStatus{font-size:14px}
 #qCopyStatus textarea{font:inherit}
-.qp-row{border:1px solid #d5e0d9;background:white;border-radius:12px;padding:12px;margin:9px 0;overflow-wrap:anywhere}
-.qp-row dl{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 0;background:#edf5f0;padding:6px;border-radius:8px;text-align:center}
-.qp-row dt{font-size:13px}
-.qp-row dd{margin:0;font-size:18px;font-weight:700}
-.qp-row form{display:grid;grid-template-columns:1fr auto auto;gap:6px}
-#flowRoot .qp-row input{font-size:17px;padding:6px}
-.qp-surplus,#flowRoot .qp-extra{padding:8px;background:#ffeacf;color:#7a3d11;border-radius:8px;margin-top:8px;overflow-wrap:anywhere}
 
 /* Entry points and locally saved cases */
 #flowRoot .start-page,#flowRoot .case-list{max-width:640px;padding-top:clamp(28px,8vh,84px)}

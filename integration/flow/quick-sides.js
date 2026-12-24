@@ -61,7 +61,6 @@ function quickSideMenu(dialog,form){
         <button id="qRestore">Fortryd sletning</button></div>`:''}
       ${undo?`<div class="q-deleted">Senest ændret · ${esc(quickName(undo))}
         <button id="qRevert">Fortryd ændring</button></div>`:''}
-      ${!sides.length&&engine().quickPackedRead().length?'<button id="qMaterials" class="primary">Materialeliste · Pakket uden behov</button>':''}
       ${sides.length?`
         <div class="q-bar"><strong>${sides.length} af ${quickLimit} sider</strong><button id="qAdd">+ Tilføj side</button></div>
         <button id="qMaterials" class="primary">Samlet materialeliste</button>

@@ -36,17 +36,13 @@ def materials(expected):
 
 
 def balance(need,packed):
-    for mode in ('pack','rest'):
-        tap(f'[data-mode={mode}]')
-        row=loc('[data-variant="cross:double"]')
-        if mode=='rest' and need<=packed:
-            expect(row).to_have_count(0)
-        else:
-            expect(row.locator('dd')).to_have_text([str(need),str(packed),str(max(0,need-packed))])
-        if packed>need:
-            expect(loc('#qSurplus')).to_contain_text(f'{packed-need} × {DOUBLE} · behov {need}')
-        else:
-            expect(loc('#qSurplus')).to_be_empty()
+    assert eng('caseEngine.quickPackedRead()')==([dict(key=KEY,label=DOUBLE,qty=packed)] if packed else [])
+    expect(loc('#qSurplus,[data-mode]')).to_have_count(0)
+    line=ui.p.locator('#qLines > details',has_text=DOUBLE)
+    if need:
+        expect(line.locator('summary b')).to_have_text(str(need))
+    else:
+        expect(line).to_have_count(0)
     tap('#qCloseList')
 
 
@@ -57,7 +53,7 @@ def exercise(width):
     write(facade(2))
     materials(0)
     tap('#qCloseList')
-    ok(f'{width}px · no decks 0, middle only 0, old stock 10 surplus')
+    ok(f'{width}px · no decks 0, middle only 0, old stock 10 preserved')
     for col,pos,part in [(0,1,'company-044'),(4,6,'company-044'),(4,6,'company-043')]:
         write(facade(col,part=part))
         materials(1)
@@ -115,7 +111,7 @@ def exercise(width):
     tap('#quickCancel')
     assert materials(10)==before
     balance(10,10)
-    ok(f'{width}px · 13 m: 10 → 9 → 10, shared support retained, packed 10, surplus 1 then 0, all 27 lines restored')
+    ok(f'{width}px · 13 m: 10 → 9 → 10, shared support retained, packed 10, all 27 lines restored')
 
 
 with sync_playwright() as pw:
