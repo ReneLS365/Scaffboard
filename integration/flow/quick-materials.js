@@ -9,6 +9,18 @@ const quickConsoleDecks={
 // Reuse the material-neutral key that older cases used for unspecified anchors.
 const quickAnchorKey='anchor:unknown';
 
+const quickGateReminder='Husk at tilføje ramme ved dragerne';
+const quickBeamLabel=mm=>mm/1000+' m aludrager · 45 cm høj';
+function quickGatePositions(bays,gate){
+  const ids=new Set(gate.bays);
+  return bays.map((b,i)=>ids.has(b.id)?i+1:0).filter(Boolean);
+}
+function quickGateLabel(side,gate){
+  const positions=quickGatePositions(side.bays,gate);
+  const range=positions.length===1?positions[0]:positions[0]+'–'+positions.at(-1);
+  return 'Port '+(side.gates.indexOf(gate)+1)+' · fag '+range;
+}
+
 // One saved side. Frame rows are positions, while cell choices travel with bay IDs.
 function quickMaterials(side){
   const {bays,levels}=side,lines=new Map(),notes=new Set();
@@ -18,6 +30,11 @@ function quickMaterials(side){
     const line=lines.get(key);
     line.qty+=qty;
     line.sources.push({side:side.id,...source,qty});
+  }
+  for(const gate of side.gates||[]){
+    for(const use of ['inderst','yderst']){
+      add('beam:'+gate.length,quickBeamLabel(gate.length),{level:gate.level,gate:gate.id,use});
+    }
   }
   if(side.job==='roof')notes.add('Tagets afslutning er uafklaret og ikke medregnet.');
   for(const [i,row] of rows.entries()){
@@ -196,13 +213,16 @@ async function copyQuickList(lines,notes,warning){
 
 function showQuickMaterials(dialog,sides){
   const {lines,notes}=combinedQuickMaterials(sides);
+  const reminders=sides.flatMap((side,i)=>(side.gates||[]).map(gate=>
+    (i+1)+' · '+quickName(side)+' · '+quickGateLabel(side,gate)+' · '+quickGateReminder));
   const review=notes.length||lines.some(line=>line.key.includes(':unknown:'));
   const warning=review?'Delvis liste · Kræver kontrol':'';
   function trace(side,s){
     const l=side.levels.find(l=>l.id===s.level);
     const bay=side.bays.findIndex(b=>b.id===s.bay);
-    const place=[s.position?'Række '+s.position:'',bay>=0?'Fag '+(bay+1):'',
-      l?quickMetres(l.height):'',s.use||''].filter(Boolean).join(' · ');
+    const gate=s.gate&&side.gates.find(g=>g.id===s.gate);
+    const place=[gate?quickGateLabel(side,gate):'',s.position?'Række '+s.position:'',bay>=0?'Fag '+(bay+1):'',
+      gate?'Etage 1':l?quickMetres(l.height):'',s.use||''].filter(Boolean).join(' · ');
     const choices=(s.choices||[]).map(id=>{
       if(l.anchors?.id===id)return 'Registreret røranker';
       const p=l.parts.find(p=>p.id===id);
@@ -224,7 +244,7 @@ function showQuickMaterials(dialog,sides){
     <strong id="qListContext">${sides.length===1?'Gemt side · '+quickMetres(quickTotal(sides[0])):'Samlet liste · '+sides.length+' sider'}</strong>
     <small>To frie ender pr. side · Ingen hjørnesamlinger</small>
     <div id="qListNotice" class="${warning?'notice':''}"><strong>${warning}</strong><small>Ingen montagegodkendelse.</small>
-      ${notes.map(n=>'<small>'+esc(n)+'</small>').join('')}
+      ${[...notes,...reminders].map(n=>'<small>'+esc(n)+'</small>').join('')}
     </div>
     <button id="qCopyList">Kopiér som tekst</button><div id="qCopyStatus" role="status"></div>
     <p id="qHint">Tryk på en linje for at se, hvor delene er talt.</p>
@@ -248,6 +268,6 @@ function showQuickMaterials(dialog,sides){
     e.stopPropagation();
     if(e.target.id==='qCloseList')dialog.close();
   };
-  $('qCopyList').onclick=()=>copyQuickList(lines,notes,warning);
+  $('qCopyList').onclick=()=>copyQuickList(lines,[...notes,...reminders],warning);
   $('qCloseList').focus({preventScroll:true});
 }
