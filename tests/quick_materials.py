@@ -102,6 +102,69 @@ def verify():
     return actual
 
 
+def door(mode,shot=None,cancel=False,wide=False):
+    tap('#qDoorStart')
+    expect(loc('#qDoorTitle')).to_have_text('Erstat hoveddækket med et klo-dæk?')
+    if mode=='claw':
+        expect(loc('#qDoorDialog')).to_contain_text('Ingen konsol eller konsoldæk')
+    tap('#qSwapEmpty' if mode=='none' else '#qSwap')
+    if mode in ('keep','drop'):
+        expect(loc('#qDoorTitle')).to_have_text('Behold konsoldækket?')
+        if wide:
+            expect(loc('#qDoorDialog')).to_contain_text('1 heldæk à 3 m + 1 halvdæk à 3 m')
+        tap('#qKeep' if mode=='keep' else '#qDrop')
+    expect(loc('#qDoorTitle')).to_have_text('Før og efter')
+    if shot:
+        rows=ui.p.locator('#qDoorDialog p').all_inner_texts()
+        assert 'Fjernes' in rows[0] and 'Tilføjes' in rows[1] and 'Beholdes' in rows[2]
+        if mode=='keep':
+            assert 'Heldæk 2 m · ramme' in rows[0] and 'Klo-dæk 2 m' in rows[1]
+            assert 'Heldæk 2 m · konsol' in rows[2]
+        if mode=='drop':
+            assert 'Heldæk 2 m · konsol' in rows[0] and 'Klo-dæk 2 m' in rows[2]
+        assert rows[2].count('Konsol 70 cm')==2
+        assert loc('#qDoorDialog').evaluate('d=>d.scrollWidth<=d.clientWidth')
+        capture('door-'+shot)
+    tap('#qDoorCancel' if cancel else '#qDoorApply')
+    expect(loc('#qDoorDialog')).to_have_count(0)
+
+
+def drop_console(original):
+    edit()
+    cell(4,1)
+    door('drop',cancel=True)
+    expect(loc('[data-col="3"][data-row="0"] .console')).to_have_count(1)
+    door('drop',shot='drop')
+    expect(loc('[data-col="3"][data-row="0"] .console')).to_have_count(0)
+    tap('#qUndo')
+    expect(loc('[data-col="3"][data-row="0"] .console')).to_have_count(1)
+    save()
+    assert snapshot()==original
+    edit()
+    cell(4,1)
+    door('drop')
+    save()
+    assert materials()=={**EXPECTED,'Heldæk 2 m':17}
+    side=original['quick']
+    level=side['levels'][0]
+    parts=level['parts']
+    assert snapshot()['quick']['levels'][0]['parts']==[
+        p for p in parts if p['kind']!='console' or p['bay']!=side['bays'][3]['id']]
+    supports=ui.p.locator('#qLines > details').filter(has=ui.p.get_by_text('Konsol 70 cm',exact=True)).locator('li')
+    rows=supports.evaluate_all('els=>els.map(e=>JSON.parse(e.dataset.source))')
+    for pos,bay in [(4,2),(5,4)]:
+        expected=[p['id'] for p in parts if p['kind']=='console' and p['bay']==side['bays'][bay]['id']]
+        assert [r['choices'] for r in rows if r['level']==level['id'] and r['position']==pos]==[expected]
+    tap('#qCloseList')
+    tap('#openQuickSketch')
+    tap('#qRevert')
+    expect(loc('#qRevert')).to_have_count(0)
+    assert snapshot()==original
+    tap('#quickCancel')
+    verify()
+    ok(f'{width}px · remove console deck 17/1, shared supports 4 and 5 retained, all other lines identical')
+
+
 def exercise():
     tap('#openQuickSketch')
     for key, value in [('Length','13,00'), ('Height','9'), ('Floors','5')]:
@@ -142,12 +205,7 @@ def exercise():
         loc('#qAnchors').fill('6')
         loc('#qAnchors').blur()
     cell(4, 1)
-    expect(loc('#qDoorChoice')).to_contain_text('Før · 1 heldæk à 2 m i rammen fjernes')
-    tap('#qSwap')
-    expect(loc('#qDoorChoice')).to_contain_text('Efter · 1 klo-dæk à 2 m i rammen')
-    expect(loc('#qDoorChoice')).to_contain_text('Beholdes · Konsol 70 cm og 1 heldæk à 2 m')
-    loc('#qDoorChoice').evaluate("e=>e.scrollIntoView({block:'center'})")
-    capture('manual')
+    door('keep',shot='keep')
     tap('#qMove')
     loc('#qDest').select_option('0')
     tap('#qAccept')
@@ -169,7 +227,7 @@ def exercise():
     edit()
     tap('#qExtras summary')
     cell(4, 1)
-    tap('#qSwapEmpty')
+    door('none')
     tap('#quickCancel')
     assert snapshot() == original
     ok(f'{width}px · hand counts, stable source IDs, marker, replacement, cancellation and undo')
@@ -180,13 +238,10 @@ def without_claw(original):
     edit()
     cell(4,1)
     tap('#qExtras summary')
-    tap('#qSwapEmpty')
-    expect(loc('#qDoorChoice')).to_contain_text('Efter · Ingen erstatning i rammen')
-    loc('#qDoorChoice').evaluate("e=>e.scrollIntoView({block:'center'})")
-    capture('door-empty')
+    door('none',shot='empty')
     tap('#qUndo')
-    expect(loc('#qSwap')).to_have_attribute('aria-pressed','true')
-    tap('#qSwapEmpty')
+    expect(loc('#qDoorChoice')).to_contain_text('1 klo-dæk à 2 m')
+    door('none')
     save()
     expected=EXPECTED.copy()
     del expected['Klo-dæk 2 m']
@@ -217,13 +272,13 @@ def cases():
     tap('#qExtras summary')
     expect(loc('#qDoorChoice')).to_contain_text('Tidligere dørvalg')
     expect(ui.p.locator('#qDoorChoice button',has_text='to klo-dæk')).to_have_count(0)
-    tap('#qSwapEmpty')
+    door('none')
     tap('#quickCancel')
     assert snapshot()==original
     edit()
     cell(4,1)
     tap('#qExtras summary')
-    tap('#qSwap')
+    door('keep')
     save()
     verify()
     assert snapshot()['quickPacked']==stock
@@ -242,8 +297,7 @@ def cases():
     saved()
     edit()
     tap('#qExtras summary')
-    expect(loc('#qDoorChoice')).to_contain_text('Ingen konsol eller konsoldæk')
-    tap('#qSwap')
+    door('claw')
     save()
     actual=materials(partial=False)
     assert actual['Klo-dæk 3 m']==1 and 'Heldæk 3 m' not in actual
@@ -251,7 +305,7 @@ def cases():
     tap('#qCloseList')
     edit()
     tap('#qExtras summary')
-    tap('#qSwapEmpty')
+    door('none')
     save()
     del actual['Klo-dæk 3 m']
     assert materials(partial=False)==actual
@@ -260,11 +314,10 @@ def cases():
     loc('#qConsole').select_option(label='Konsol 100 cm')
     tap('#qApply')
     tap('#qExtras summary')
-    tap('#qSwap')
-    expect(loc('#qDoorChoice')).to_contain_text('1 heldæk à 3 m + 1 halvdæk à 3 m')
+    door('keep',wide=True)
     tap('[data-part=ladder]')
     expect(loc('#qStatus')).to_contain_text('konflikt med stigeopgang')
-    expect(loc('#qSwap')).to_have_count(0)
+    expect(loc('#qDoorStart')).to_have_count(0)
     save()
     actual=materials()
     assert actual['Heldæk 3 m']==actual['Halvdæk 3 m']==1 and actual['Konsol 100 cm']==2
@@ -275,11 +328,35 @@ def cases():
     edit()
     tap('#qExtras summary')
     tap('#qSwapRemove')
-    expect(loc('#qSwap')).to_have_count(0)
+    tap('#qDoorApply')
+    expect(loc('#qDoorStart')).to_have_count(0)
     save()
     actual=materials(partial=False)
     assert actual['Lemdæk 3 m']==actual['Løs stige']==1
     tap('#qCloseList')
+    # Removing a console deck at a free end also removes its free-end rail
+    # and its outer support. The neighbour still owns the other support.
+    end=legacy_side()
+    l=end['levels'][0]
+    l['parts']=[p for p in l['parts'] if p['kind']!='swap']
+    ui.p.evaluate('s=>flowHost.saveQuick(s,[])',end)
+    saved()
+    before=materials()
+    tap('#qCloseList')
+    edit()
+    cell(5,1)
+    tap('#qDoorStart')
+    tap('#qSwap')
+    tap('#qDrop')
+    rows=ui.p.locator('#qDoorDialog p').all_inner_texts()
+    assert 'Dobbelt tværgelænder' in rows[0] and 'Konsol 70 cm · række 6' in rows[0]
+    assert 'Konsol 70 cm · række 5' in rows[2] and 'Klo-dæk 2 m' in rows[1]
+    tap('#qDoorApply')
+    save()
+    assert materials()=={**before,'Heldæk 2 m':17,'Klo-dæk 2 m':1,'Konsol 70 cm':29,
+                         'Udvendigt gelænder 2 m':19,'Fodspark 2 m':9,'Dobbelt tværgelænder':9}
+    tap('#qCloseList')
+    ok(f'{width}px · free end 30→29 supports, 10→9 double rails, neighbour retained')
     ok(f'{width}px · 3 m without console, ladder conflict preserved, 100 cm console and both decks remain')
 
 
@@ -335,6 +412,7 @@ with sync_playwright() as pw:
                     verify()
                     assert snapshot() == original
                     ok(f'{width}px · all lines restored offline')
+                    drop_console(original)
                     without_claw(original)
                     variants()
                     tap('#qCloseList')

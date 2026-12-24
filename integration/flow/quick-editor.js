@@ -110,52 +110,114 @@ function editQuick(dialog,side,index,copied=false){
       <div class="q-pair"><label>Konsol<select id="qConsole"><option value="">Ingen</option>
         ${quickConsoles.map(c=>`<option value="${esc(c.id)}" ${c.id===consolePart?.catalogId?'selected':''}>${esc(quickConsoleLabel(c))}</option>`).join('')}</select></label>
         <label>Område<select id="qScope"><option value="bay">Valgt fag</option><option value="cell">Valgt felt</option><option value="level">Etage ${li+1}</option><option value="side">Hele siden</option></select></label></div>
-      <button id="qApply">Anvend konsolvalg</button>`;
+      <button id="qApply">Anvend konsolvalg</button>
+      ${doorChoice(l,parts)}`;
     $('qScope').value=scope;
-    drawChoices(l,parts);
+    drawChoices(l);
   }
   function doorChoice(l,parts){
     const swap=parts.find(p=>p.kind==='swap');
-    const bracket=parts.find(p=>p.kind==='console');
-    const name=bracket&&catalogPart(bracket.catalogId).label;
-    const length=fmt(current().length/1000)+' m';
-    const decks=Object.entries(quickConsoleDecks[name]||{}).map(([type,n])=>n+' '+type+' à '+length);
-    const legacy=swap&&swap.replacement===undefined;
     const blocked=parts.some(p=>p.kind==='ladder')?'Konflikt med stigeopgang. Afklar feltet før dørvalg.':
       l.role!=='work'?'Montagelag · hoveddækket er uafklaret.':'';
-    const after=swap?.replacement==='none'?'Ingen erstatning i rammen.':
-      swap?.replacement==='claw'?'1 klo-dæk à '+length+' i rammen.':'Vælg en mulighed nedenfor.';
-    return `<section id="qDoorChoice">
-      <strong>Dør under stilladset</strong>
-      ${legacy?'<p class="q-warning">Tidligere dørvalg med to klo-dæk. Bevares, indtil du ændrer det.</p>':''}
+    const currentChoice=!swap?'':swap.replacement===undefined?'Tidligere dørvalg med to klo-dæk. Bevares, indtil du ændrer det.':
+      swap.replacement==='claw'?'1 klo-dæk à '+fmt(current().length/1000)+' m i rammen.':'Ingen erstatning i rammen.';
+    return `<div id="qDoorChoice">
+      ${currentChoice?`<small>${currentChoice}</small>`:''}
       ${blocked?`<p class="q-warning">${blocked}</p>`:`
-        <p><b>Før</b> · ${legacy?'Tidligere dørvalg.':'1 heldæk à '+length+' i rammen fjernes.'}</p>
-        <p><b>Efter</b> · ${after}</p>
-        <p>${bracket?`<b>${legacy?'Ved nyt valg':'Beholdes'}</b> · ${esc(name)} cm og ${decks.join(' + ')}.`:'Ingen konsol eller konsoldæk i feltet.'}</p>
-        <button id="qSwap" aria-pressed="${swap?.replacement==='claw'}">1 klo-dæk à ${length}</button>
-        <button id="qSwapEmpty" aria-pressed="${swap?.replacement==='none'}">Ingen erstatning</button>`}
+        <button id="qDoorStart">${quickIcon('swap')} ${swap?'Ret dørvalg':'Dør'}</button>`}
       ${swap?'<button id="qSwapRemove">Fjern dørvalg</button>':''}
-      <small>Kun dette felt. En fast dørmarkering ændrer ingen dele. Ingen montagegodkendelse.</small>
-    </section>`;
+    </div>`;
   }
-  function changeDoor(replacement){
+  function chooseDoor(remove){
     const l=levels[li],bay=current().id;
     const old=l.parts.find(p=>p.bay===bay&&p.kind==='swap');
-    if(replacement&&old?.replacement===replacement)return;
-    const pos=old?l.parts.indexOf(old):l.parts.length;
-    history.push({bi,li,undoDoor(){
-      const at=l.parts.findIndex(p=>p.bay===bay&&p.kind==='swap');
-      if(at>=0)l.parts.splice(at,1);
-      if(old)l.parts.splice(pos,0,old);
-    }});
-    if(replacement)l.parts.splice(pos,old?1:0,{id:old?.id||quickId(),kind:'swap',bay,replacement});
-    else l.parts.splice(pos,1);
+    const bracket=l.parts.find(p=>p.bay===bay&&p.kind==='console');
+    const length=fmt(current().length/1000)+' m';
+    const choice=document.createElement('dialog');
+    choice.id='qDoorDialog';
+    choice.setAttribute('aria-labelledby','qDoorTitle');
+    dialog.append(choice);
+    choice.onclose=()=>choice.remove();
+    choice.onclick=e=>{
+      e.stopPropagation();
+      const id=e.target.closest('button')?.id;
+      if(id==='qDoorCancel')choice.close();
+      if(id==='qSwapEmpty')preview('none');
+      if(id==='qSwap'){
+        if(!bracket)return preview('claw');
+        const name=catalogPart(bracket.catalogId).label;
+        const decks=Object.entries(quickConsoleDecks[name]||{}).map(([type,n])=>n+' '+type+' à '+length);
+        show('Behold konsoldækket?',`<p>${esc(name)} cm · ${decks.join(' + ')}</p>
+          <div class="q-pair"><button id="qKeep">Ja, behold</button><button id="qDrop">Nej, fjern</button></div>`);
+      }
+      if(id==='qKeep'||id==='qDrop')preview('claw',id==='qDrop');
+    };
+    function show(title,body){
+      choice.innerHTML=`<small>Fag ${bi+1} · Etage ${li+1} · ${quickMetres(l.height)}</small>
+        <h3 id="qDoorTitle">${title}</h3>${body}
+        <button id="qDoorCancel">Annullér</button><small>Kun dette felt. En fast dørmarkering ændrer ingen dele. Ingen montagegodkendelse.</small>`;
+      choice.scrollTop=0;
+    }
+    function preview(replacement,drop=false){
+      const parts=l.parts.slice();
+      const pos=old?parts.indexOf(old):parts.length;
+      if(replacement)parts.splice(pos,old?1:0,{id:old?.id||quickId(),kind:'swap',bay,replacement});
+      else parts.splice(pos,1);
+      if(drop)parts.splice(parts.indexOf(bracket),1);
+      // Count this cell and its two supports with the same rules as the saved list.
+      function count(items){
+        const levels=side.levels.map(level=>level===l?{...l,parts:items}:level);
+        const result=new Map();
+        for(const {key,label,sources} of quickMaterials({...side,levels}).lines){
+          for(const s of sources){
+            if(s.level!==l.id)continue;
+            const support=key.startsWith('console:')&&[bi+1,bi+2].includes(s.position);
+            if(!support&&s.bay!==bay)continue;
+            // The legacy pair includes the claw already in the frame.
+            const place=support?' · række '+s.position:s.use&&!key.startsWith('claw:')?' · '+s.use:'';
+            const name=label+place;
+            result.set(name,(result.get(name)||0)+s.qty);
+          }
+        }
+        return result;
+      }
+      const before=count(l.parts),after=count(parts);
+      const removed=[],added=[],kept=[];
+      for(const name of new Set([...before.keys(),...after.keys()])){
+        const a=before.get(name)||0,b=after.get(name)||0;
+        if(a>b)removed.push((a-b)+' × '+name);
+        if(b>a)added.push((b-a)+' × '+name);
+        if(a&&b)kept.push(Math.min(a,b)+' × '+name);
+      }
+      const list=items=>items.map(esc).join('<br>')||'Intet';
+      show('Før og efter',`<p><b>Fjernes</b><br>${list(removed)}</p>
+        <p><b>Tilføjes</b><br>${list(added)}</p>
+        <p><b>Beholdes</b><br>${list(kept)}</p>
+        <button class="primary" id="qDoorApply">Anvend ændring</button>`);
+      choice.querySelector('#qDoorApply').onclick=()=>{
+        if(JSON.stringify(parts)!==JSON.stringify(l.parts)){
+          const bracketPos=l.parts.indexOf(bracket);
+          history.push({bi,li,undoDoor(){
+            const at=l.parts.findIndex(p=>p.bay===bay&&p.kind==='swap');
+            if(at>=0)l.parts.splice(at,1);
+            if(old)l.parts.splice(drop&&bracketPos<pos?pos-1:pos,0,old);
+            if(drop&&!l.parts.some(p=>p.bay===bay&&p.kind==='console'))l.parts.splice(bracketPos,0,bracket);
+          }});
+          l.parts=parts;
+        }
+        choice.close();
+        draw();
+      };
+    }
+    if(remove)preview(null);
+    else show('Erstat hoveddækket med et klo-dæk?',`<p>Faglængde ${length}</p>${bracket?'':'<p>Ingen konsol eller konsoldæk i feltet.</p>'}
+      <div class="q-pair"><button id="qSwap">Ja, ét klo-dæk</button><button id="qSwapEmpty">Nej, ingen erstatning</button></div>`);
+    choice.showModal();
   }
-  function drawChoices(l,parts){
+  function drawChoices(l){
     const rows=Array.from({length:side.bays.length+1},(_,i)=>i);
     $('qManual').innerHTML=`
       <strong>Fag ${bi+1} · Etage ${li+1} · ${quickMetres(l.height)}</strong>
-      ${doorChoice(l,parts)}
       <label>Registrerede rørankre på etage ${li+1}
         <input id="qAnchors" type="number" inputmode="numeric" min="0" max="1000" value="${l.anchors?.qty||0}">
       </label>
@@ -263,9 +325,8 @@ function editQuick(dialog,side,index,copied=false){
     }else if(part)toggle(part);
     else switch(btn.id){
       case 'quickCancel':dialog.close();return;
-      case 'qSwap':changeDoor('claw');break;
-      case 'qSwapEmpty':changeDoor('none');break;
-      case 'qSwapRemove':changeDoor(null);break;
+      case 'qDoorStart':chooseDoor(false);return;
+      case 'qSwapRemove':chooseDoor(true);return;
       case 'qSave':
         if(!$('qAnchors').reportValidity())return;
         dialog.inert=true;

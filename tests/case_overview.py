@@ -103,16 +103,13 @@ def materials():
 def pack(size,qty,need):
     lines=materials()
     assert lines[f'Konsol {size} cm']==need
-    expect(loc('#qSurplus')).to_be_empty()
-    expect(loc('[data-mode=pack]')).to_have_text('Start pakning')
+    expect(loc('#qSurplus,[data-mode]')).to_have_count(0)
     assert not stored(key())[1].get('quickPacked')
-    tap('[data-mode=pack]')
-    row=ui.p.locator('#qPackView article').filter(has_text=f'Konsol {size} cm')
-    expect(row.locator('dd')).to_have_text([str(need),'0',str(need)])
-    row.locator('input').fill(str(qty))
-    row.locator('[type=submit]').tap()
-    expect(row.locator('[role=status]')).to_have_text('Gemt på enheden')
-    expect(row.locator('dd')).to_have_text([str(need),str(qty),str(need-qty)])
+    # Simulate the saved stock from a pre-removal version.
+    stock=[dict(key='console:company-'+('044' if size==70 else '043'),label=f'Konsol {size} cm',qty=qty)]
+    ui.p.evaluate('stock=>flowHost.saveQuick(flowHost.engine().quickRead(),stock)',stock)
+    saved()
+    assert stored(key())[1]['quickPacked']==stock
     tap('#qCloseList')
     expect(loc('#qMaterials')).to_be_visible()
     return lines
@@ -151,16 +148,15 @@ def online(ctx):
     kept=stored(b)
     tap('[data-side-action=delete]')
     expect(loc('#qRestore')).to_be_visible()
-    materials()
-    expect(loc('#qSurplus')).to_contain_text('9 × Konsol 100 cm · behov 0')
-    tap('#qCloseList')
+    expect(loc('#qMaterials')).to_have_count(0)
+    assert stored(b)[1]['quickPacked']==kept[1]['quickPacked']
     tap('#qRestore')
     expect(loc('.q-side')).to_be_visible()
     assert stored(b)[1]==kept[1]
     tap('#qAdd')
     side(100)
     assert materials()['Konsol 100 cm']==80
-    expect(loc('#qSurplus')).to_be_empty()
+    expect(loc('#qSurplus')).to_have_count(0)
     tap('#qCloseList')
     ui.p.locator('[data-side-action=delete]').last.tap()
     expect(ui.p.locator('.q-side')).to_have_count(1)
@@ -230,8 +226,8 @@ def reopened(ctx,a,old,direct,b,kept,lines,removed):
     row('Lager B').locator('a').tap()
     expect(loc('.q-side')).to_be_visible()
     assert key()==b and stored(b)==kept and materials()==lines
-    tap('[data-mode=pack]')
-    expect(ui.p.locator('#qPackView article').filter(has_text='Konsol 100 cm').locator('dd')).to_have_text(['40','9','31'])
+    expect(loc('#qPackView,#qSurplus,[data-mode]')).to_have_count(0)
+    assert lines['Konsol 100 cm']==40 and stored(b)[1]['quickPacked'][0]['qty']==9
     for link in (direct,old):
         ui.p=page(ctx,link)
         overview(1)
