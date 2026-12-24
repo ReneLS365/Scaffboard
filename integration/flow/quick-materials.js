@@ -29,9 +29,9 @@ function quickMaterials(side){
     for(const level of levels.slice(1))add('frame:2000','Ramme 2 m',{...at,level:level.id});
     if(top.role==='work'&&side.job==='facade'){
       const end=i===0||i===bays.length;
-      const label=end?'Ende-G':row.hoist?'Hejseramme 2 m':'L-rør';
+      const label=end?'Ende-G':row.hoist?'Hejseramme-top 2 m':'L-rør';
       add(end?'end-g':row.hoist?'hoist:2000':'l-tube',label,{...at,level:top.id});
-    }else if(row.hoist)add('hoist:2000','Hejseramme 2 m',{...at,level:top.id});
+    }else if(row.hoist)add('hoist:2000','Hejseramme-top 2 m',{...at,level:top.id});
   }
   for(const [j,l] of levels.entries()){
     const work=l.role==='work',supports=new Map();
@@ -49,6 +49,7 @@ function quickMaterials(side){
       add('eye-screw','Øjeskrue',at,a.qty);
     }
     for(const [i,b] of bays.entries()){
+      if(l.omitted?.includes(b.id))continue;
       const at={bay:b.id,level:l.id};
       const parts=l.parts.filter(p=>p.bay===b.id);
       const get=kind=>parts.find(p=>p.kind===kind);
@@ -128,8 +129,9 @@ function quickMaterials(side){
     if(work&&side.job==='facade'){
       for(const i of [0,bays.length]){
         const end={row:rows[i].id,position:i+1,level:l.id};
-        if(l!==top)add('cross:single','Enkelt tværgelænder',end,2);
         const bay=bays[i===0?0:i-1].id;
+        if(l.omitted?.includes(bay))continue;
+        if(l!==top)add('cross:single','Enkelt tværgelænder',end,2);
         const deck=consoleDecks.get(bay);
         if(deck===null){
           const field=i===0?'Fag 1':'Fag '+i;
