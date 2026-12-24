@@ -50,8 +50,7 @@ function checkedQuickSide(side,ids){
     throw Error('Ugyldig længde eller dørposition.');
   if(side.frames!=null&&(!Array.isArray(side.frames)||side.frames.length!==side.bays.length+1||
      side.frames.some((row,i)=>!unique(row?.id)||!['','66','80'].includes(row.start)||
-       typeof row.hoist!=='boolean'||row.hoist&&(i===0||i===side.bays.length))||
-     side.frames.filter(row=>row.hoist).length>1))
+       typeof row.hoist!=='boolean'||row.hoist&&(i===0||i===side.bays.length))))
     throw Error('Ugyldige rammerækker.');
   const bays=new Set(side.bays.map(b=>b.id));
   for(const [i,l] of side.levels.entries()){
@@ -62,9 +61,12 @@ function checkedQuickSide(side,ids){
     if(a!=null&&(!unique(a.id)||!Number.isSafeInteger(a.qty)||a.qty<1||a.qty>1000||
        a.catalogId!==null&&!profile.anchors.includes(a.catalogId)))
       throw Error('Ugyldige registrerede rørankre.');
+    if(l.omitted!==undefined&&(!Array.isArray(l.omitted)||l.omitted.length>bays.size||
+       l.omitted.some(id=>!bays.has(id))||new Set(l.omitted).size!==l.omitted.length))
+      throw Error('Ugyldige fjernede felter.');
     const slots=new Set();
     for(const part of l.parts){
-      if(!unique(part?.id)||!bays.has(part.bay)||!['brace','ladder','console','swap'].includes(part.kind))
+      if(!unique(part?.id)||!bays.has(part.bay)||l.omitted?.includes(part.bay)||!['brace','ladder','console','swap'].includes(part.kind))
         throw Error('Ugyldigt delvalg.');
       // A swap with no replacement field is a saved two-deck choice.
       if(part.kind==='swap'&&part.replacement!==undefined&&!['claw','none'].includes(part.replacement))

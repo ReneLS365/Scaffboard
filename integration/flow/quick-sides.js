@@ -33,6 +33,7 @@ function copyQuickSide(source,name){
   for(const row of copy.frames||[])row.id=quickId();
   for(const l of copy.levels){
     l.id=quickId();
+    if(l.omitted)l.omitted=l.omitted.map(id=>bays.get(id));
     if(l.anchors)l.anchors.id=quickId();
     for(const p of l.parts){
       p.id=quickId();

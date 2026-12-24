@@ -20,7 +20,7 @@ EXPECTED = {
     'Fodspark 3 m': 15, 'Fodspark 2 m': 9,
     'Bunddiagonal · variant uafklaret': 1, 'Diagonaler 203': 4,
     'Enkelt tværgelænder': 16, 'Dobbelt tværgelænder': 10,
-    'Ende-G': 2, 'L-rør': 3, 'Hejseramme 2 m': 1,
+    'Ende-G': 2, 'L-rør': 3, 'Hejseramme-top 2 m': 1,
     'Røranker': 24, 'Retvinklet kobling': 24,
     'Rawlplug': 24, 'Øjeskrue': 24,
 }
@@ -190,7 +190,8 @@ def exercise():
     tap('#qExtras summary')
     for i, start in enumerate(['66','80','66','66','80','66']):
         loc(f'[data-start="{i}"]').select_option(start)
-    loc('#qHoist').select_option('2')
+    tap('[data-hoist="2"]')
+    expect(loc('[data-hoist="2"]')).to_have_attribute('aria-pressed','true')
     save()
     # A door marker is not a deck replacement. There are no implicit anchors.
     before = materials()
