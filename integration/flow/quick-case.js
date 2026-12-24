@@ -77,6 +77,26 @@ function checkedQuickSide(side,ids){
       slots.add(slot);
     }
   }
+  if(side.gates!==undefined){
+    const [base,above]=side.levels,used=new Set();
+    if(!Array.isArray(side.gates)||side.gates.length>bays.size)
+      throw Error('Ugyldige portåbninger.');
+    for(const gate of side.gates){
+      if(!unique(gate?.id)||!above||gate.level!==base.id||
+         ![6000,8000].includes(gate.length)||!Array.isArray(gate.bays)||
+         !gate.bays.length||gate.bays.length>bays.size)
+        throw Error('Ugyldig port, etage eller dragerlængde.');
+      const positions=[];
+      for(const id of gate.bays){
+        if(!base.omitted?.includes(id)||above.omitted?.includes(id)||used.has(id))
+          throw Error('Porten kræver egne fjernede bundfelter med en etage over.');
+        used.add(id);
+        positions.push(side.bays.findIndex(b=>b.id===id));
+      }
+      if(Math.max(...positions)-Math.min(...positions)+1!==positions.length)
+        throw Error('Portens fag skal hænge sammen.');
+    }
+  }
   return structuredClone(side);
 }
 Object.assign(window.caseEngine,{

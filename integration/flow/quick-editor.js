@@ -54,6 +54,7 @@ function editQuick(dialog,side,index,copied=false){
     </div>
     <small id="qGridHint"></small>
     <div id="qBoard"></div>
+    <div id="qGates"></div>
     <div id="qSkipped" role="status"></div>
     <div id="qStatus" aria-live="polite"></div>
     <div id="qPanel"></div>
@@ -78,11 +79,12 @@ function editQuick(dialog,side,index,copied=false){
       const cells=bays.map((b,i)=>{
         const parts=l.parts.filter(p=>p.bay===b.id);
         const missing=l.omitted?.includes(b.id);
+        const gate=j===0&&gateAt(b.id);
         const pressed=multi?selected.has(j*bays.length+i):bi===i&&li===j;
-        const label=[`Fag ${i+1}, etage ${j+1}${missing?", fjernet":""}`,...parts.map(quickPartName)].join(', ');
+        const label=[`Fag ${i+1}, etage ${j+1}${gate?", "+quickGateLabel(side,gate):missing?", fjernet":""}`,...parts.map(quickPartName)].join(', ');
         const mark=j===0&&door?.i===i;
-        return `<button data-col="${i}" data-row="${j}" aria-label="${esc(label)}" aria-pressed="${pressed}" class="${missing?'q-missing':''}">
-          ${missing?'×':''}
+        return `<button data-col="${i}" data-row="${j}" aria-label="${esc(label)}" aria-pressed="${pressed}" class="${gate?'q-gate':missing?'q-missing':''}">
+          ${gate?`Port ${side.gates.indexOf(gate)+1}<br>${gate.length/1000} m`:missing?'×':''}
           ${parts.map(p=>quickIcon(p.kind)).join('')}
           ${mark?`<i class="q-door" style="left:${door.offset}%"></i>`:''}
         </button>`;
@@ -106,6 +108,9 @@ function editQuick(dialog,side,index,copied=false){
     board.innerHTML=`<div class="q-grid" style="grid-template-columns:52px ${widths}">
       ${topRow}<span>m</span>${bays.map((b,i)=>`<button class="q-handle" data-col="${i}" aria-label="Fag ${i+1}, ${fmt(b.length/1000)} m" aria-pressed="${!multi&&i===bi}">${fmt(b.length/1000)}</button>`).join('')}
       ${rows.reverse().join('')}</div>`;
+    $('qGates').innerHTML=!proposed&&side.gates?.length?`
+      ${side.gates.map((gate,i)=>`<button data-edit-gate="${i}">${quickGateLabel(side,gate)} · ${gate.length/1000} m · Ret</button>`).join('')}
+      <small>${quickGateReminder}</small>`:'';
     $('qStatus').innerHTML=quickWarning(door)+`<small>${doorText()}</small><small>A · Arbejdsetage &nbsp; M · Montagelag</small>`;
     for(const level of levels){
       const ladder=level.parts.find(p=>p.kind==='ladder');
@@ -140,7 +145,9 @@ function editQuick(dialog,side,index,copied=false){
     if(l.omitted?.includes(current().id)){
       const bar=panel.firstElementChild;
       panel.replaceChildren(bar);
-      panel.insertAdjacentHTML('beforeend','<small>Feltet er fjernet.</small><button id="qReinstate">Genskab felt</button>');
+      const gate=li===0&&gateAt(current().id);
+      panel.insertAdjacentHTML('beforeend',`<small>${gate?'Feltet indgår i '+quickGateLabel(side,gate):'Feltet er fjernet.'}</small>
+        <button id="qReinstate">Genskab felt</button>`);
     }else $('qScope').value=scope;
     drawChoices(l);
   }
@@ -180,9 +187,12 @@ function editQuick(dialog,side,index,copied=false){
       </div>
       <div class="q-pair">
         <button data-batch="door" id="qDoorStart">Dør</button>
-        <button data-batch="remove" class="danger">Fjern felter</button>
+        <button data-batch="gate">Lav portåbning</button>
       </div>
-      ${levels.some(l=>l.omitted?.length)?'<button data-batch="restore">Genskab tomme felter</button>':''}`;
+      <div class="q-pair">
+        <button data-batch="remove" class="danger">Fjern felter</button>
+        ${levels.some(l=>l.omitted?.length)?'<button data-batch="restore">Genskab tomme felter</button>':''}
+      </div>`;
     updateSelection();
   }
   function doorBlock({missing,parts,l}){
@@ -194,7 +204,104 @@ function editQuick(dialog,side,index,copied=false){
     $('qSkipped').textContent=messages.length?
       $('qName').value+' · Sprunget over\n'+messages.join('\n'):'';
   }
+  function gateAt(bay){
+    return side.gates?.find(g=>g.bays.includes(bay));
+  }
+  function rejectGate(reason){
+    $('qSkipped').textContent=reason;
+    $('qSkipped').scrollIntoView({block:'nearest'});
+  }
+  function startGate(cells){
+    if(!cells.length||cells.some(c=>c.j!==0))
+      return rejectGate('Vælg kun felter på nederste etage til porten.');
+    if(!levels[1])return rejectGate('Porten kræver en etage over bundfelterne.');
+    cells.sort((a,b)=>a.i-b.i);
+    for(const c of cells){
+      const gate=gateAt(c.b.id);
+      if(gate)return rejectGate(c.place+' overlapper en eksisterende port. Vælg andre felter.');
+      if(c.missing)return rejectGate(c.place+' er allerede fjernet. Genskab feltet først.');
+      if(levels[1].omitted?.includes(c.b.id))return rejectGate(c.place+' mangler feltet på etagen over.');
+      const conflict=c.parts.find(p=>p.kind==='swap'||p.kind==='ladder');
+      if(conflict)return rejectGate(c.place+' · '+quickPartName(conflict)+' skal fjernes først.');
+    }
+    if(cells.at(-1).i-cells[0].i+1!==cells.length)
+      return rejectGate('Vælg sammenhængende bundfelter uden mellemrum.');
+    const draft=structuredClone(levels);
+    for(const c of cells)omitCell(draft[c.j],c.b.id);
+    chooseGate({id:quickId(),level:levels[0].id,bays:cells.map(c=>c.b.id)},draft);
+  }
+  function chooseGate(gate,draft=levels){
+    const editing=gate.length!=null;
+    const prompt=document.createElement('dialog');
+    prompt.id='qGateDialog';
+    prompt.className='q-confirm';
+    prompt.setAttribute('aria-labelledby','qGateTitle');
+    const positions=quickGatePositions(side.bays,gate);
+    prompt.innerHTML=`<h3 id="qGateTitle">${editing?'Ret portåbning':'Lav portåbning'}</h3>
+      <p>Etage 1 · Fag ${positions.join(', ')}</p>
+      ${editing?'<small>Valgt nu · '+quickBeamLabel(gate.length)+'</small>':''}
+      <strong>Vælg drager</strong>
+      ${[6000,8000].map(mm=>`<button data-beam="${mm}" aria-pressed="${mm===gate.length}">${quickBeamLabel(mm)}</button>`).join('')}
+      <div id="qGatePreview" aria-live="polite"></div>
+      <small>${quickGateReminder}. Ingen montagegodkendelse.</small>
+      <button id="qGateApply" class="primary" disabled>Anvend ændring</button>
+      <button id="qGateCancel">Annullér</button>`;
+    dialog.append(prompt);
+    let next;
+    prompt.onclose=()=>prompt.remove();
+    prompt.onclick=e=>{
+      e.stopPropagation();
+      const btn=e.target.closest('button');
+      if(!btn)return;
+      if(btn.id==='qGateCancel')return prompt.close();
+      if(btn.id==='qGateApply'){
+        prompt.close();
+        commitFields(draft,[],next);
+        return;
+      }
+      const length=Number(btn.dataset.beam);
+      for(const option of prompt.querySelectorAll('[data-beam]'))
+        option.setAttribute('aria-pressed',option===btn);
+      const changed=length!==gate.length;
+      prompt.querySelector('#qGateApply').disabled=!changed;
+      const preview=prompt.querySelector('#qGatePreview');
+      if(!changed){
+        preview.textContent='Valget er uændret.';
+        return;
+      }
+      const entry={...gate,length};
+      next=editing?side.gates.map(g=>g===gate?entry:g):[...(side.gates||[]),entry];
+      // Compare whole-side counts so shared supports stay in the preview.
+      const before=quickMaterials(side).lines;
+      const after=quickMaterials({...side,levels:draft,gates:next}).lines;
+      function delta(a,b){
+        const counts=new Map(b.map(line=>[line.key,line.qty]));
+        const changes=[];
+        for(const {key,label,qty} of a){
+          const n=qty-(counts.get(key)||0);
+          if(n>0)changes.push(n+' × '+esc(label));
+        }
+        return changes.join('<br>')||'Ingen dele';
+      }
+      preview.innerHTML=`<p><b>Før · udgår</b><br>${delta(before,after)}</p>
+        <p><b>Efter · tilføjes</b><br>${delta(after,before)}<br>Én inderst og én yderst.</p>
+        <small>${editing?'Portens felter bevares.':'Bundfelterne og deres tilvalg fjernes. Etagen over bevares.'}</small>`;
+    };
+    prompt.showModal();
+  }
+  function omitCell(level,bay){
+    level.parts=level.parts.filter(p=>p.bay!==bay);
+    (level.omitted??=[]).push(bay);
+  }
   function batch(action,cells=[...selected.values()].map(({i,j})=>cell(i,j))){
+    if(action==='gate')return startGate(cells);
+    if(action==='restore'||action==='remove'){
+      const protectedRow=action==='restore'?0:1;
+      const blocked=cells.find(c=>c.j===protectedRow&&gateAt(c.b.id));
+      if(blocked)return rejectGate(blocked.place+(action==='restore'?
+        ' indgår i en port og kan ikke genskabes separat.':
+        ' ligger over en port og kan ikke fjernes.'));
+    }
     const skipped=[],valid=[];
     for(const c of cells){
       let reason='';
@@ -216,8 +323,7 @@ function editQuick(dialog,side,index,copied=false){
     for(const {j,b,place} of valid){
       const l=draft[j],bay=b.id;
       if(action==='remove'){
-        l.parts=l.parts.filter(p=>p.bay!==bay);
-        (l.omitted??=[]).push(bay);
+        omitCell(l,bay);
       }else if(action==='restore'){
         l.omitted=l.omitted.filter(id=>id!==bay);
         if(!l.omitted.length)delete l.omitted;
@@ -246,8 +352,9 @@ function editQuick(dialog,side,index,copied=false){
       prompt.showModal();
     }else commitFields(draft,skipped);
   }
-  // Record only cell data. Row settings and level-wide choices stay independent.
-  function commitFields(draft,skipped=[]){
+  // A gate and its omitted fields are one edit. Row settings stay independent.
+  function commitFields(draft,skipped=[],gates=side.gates){
+    const previous=side.gates;
     const before=[];
     function assign(l,{parts,omitted}){
       l.parts=parts;
@@ -260,8 +367,13 @@ function editQuick(dialog,side,index,copied=false){
       before.push({l,parts:l.parts,omitted:l.omitted});
       assign(l,next);
     });
-    if(before.length){
-      history.push({bi,li,undo:()=>before.forEach(saved=>assign(saved.l,saved))});
+    if(before.length||gates!==previous){
+      if(gates!==previous)side.gates=gates;
+      history.push({bi,li,undo(){
+        before.forEach(saved=>assign(saved.l,saved));
+        if(previous)side.gates=previous;
+        else delete side.gates;
+      }});
       selected.clear();
       draw();
     }
@@ -425,7 +537,14 @@ function editQuick(dialog,side,index,copied=false){
     draw();
     panel.scrollIntoView({block:'nearest'});
   }
+  function splitGate(){
+    return side.gates?.find(g=>{
+      const positions=quickGatePositions(proposed,g);
+      return positions.at(-1)-positions[0]+1!==positions.length;
+    });
+  }
   function showOrder(){
+    const split=splitGate();
     const dest=proposed.indexOf(current());
     function order(bays){
       return bays.map(b=>b===current()?`<mark>${fmt(b.length/1000)}</mark>`:fmt(b.length/1000)).join(' + ')+' m';
@@ -436,7 +555,8 @@ function editQuick(dialog,side,index,copied=false){
       <p>Før · ${order(side.bays)}<br>Efter · ${order(proposed)}</p>
       <strong>I alt ${quickMetres(total)}</strong><small>${doorText()}</small>
       ${quickWarning(quickDoor(side,proposed))}
-      <div class="q-pair"><button id="qBack">Annullér flyt</button><button class="primary" id="qAccept" ${dest===bi?'disabled':''}>Acceptér</button></div>`;
+      ${split?'<div class="q-warning">Flytningen vil splitte '+quickGateLabel(side,split)+'. Vælg en anden plads.</div>':''}
+      <div class="q-pair"><button id="qBack">Annullér flyt</button><button class="primary" id="qAccept" ${split||dest===bi?'disabled':''}>Acceptér</button></div>`;
   }
   dialog.onchange=e=>{
     const el=e.target,l=levels[li];
@@ -474,6 +594,7 @@ function editQuick(dialog,side,index,copied=false){
     const {col,row,role,part,hoist}=btn.dataset;
     if(btn.dataset.batch)return batch(btn.dataset.batch);
     report([]);
+    if(btn.dataset.editGate!=null)return chooseGate(side.gates[+btn.dataset.editGate]);
     if(hoist!=null){
       toggleHoist(+hoist);
       draw();
@@ -528,6 +649,7 @@ function editQuick(dialog,side,index,copied=false){
       case 'qMove':moveTo(bi);return;
       case 'qBack':proposed=null;break;
       case 'qAccept':
+        if(splitGate())return;
         history.push({bays:side.bays,bi});
         bi=proposed.indexOf(current());
         side.bays=proposed;

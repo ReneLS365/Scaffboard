@@ -40,6 +40,11 @@ function copyQuickSide(source,name){
       p.bay=bays.get(p.bay);
     }
   }
+  for(const gate of copy.gates||[]){
+    gate.id=quickId();
+    gate.level=copy.levels[0].id;
+    gate.bays=gate.bays.map(id=>bays.get(id));
+  }
   return copy;
 }
 
