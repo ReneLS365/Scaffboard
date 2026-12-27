@@ -48,7 +48,8 @@ function editQuick(dialog,side,index,copied=false){
       <select id="qJob" aria-label="Opgave og etagetyper"><option value="roof">Tagudskiftning</option><option value="facade">Omfugning</option></select>
       <button id="qMinus" aria-label="Zoom ud">−</button><button id="qPlus" aria-label="Zoom ind">+</button>
     </div>
-    <div class="q-bar">
+    <div class="q-bar q-view-tools">
+      <button id="qFull">Vis hele siden</button>
       <button id="qMulti" aria-pressed="false">Markér flere</button>
       <strong id="qCount" role="status" hidden></strong><button id="qClear" hidden>Ryd</button>
     </div>
@@ -99,7 +100,7 @@ function editQuick(dialog,side,index,copied=false){
         ${multi||(!eligible&&!on)?'disabled':''}>${on?'✓':'+'}${i+1}</button>`;
     }).join('')}`:'';
     $('qMulti').setAttribute('aria-pressed',multi);
-    $('qMulti').disabled=!!proposed;
+    $('qFull').disabled=$('qMulti').disabled=!!proposed;
     $('qClear').hidden=$('qCount').hidden=!multi;
     $('qMoveHint').hidden=multi;
     $('qGridHint').textContent=multi?'Tryk eller stryg i felterne. Rul på målene.':
@@ -592,6 +593,7 @@ function editQuick(dialog,side,index,copied=false){
     const btn=e.target.closest('button');
     if(!btn||btn.type==='submit'&&btn.form)return;
     const {col,row,role,part,hoist}=btn.dataset;
+    if(btn.id==='qFull')return quickOverview(dialog,[side],false,$('qName').value.trim(),multi?selected:null);
     if(btn.dataset.batch)return batch(btn.dataset.batch);
     report([]);
     if(btn.dataset.editGate!=null)return chooseGate(side.gates[+btn.dataset.editGate]);
@@ -692,7 +694,11 @@ function editQuick(dialog,side,index,copied=false){
     selected=stroke.before;
     stroke=null;
     ignoreClick=true;
-    draw();
+    for(const btn of board.querySelectorAll('[data-row]')){
+      const key=Number(btn.dataset.row)*side.bays.length+Number(btn.dataset.col);
+      btn.setAttribute('aria-pressed',selected.has(key));
+    }
+    updateSelection();
   }
   // Outside selection mode only a stationary long press starts a reorder.
   let press=null,ignoreClick=false;
@@ -740,7 +746,21 @@ function editQuick(dialog,side,index,copied=false){
     press.dest=cell?+cell.dataset.col:null;
     if(cell)board.querySelectorAll(`[data-col="${press.dest}"]`).forEach(b=>b.classList.add('q-drop'));
   };
-  board.onpointercancel=()=>{cancelStroke();reset();};
+  function interrupt(){
+    ignoreClick=true;
+    cancelStroke();
+    reset();
+  }
+  // The second finger can land outside the grid, before native pinch takes over.
+  dialog.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary&&(stroke||press))interrupt();
+  },true);
+  board.onpointercancel=interrupt;
+  board.onlostpointercapture=e=>{
+    // A held cell transfers capture to the board when the drag starts.
+    if(board.hasPointerCapture(e.pointerId))return;
+    if(e.pointerId===stroke?.id||e.pointerId===press?.id)interrupt();
+  };
   board.onpointerup=e=>{
     if(multi){
       if(stroke?.id===e.pointerId){
