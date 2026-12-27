@@ -279,7 +279,7 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #qSideError:empty{display:none}
 .q-deleted{padding:10px;margin:8px 0;background:#f9eace;border-radius:10px;overflow-wrap:anywhere}
 .q-deleted button{display:block;margin-top:6px}
-#flowRoot #quickSketch .q-name{display:grid;grid-template-columns:auto 1fr;align-items:center;position:sticky;top:0;z-index:4;padding:8px 0;background:#f3f5f1}
+#flowRoot #quickSketch .q-name{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:8px 0;background:#f3f5f1}
 #quickSketch.q-edit{scroll-padding-top:62px}
 #flowRoot #qName{font-size:16px}
 #flowRoot #qLines .q-from{background:#edf5f0;padding:6px 9px;border-radius:8px;overflow-wrap:anywhere}
@@ -373,3 +373,9 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
   #qOverview>.q-front{grid-area:2/1/4/2}
   #qOverview .q-legend{max-height:100%;min-height:0}
 }
+
+#quickSketch .q-editor-head{position:sticky;top:0;z-index:4;background:#f3f5f1;padding:4px 0}
+#quickSketch.q-picking .q-view-tools,#quickSketch.q-picking #qJob{display:none}
+#flowRoot .q-grid [data-focus=true],#flowRoot .q-grid [data-source=true]{outline:3px solid #164c70;outline-offset:-3px}
+#flowRoot .q-grid [data-target=true]{border:2px dashed #087457;background:#e6f7ed}
+#flowRoot #qMulti[aria-pressed=true]{background:#164c70;color:white}
