@@ -190,7 +190,7 @@ def exercise():
     tap('#qDoorForm button')
     tap('#qExtras summary')
     for i, start in enumerate(['66','80','66','66','80','66']):
-        loc(f'[data-start="{i}"]').select_option(start)
+        ui.p.locator('[data-start]').nth(i).select_option(start)
     tap('[data-hoist="2"]')
     expect(loc('[data-hoist="2"]')).to_have_attribute('aria-pressed','true')
     save()

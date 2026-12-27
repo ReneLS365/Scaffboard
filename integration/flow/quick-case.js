@@ -23,6 +23,14 @@ function checkedQuick(value){
   }
   return checkedQuickSide(value,ids);
 }
+// Nominal manual choices only. Retain the two original storage keys.
+const quickStarts=new Map();
+for(const height of [66,80,100,150]){
+  for(const insert of [15,25,0]){
+    const key=height===66&&insert===25?'66':height===80&&!insert?'80':height+'-'+insert;
+    quickStarts.set(key,height+' cm '+(insert?'med '+insert+' cm indstik':'uden indstik'));
+  }
+}
 function checkedQuickSide(side,ids){
   function unique(id){
     if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||ids.has(id))return false;
@@ -49,7 +57,7 @@ function checkedQuickSide(side,ids){
      (side.door!=null&&(!Number.isInteger(side.door)||side.door<0||side.door>total)))
     throw Error('Ugyldig længde eller dørposition.');
   if(side.frames!=null&&(!Array.isArray(side.frames)||side.frames.length!==side.bays.length+1||
-     side.frames.some((row,i)=>!unique(row?.id)||!['','66','80'].includes(row.start)||
+     side.frames.some((row,i)=>!unique(row?.id)||(row.start!==''&&!quickStarts.has(row.start))||
        typeof row.hoist!=='boolean'||row.hoist&&(i===0||i===side.bays.length))))
     throw Error('Ugyldige rammerækker.');
   const bays=new Set(side.bays.map(b=>b.id)),accessIds=new Set();
@@ -105,6 +113,7 @@ function checkedQuickSide(side,ids){
   return structuredClone(side);
 }
 Object.assign(window.caseEngine,{
+  quickStartChoices:()=>new Map(quickStarts),
   quickRead:()=>structuredClone(quickSide),
   quickPackedRead:()=>structuredClone(quickPacked),
   quickWrite(value,packed=quickPacked){
