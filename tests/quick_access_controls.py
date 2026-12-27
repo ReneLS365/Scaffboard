@@ -13,6 +13,7 @@ def add_ladder():
 
 
 def move_ladder(target):
-    loc('#qAccessBay').select_option(index=target)
     tap('#qAccessMove')
+    level=loc('[data-source=true]').get_attribute('data-row')
+    tap(f'[data-row="{level}"][data-col="{target}"]')
     apply_access()

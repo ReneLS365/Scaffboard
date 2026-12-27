@@ -138,7 +138,7 @@ def all_variants():
     bulk('66-15',apply=False)
     expect(loc('#qUndo')).to_be_disabled()
     bulk('66-15',shot='66-15')
-    tap('#qStartUndo')
+    tap('#qUndo')
     assert rows()==initial
     save()
     assert snapshot()['quick']==side  # Undo must not create frame records.
@@ -222,7 +222,7 @@ def exercise():
     edit(1)
     rid=copy['frames'][2]['id']
     loc(f'[data-start="{rid}"]').select_option('66')
-    tap('#qStartUndo')
+    tap('#qUndo')
     save()
     assert snapshot()['quick']['sides']==[side,copy]
     assert snapshot()['quickPacked']==STOCK

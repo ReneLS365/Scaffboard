@@ -119,21 +119,30 @@ def create():
     assert first!=second
     for level in original['levels']:
         assert [(p['accessId'],p['bay']) for p in level['parts']]==[(first,'b0'),(second,'b1')]
-    materials((3,3,0),(0,0,3),trace=True)
+    initial_counts=materials((3,3,0),(0,0,3),trace=True)
     ok(f'{width}px · two routes, hatch 3/3/0, loose 6, full 0/0/3, six sources and clipboard')
     edit()
     cell(1,3)
-    tap('[data-part=ladder]')
+    expect(loc('[data-part=ladder]')).to_have_count(0)
+    tap('#qMulti')
+    cell(1,3)
+    tap('[data-batch=ladder]')
     expect(loc('#qAccessApply')).to_be_disabled()
     expect(loc('#qAccessDialog')).to_contain_text('allerede en stige')
     cancel()
-    loc('#qAccessBay').select_option(index=1)
+    tap('#qMulti')
     tap('#qAccessMove')
-    expect(loc('#qAccessApply')).to_be_disabled()
-    expect(loc('#qAccessDialog')).to_contain_text('Opgang 2')
-    cancel()
-    loc('#qAccessBay').select_option(index=2)
+    expect(ui.p.locator('[data-target=true]')).to_have_count(1)
+    expect(loc('[data-row="2"][data-col="2"]')).to_have_attribute('data-target','true')
+    cell(2,3)
+    expect(loc('#qStepHint')).to_contain_text('Opgang 2')
+    expect(loc('#qAccessApply')).to_have_count(0)
+    cell(3,1)
+    expect(loc('#qStepHint')).to_contain_text('etage 3')
+    tap('#qStopStep')
+    expect(loc('#qUndo')).to_be_disabled()
     tap('#qAccessMove')
+    cell(3,3)
     expect(loc('#qAccessDialog')).to_contain_text('Etage 3 · Fag 1 → Fag 3')
     capture('move')
     cancel()
@@ -148,6 +157,10 @@ def create():
     expect(loc('[data-col="0"][data-row="2"] .ladder')).to_be_visible()
     expect(loc('[data-col="2"][data-row="2"] .ladder')).to_have_count(0)
     expect(loc('#qUndo')).to_be_disabled()
+    save()
+    assert snapshot()['quick']==original and materials((3,3,0),(0,0,3))==initial_counts
+    edit()
+    cell(1,3)
     move_ladder(2)
     save()
     original['levels'][2]['parts'][0]['bay']='b2'
@@ -209,6 +222,60 @@ def copy_side(original):
     assert steps(result['quick']['sides'][1])==[p for p in steps(b) if p['bay']==b['bays'][1]['id']]
     assert result['quickPacked']==[dict(key='ladder',label='Løs stige',qty=3)]
     return result,materials((2,6,1),(4,0,5))
+
+
+def blocked_grid_targets():
+    side=fixture([3000]*6)
+    bottom=side['levels'][0]
+    bottom['omitted']=['b3','b4']
+    bottom['parts']=[dict(kind='ladder',id='first',bay='b0',accessId='route-a'),
+                     dict(kind='ladder',id='second',bay='b1',accessId='route-b'),
+                     dict(kind='swap',id='door',bay='b2',replacement='claw')]
+    side['gates']=[dict(id='gate',level='l0',bays=['b3'],length=6000)]
+    seed(side)
+    edit()
+    tap('[data-hoist="1"]')
+    expect(loc('#qPanel')).to_contain_text('Rammerække 2')
+    expect(loc('#qPanel [data-start]')).to_be_visible()
+    expect(loc('#qMove')).to_have_count(0)
+    loc('#qPanel [data-start]').select_option('66')
+    tap('#qUndo')
+    expect(loc('#qPanel [data-start]')).to_have_value('')
+    tap('#qUndo')
+    expect(loc('#qUndo')).to_be_disabled()
+    tap('#qMulti')
+    expect(loc('#qPanel')).to_be_hidden()
+    cell(1)
+    expect(loc('[data-batch=brace]')).to_be_visible()
+    tap('#qMulti')
+    cell(1)
+    tap('#qAccessMove')
+    target=loc('[data-target=true]')
+    expect(target).to_have_count(1)
+    expect(target).to_have_attribute('data-col','5')
+    for bay,reason in [(2,'Opgang 2'),(3,'dørvalg'),(4,'port'),(5,'fjernet')]:
+        cell(bay)
+        expect(loc('#qStepHint')).to_contain_text(reason)
+        expect(loc('#qAccessDialog')).to_have_count(0)
+    tap('#qPlus')
+    tap('#qMinus')
+    target.scroll_into_view_if_needed()
+    box=target.bounding_box()
+    point=dict(x=box['x']+box['width']/2,y=box['y']+box['height']/2)
+    session=ui.p.context.new_cdp_session(ui.p)
+    for event,points in [('touchStart',[point]),('touchMove',[{**point,'y':point['y']-25}]),
+                         ('touchCancel',[])]:
+        session.send('Input.dispatchTouchEvent',dict(type=event,touchPoints=points))
+    session.detach()
+    expect(loc('#qAccessDialog')).to_have_count(0)
+    expect(loc('[data-source=true]')).to_have_attribute('data-col','0')
+    target.tap()
+    expect(loc('#qAccessDialog')).to_contain_text('Fag 1 → Fag 6')
+    cancel()
+    expect(loc('#qUndo')).to_be_disabled()
+    save()
+    assert snapshot()['quick']==side
+    ok(f'{width}px · only valid grid target highlighted, other ladder/door/gate/omission rejected, zoom and interrupted touch preserved both steps')
 
 
 def conflicts():
@@ -318,6 +385,7 @@ with sync_playwright() as pw:
         with TemporaryDirectory() as profile:
             ctx = launch(pw,profile)
             legacy()
+            blocked_grid_targets()
             conflicts()
             original = create()
             final,totals = copy_side(original)
