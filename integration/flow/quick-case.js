@@ -52,7 +52,7 @@ function checkedQuickSide(side,ids){
      side.frames.some((row,i)=>!unique(row?.id)||!['','66','80'].includes(row.start)||
        typeof row.hoist!=='boolean'||row.hoist&&(i===0||i===side.bays.length))))
     throw Error('Ugyldige rammerækker.');
-  const bays=new Set(side.bays.map(b=>b.id));
+  const bays=new Set(side.bays.map(b=>b.id)),accessIds=new Set();
   for(const [i,l] of side.levels.entries()){
     if(!unique(l?.id)||!mm(l.height,100000)||l.height!==side.levels[0].height+i*2000||
        !['work','assembly'].includes(l.role)||!Array.isArray(l.parts)||l.parts.length>4*bays.size)
@@ -71,7 +71,12 @@ function checkedQuickSide(side,ids){
       // A swap with no replacement field is a saved two-deck choice.
       if(part.kind==='swap'&&part.replacement!==undefined&&!['claw','none'].includes(part.replacement))
         throw Error('Ugyldigt dørvalg.');
-      const slot=part.kind==='ladder'?'ladder':part.kind+':'+part.bay;
+      if(part.accessId!==undefined){
+        if(part.kind!=='ladder'||!accessIds.has(part.accessId)&&!unique(part.accessId))
+          throw Error('Ugyldig stigeopgang.');
+        accessIds.add(part.accessId);
+      }
+      const slot=part.kind+':'+part.bay;
       if(slots.has(slot)||part.kind==='console'&&!/^Konsol\s/.test(catalogPart(part.catalogId)?.label))
         throw Error('Ugyldig kombination.');
       slots.add(slot);

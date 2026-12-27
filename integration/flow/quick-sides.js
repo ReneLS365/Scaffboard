@@ -22,7 +22,7 @@ function availableQuickName(sides,source){
   return prefix+' '+i;
 }
 function copyQuickSide(source,name){
-  const copy=structuredClone(source),bays=new Map();
+  const copy=structuredClone(source),bays=new Map(),accessIds=new Map();
   copy.id=quickId();
   copy.name=name;
   for(const b of copy.bays){
@@ -38,6 +38,10 @@ function copyQuickSide(source,name){
     for(const p of l.parts){
       p.id=quickId();
       p.bay=bays.get(p.bay);
+      if(p.accessId){
+        if(!accessIds.has(p.accessId))accessIds.set(p.accessId,quickId());
+        p.accessId=accessIds.get(p.accessId);
+      }
     }
   }
   for(const gate of copy.gates||[]){

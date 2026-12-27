@@ -229,6 +229,8 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #qPanel .q-bar strong{font-size:14px}
 #qPanel .q-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
 #flowRoot #qPanel .q-pair button,#flowRoot #qPanel select{padding:5px;font-size:15px}
+#flowRoot .q-grid .q-route{position:absolute;right:2px;bottom:2px;color:white;background:#1b5083;font-size:12px;padding:1px 4px;border-radius:6px;pointer-events:none}
+#qPanel .q-access{border-left:4px solid #1b5083;padding:6px 8px;background:#edf5fc;border-radius:6px;margin:6px 0}
 #qPanel mark{background:#ffdf92;padding:2px 4px;font-weight:bold}
 #qPanel .q-pair button svg{margin-right:4px}
 #qPanel #qApply{background:#e1ebe4}

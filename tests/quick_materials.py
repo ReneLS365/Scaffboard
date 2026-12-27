@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import mobile as ui
+from quick_access_controls import add_ladder, move_ladder
 from mobile import (eng, expect, layout, loc, ok, ready, saved, sync_playwright,
                     tap, url)
 from runtime import CHROMIUM
@@ -180,10 +181,10 @@ def exercise():
     loc('#qConsole').select_option(label='Konsol 70 cm')
     tap('#qApply')
     cell(3, 1)
-    tap('[data-part=ladder]')
+    add_ladder()
     tap('#qOne')
-    cell(4, 5)
-    tap('[data-part=ladder]')
+    cell(3, 5)
+    move_ladder(3)
     tap('#qPoint summary')
     loc('#qDoor').fill('10')
     tap('#qDoorForm button')
@@ -317,6 +318,17 @@ def cases():
     tap('#qExtras summary')
     door('keep',wide=True)
     tap('[data-part=ladder]')
+    expect(loc('#qAccessDialog')).to_contain_text('Konflikt med dørvalg')
+    expect(loc('#qAccessApply')).to_be_disabled()
+    tap('#qAccessCancel')
+    save()
+    # Older saved conflicts must remain readable even though new ones are blocked.
+    old=snapshot()['quick']
+    assert {p['kind'] for p in old['levels'][0]['parts']}=={'console','swap'}
+    old['levels'][0]['parts'].append(dict(id='legacy-step',kind='ladder',bay='b'))
+    ui.p.evaluate('s=>flowHost.saveQuick(s,[])',old)
+    saved()
+    edit()
     expect(loc('#qStatus')).to_contain_text('konflikt med stigeopgang')
     expect(loc('#qDoorStart')).to_have_count(0)
     save()
@@ -364,8 +376,8 @@ def cases():
 def variants():
     edit()
     tap('#qOne')
-    cell(3, 5)
-    tap('[data-part=ladder]')
+    cell(4, 5)
+    move_ladder(2)
     save()
     actual = materials()
     assert actual['Lemdæk 3 m'] == 5 and 'Lemdæk 2 m' not in actual

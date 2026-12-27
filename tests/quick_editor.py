@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import mobile as ui
+from quick_access_controls import add_ladder, move_ladder
 from mobile import (eng, expect, field, fill, generate, layout, loc, ok, ready,
                     saved, step, sync_playwright, tap, url)
 from runtime import CHROMIUM
@@ -97,10 +98,10 @@ def exercise(width):
     tap(cell(3, 0))
     expect(loc(cell(3, 0))).to_have_attribute('aria-pressed','true')
     tap('[data-part=brace]')
-    tap('[data-part=ladder]')
+    add_ladder()
     tap('#qOne')
-    tap(cell(1, 2))
-    tap('[data-part=ladder]')
+    tap(cell(3, 2))
+    move_ladder(1)
     tap(cell(3, 0))
     for scope, n in [('side', 25), ('level', 20), ('bay', 21)]:
         loc('#qScope').select_option(scope)

@@ -75,6 +75,9 @@ function editQuick(dialog,side,index,copied=false){
   $('qDoor').value=side.door==null?'':String(side.door/1000).replace('.',',');
   function draw(){
     const {bays}=side,door=quickDoor(side,bays);
+    for(const l of levels)for(const p of l.parts){
+      if(p.accessId&&!accessNumbers.has(p.accessId))accessNumbers.set(p.accessId,accessNumbers.size+1);
+    }
     const widths=bays.map(b=>`minmax(${44*zoom}px,${b.length}fr)`).join(' ');
     const rows=levels.map((l,j)=>{
       const cells=bays.map((b,i)=>{
@@ -82,11 +85,11 @@ function editQuick(dialog,side,index,copied=false){
         const missing=l.omitted?.includes(b.id);
         const gate=j===0&&gateAt(b.id);
         const pressed=multi?selected.has(j*bays.length+i):bi===i&&li===j;
-        const label=[`Fag ${i+1}, etage ${j+1}${gate?", "+quickGateLabel(side,gate):missing?", fjernet":""}`,...parts.map(quickPartName)].join(', ');
+        const label=[`Fag ${i+1}, etage ${j+1}${gate?", "+quickGateLabel(side,gate):missing?", fjernet":""}`,...parts.map(p=>p.accessId?accessName(p):quickPartName(p))].join(', ');
         const mark=j===0&&door?.i===i;
         return `<button data-col="${i}" data-row="${j}" aria-label="${esc(label)}" aria-pressed="${pressed}" class="${gate?'q-gate':missing?'q-missing':''}">
           ${gate?`Port ${side.gates.indexOf(gate)+1}<br>${gate.length/1000} m`:missing?'×':''}
-          ${parts.map(p=>quickIcon(p.kind)).join('')}
+          ${parts.map(p=>quickIcon(p.kind)+(p.accessId?`<b class="q-route">${accessNumbers.get(p.accessId)}</b>`:'')).join('')}
           ${mark?`<i class="q-door" style="left:${door.offset}%"></i>`:''}
         </button>`;
       }).join('');
@@ -114,8 +117,8 @@ function editQuick(dialog,side,index,copied=false){
       <small>${quickGateReminder}</small>`:'';
     $('qStatus').innerHTML=quickWarning(door)+`<small>${doorText()}</small><small>A · Arbejdsetage &nbsp; M · Montagelag</small>`;
     for(const level of levels){
-      const ladder=level.parts.find(p=>p.kind==='ladder');
-      if(ladder&&level.parts.some(p=>p.kind==='swap'&&p.bay===ladder.bay)){
+      for(const ladder of level.parts){
+        if(ladder.kind!=='ladder'||!level.parts.some(p=>p.kind==='swap'&&p.bay===ladder.bay))continue;
         const number=bays.findIndex(b=>b.id===ladder.bay)+1;
         $('qStatus').innerHTML+=`<div class="q-warning" role="alert">Dørvalg i konflikt med stigeopgang · fag ${number} · ${quickMetres(level.height)}. Kræver kontrol.</div>`;
       }
@@ -135,9 +138,13 @@ function editQuick(dialog,side,index,copied=false){
         <button id="qMove" ${bays.length===1?'disabled':''}>Flyt</button>
         <button id="qUndo" ${history.length?'':'disabled'}>Fortryd</button></div>
       <small>${quickRoleName(l)} · ${quickMetres(l.height)}${parts.length?' · '+esc(parts.map(quickPartName).join(', ')):''}</small>
+      ${accessPanel(parts.find(p=>p.kind==='ladder'))}
       <div class="q-pair"><button id="qAll" aria-pressed="${!single}">Hele højden</button>
         <button id="qOne" aria-pressed="${single}">Kun etage ${li+1}</button></div>
-      <div class="q-pair">${['brace','ladder'].map(k=>`<button data-part="${k}" aria-pressed="${affected().every(level=>level.parts.some(p=>p.bay===current().id&&p.kind===k))}">${quickIcon(k)}${quickPartName({kind:k})}</button>`).join('')}</div>
+      <div class="q-pair">
+        <button data-part="brace" aria-pressed="${affected().every(level=>level.parts.some(p=>p.bay===current().id&&p.kind==='brace'))}">${quickIcon('brace')}Diagonal</button>
+        <button data-part="ladder">${quickIcon('ladder')}Tilføj stigeopgang</button>
+      </div>
       <div class="q-pair"><label>Konsol<select id="qConsole"><option value="">Ingen</option>
         ${quickConsoles.map(c=>`<option value="${esc(c.id)}" ${c.id===consolePart?.catalogId?'selected':''}>${esc(quickConsoleLabel(c))}</option>`).join('')}</select></label>
         <label>Område<select id="qScope"><option value="bay">Valgt fag</option><option value="cell">Valgt felt</option><option value="level">Etage ${li+1}</option><option value="side">Hele siden</option></select></label></div>
@@ -158,6 +165,95 @@ function editQuick(dialog,side,index,copied=false){
     return {i,j,l,b,parts,missing:l.omitted?.includes(b.id),
       place:`Fag ${i+1} · Etage ${j+1}`};
   }
+  // Only new steps share an ID. Older registrations have no reliable route.
+  const accessNumbers=new Map();
+  function accessName(step){
+    if(!step.accessId)return 'Tidligere stigefelt';
+    return 'Opgang '+accessNumbers.get(step.accessId);
+  }
+  function accessPanel(step){
+    if(!step)return '';
+    return `<div class="q-access">
+      <strong>${accessName(step)} · Etage ${li+1}</strong>
+      <label>Flyt trin fra fag ${bi+1} til
+        <select id="qAccessBay">${side.bays.map((b,i)=>`<option value="${esc(b.id)}" ${i===bi?'selected':''}>Fag ${i+1} · ${quickMetres(b.length)}</option>`).join('')}</select>
+      </label>
+      <div class="q-pair"><button id="qAccessMove">Flyt trin</button>
+        <button id="qAccessDelete" class="danger">${step.accessId?'Slet opgang':'Slet trin'}</button></div>
+    </div>`;
+  }
+  function accessBlock(c){
+    if(!c.j&&gateAt(c.b.id))return 'Feltet indgår i en port.';
+    if(c.missing)return 'Feltet er fjernet.';
+    if(c.parts.some(p=>p.kind==='swap'))return 'Konflikt med dørvalg.';
+    const step=c.parts.find(p=>p.kind==='ladder');
+    return step?'Her er allerede en stige · '+accessName(step)+'.':'';
+  }
+  function addAccess(cells){
+    const draft=structuredClone(levels),groups=new Map(),changes=[],skipped=[];
+    for(const c of cells){
+      const reason=accessBlock(c);
+      if(reason){
+        skipped.push(c.place+' · '+reason);
+        continue;
+      }
+      const bay=c.b.id;
+      if(!groups.has(bay))groups.set(bay,quickId());
+      draft[c.j].parts.push({kind:'ladder',id:quickId(),bay,accessId:groups.get(bay)});
+      changes.push(c.place+' · '+(c.l.role==='work'?'Lemdæk og løs stige':'Montagelag · optælling uafklaret'));
+    }
+    previewAccess('Tilføj stigeopgang',draft,changes,skipped,
+      groups.size?'Én ny opgang pr. fag med gyldige trin.':'Ingen gyldige trin.');
+  }
+  function editAccess(remove){
+    const step=cell(bi,li).parts.find(p=>p.kind==='ladder');
+    const draft=structuredClone(levels),name=accessName(step);
+    if(remove){
+      const changes=[];
+      for(const [j,l] of draft.entries()){
+        l.parts=l.parts.filter(p=>{
+          if(p.kind!=='ladder'||(step.accessId?p.accessId!==step.accessId:p.id!==step.id))return true;
+          changes.push(cell(side.bays.findIndex(b=>b.id===p.bay),j).place);
+          return false;
+        });
+      }
+      return previewAccess('Slet · '+name,draft,changes,[],'Disse trin fjernes.');
+    }
+    const target=side.bays.findIndex(b=>b.id===$('qAccessBay').value);
+    const c=cell(target,li);
+    const reason=target===bi?'Trinnet er allerede her.':accessBlock(c);
+    if(reason)return previewAccess(name,draft,[],[c.place+' · '+reason],'Trinnet flyttes ikke.');
+    draft[li].parts.find(p=>p.id===step.id).bay=c.b.id;
+    previewAccess('Flyt trin · '+name,draft,
+      [`Etage ${li+1} · Fag ${bi+1} → Fag ${target+1} (${quickMetres(c.b.length)})`],[],
+      'Øvrige trin bevares.',target);
+  }
+  function previewAccess(title,draft,changes,skipped,detail,target=bi){
+    const prompt=document.createElement('dialog');
+    prompt.id='qAccessDialog';
+    prompt.className='q-confirm';
+    const list=rows=>rows.map(esc).join('<br>');
+    prompt.innerHTML=`<h3>${esc(title)}</h3><p>${esc(detail)}</p>
+      ${list(changes)}
+      ${skipped.length?`<p class="q-warning"><b>Sprunget over</b><br>${list(skipped)}</p>`:''}
+      <button id="qAccessApply" class="primary" ${changes.length?'':'disabled'}>Anvend ændring</button>
+      <button id="qAccessCancel">Annullér</button>`;
+    dialog.append(prompt);
+    prompt.onclose=()=>prompt.remove();
+    prompt.onclick=e=>{
+      e.stopPropagation();
+      if(e.target.id==='qAccessCancel')prompt.close();
+      if(e.target.id==='qAccessApply'&&changes.length){
+        prompt.close();
+        commitFields(draft,skipped);
+        if(target!==bi){
+          bi=target;
+          draw();
+        }
+      }
+    };
+    prompt.showModal();
+  }
   function mark(btn,add){
     const i=+btn.dataset.col,j=+btn.dataset.row,key=j*side.bays.length+i;
     if(add&&selected.has(key))return;
@@ -177,7 +273,7 @@ function editQuick(dialog,side,index,copied=false){
         <button id="qUndo" ${history.length?'':'disabled'}>Fortryd</button></div>
       <div class="q-pair">
         <button data-batch="brace">Diagonal</button>
-        <button data-batch="ladder">Stigeopgang</button>
+        <button data-batch="ladder">Tilføj stigeopgang</button>
       </div>
       <div class="q-pair">
         <select id="qConsole" aria-label="Konsolbredde">
@@ -295,6 +391,7 @@ function editQuick(dialog,side,index,copied=false){
     (level.omitted??=[]).push(bay);
   }
   function batch(action,cells=[...selected.values()].map(({i,j})=>cell(i,j))){
+    if(action==='ladder')return addAccess(cells);
     if(action==='gate')return startGate(cells);
     if(action==='restore'||action==='remove'){
       const protectedRow=action==='restore'?0:1;
@@ -309,12 +406,6 @@ function editQuick(dialog,side,index,copied=false){
       if(action==='restore')reason=c.missing?'':'Feltet er allerede med.';
       else if(c.missing)reason='Feltet er fjernet.';
       else if(action==='door')reason=doorBlock(c);
-      else if(action==='ladder'){
-        if(c.parts.some(p=>p.kind==='swap'))reason='Konflikt med dørvalg.';
-        else if(c.l.parts.some(p=>p.kind==='ladder'))reason='Etagen har allerede en stigeopgang.';
-        else if(cells.some(other=>other!==c&&other.l===c.l&&!other.missing&&!other.parts.some(p=>p.kind==='swap')))
-          reason='Vælg kun ét fag til opgangen på etagen.';
-      }
       if(reason)skipped.push(c.place+' · '+reason);
       else valid.push(c);
     }
@@ -508,10 +599,9 @@ function editQuick(dialog,side,index,copied=false){
     const bay=current().id,draft=structuredClone(levels);
     const remove=affected().every(l=>l.parts.some(p=>p.kind===kind&&p.bay===bay));
     for(const l of affected(draft)){
-      const old=l.parts.find(p=>p.kind===kind&&(kind==='ladder'||p.bay===bay));
+      const old=l.parts.find(p=>p.kind===kind&&p.bay===bay);
       if(remove)l.parts.splice(l.parts.indexOf(old),1);
-      else if(old)old.bay=bay;
-      else l.parts.push({id:quickId(),bay,kind});
+      else if(!old)l.parts.push({id:quickId(),bay,kind});
     }
     commitFields(draft);
   }
@@ -615,7 +705,8 @@ function editQuick(dialog,side,index,copied=false){
       const l=levels[+role];
       l.role=l.role==='work'?'assembly':'work';
       li=+role;
-    }else if(part)return toggle(part);
+    }else if(part==='ladder')return addAccess(single?[cell(bi,li)]:levels.map((_,j)=>cell(bi,j)));
+    else if(part)return toggle(part);
     else switch(btn.id){
       case 'quickCancel':dialog.close();return;
       case 'qDoorStart':chooseDoor(false);return;
@@ -643,6 +734,8 @@ function editQuick(dialog,side,index,copied=false){
       case 'qMulti':multi=!multi;selected.clear();break;
       case 'qClear':selected.clear();break;
       case 'qReinstate':return batch('restore',[cell(bi,li)]);
+      case 'qAccessMove':return editAccess(false);
+      case 'qAccessDelete':return editAccess(true);
       case 'qOne':single=true;break;
       case 'qAll':single=false;break;
       case 'qApply':return applyConsole();

@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import mobile as ui
+from quick_access_controls import add_ladder
 from mobile import eng, expect, layout, loc, ok, ready, saved, sync_playwright, tap, url
 from quick_fixture import legacy_side
 from runtime import CHROMIUM
@@ -296,7 +297,7 @@ def draft(sides):
     back()
     expect(loc('#qMinus')).to_be_enabled()
     tap('#qMinus')
-    tap('[data-part=ladder]')
+    add_ladder()
     expect(ui.p.locator('[data-col="1"] .ladder')).to_have_count(5)
     tap('#qUndo')
     expect(loc('#qBoard .ladder')).to_have_count(0)
