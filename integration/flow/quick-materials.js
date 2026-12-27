@@ -23,6 +23,7 @@ function quickGateLabel(side,gate){
 
 // One saved side. Frame rows are positions, while cell choices travel with bay IDs.
 function quickMaterials(side){
+  const starts=engine().quickStartChoices();
   const {bays,levels}=side,lines=new Map(),notes=new Set();
   const top=levels.at(-1),rows=side.frames||bays.concat(null).map((_,i)=>({id:side.id+'-'+i}));
   function add(key,label,source,qty=1){
@@ -39,7 +40,7 @@ function quickMaterials(side){
   if(side.job==='roof')notes.add('Tagets afslutning er uafklaret og ikke medregnet.');
   for(const [i,row] of rows.entries()){
     const at={row:row.id,position:i+1};
-    if(row.start)add('start:'+row.start,row.start==='66'?'Startramme 66 cm med 25 cm indstik':'Startramme 80 cm uden indstik',at);
+    if(row.start)add('start:'+row.start,'Startramme '+starts.get(row.start),at);
     else notes.add('Der mangler valg af startrammer.');
     add('foot','Spindelfod',at,2);
     add('pad','Trykudligner',at,2);
@@ -215,6 +216,8 @@ function showQuickMaterials(dialog,sides){
   const {lines,notes}=combinedQuickMaterials(sides);
   const reminders=sides.flatMap((side,i)=>(side.gates||[]).map(gate=>
     (i+1)+' · '+quickName(side)+' · '+quickGateLabel(side,gate)+' · '+quickGateReminder));
+  if(lines.some(line=>line.key.startsWith('start:')))
+    reminders.push('Bundrammer er angivet med nominel højde. Kontrollér de effektive montagemål.');
   const review=notes.length||lines.some(line=>line.key.includes(':unknown:'));
   const warning=review?'Delvis liste · Kræver kontrol':'';
   function trace(side,s){

@@ -35,6 +35,9 @@ const quickRoleName=l=>l.role==='work'?'Arbejdsetage':'Montagelag';
 
 function editQuick(dialog,side,index,copied=false){
   const {levels}=side,total=quickTotal(side),history=[];
+  const starts=engine().quickStartChoices();
+  // Keep the draft IDs stable without adding rows to a legacy side on open.
+  const frames=side.frames??Array.from({length:side.bays.length+1},()=>({id:quickId(),start:'',hoist:false}));
   let bi=0,li=0,single=false,scope='bay',zoom=1,proposed=null;
   let multi=false,selected=new Map();
   dialog.classList.add('q-edit');
@@ -473,11 +476,12 @@ function editQuick(dialog,side,index,copied=false){
   }
   function toggleHoist(i){
     const hadFrames=!!side.frames;
-    const rows=frameRows(),row=rows[i];
+    side.frames=frames;
+    const row=frames[i];
     row.hoist=!row.hoist;
     history.push({bi,li,undo(){
       row.hoist=!row.hoist;
-      if(!hadFrames&&rows.every(r=>!r.start&&!r.hoist))delete side.frames;
+      if(!hadFrames&&frames.every(r=>!r.start&&!r.hoist))delete side.frames;
     }});
   }
   function doorChoice(l,parts){
@@ -574,23 +578,68 @@ function editQuick(dialog,side,index,copied=false){
       <div class="q-pair"><button id="qSwap">Ja, ét klo-dæk</button><button id="qSwapEmpty">Nej, ingen erstatning</button></div>`);
     choice.showModal();
   }
+  function startOptions(selected){
+    return [...starts].map(([key,label])=>
+      `<option value="${key}" ${key===selected?'selected':''}>${esc(label)}</option>`).join('');
+  }
   function drawChoices(l){
-    const rows=Array.from({length:side.bays.length+1},(_,i)=>i);
     $('qManual').innerHTML=`
       <strong>Fag ${bi+1} · Etage ${li+1} · ${quickMetres(l.height)}</strong>
       <label>Registrerede rørankre på etage ${li+1}
         <input id="qAnchors" type="number" inputmode="numeric" min="0" max="1000" value="${l.anchors?.qty||0}">
       </label>
-      <h3>Startrammer fra venstre</h3>
-      <small>Effektive montagemål · Kræver kontrol</small>
-      ${rows.map(i=>`<label>Række ${i+1}<select data-start="${i}">
-        <option value="">Ikke valgt</option>
-        <option value="66" ${side.frames?.[i].start==='66'?'selected':''}>66 cm med 25 cm indstik</option>
-        <option value="80" ${side.frames?.[i].start==='80'?'selected':''}>80 cm uden indstik</option>
-      </select></label>`).join('')}`;
+      <section id="qStarts">
+        <h3>Bundrammer · ${frames.length} rækker</h3>
+        <small>Nominelle højder. Effektive montagemål · Kræver kontrol</small>
+        <label>Hele siden<select id="qStartAll">
+          <option value="">Vælg variant</option>${startOptions()}
+        </select></label>
+        <button id="qStartUse" class="primary" disabled>Brug på alle rammerækker</button>
+        <small id="qStartStatus" role="status"></small>
+        <div class="q-bar"><strong>Fra venstre</strong>
+          <button id="qStartUndo" ${history.length?'':'disabled'}>Fortryd</button></div>
+        ${frames.map((row,i)=>`<label>Række ${i+1}<select data-start="${esc(row.id)}">
+          <option value="">Ikke valgt</option>${startOptions(row.start)}
+        </select></label>`).join('')}
+      </section>`;
   }
-  function frameRows(){
-    return side.frames??=Array.from({length:side.bays.length+1},()=>({id:quickId(),start:'',hoist:false}));
+  function changeStart(key,targets){
+    if(key!==''&&!starts.has(key))return;
+    const before=targets.filter(row=>row.start!==key).map(row=>({row,start:row.start}));
+    if(!before.length)return;
+    const hadFrames=!!side.frames;
+    side.frames=frames;
+    for(const {row} of before)row.start=key;
+    history.push({bi,li,undo(){
+      for(const {row,start} of before)row.start=start;
+      if(!hadFrames)delete side.frames;
+    }});
+    draw();
+  }
+  function previewStarts(){
+    const key=$('qStartAll').value;
+    if(!starts.has(key))return;
+    const count=frames.filter(row=>row.start!==key).length;
+    if(!count)return;
+    const prompt=document.createElement('dialog');
+    prompt.id='qStartDialog';
+    prompt.className='q-confirm';
+    prompt.innerHTML=`<h3>Brug på alle ${frames.length} rammerækker?</h3>
+      <strong>${esc(starts.get(key))}</strong>
+      <p>${count} ${count===1?'række ændres':'rækker ændres'} på ${esc($('qName').value.trim()||quickName(side))}.</p>
+      <button id="qStartApply" class="primary">Anvend ændring</button>
+      <button id="qStartCancel">Annullér</button>`;
+    dialog.append(prompt);
+    prompt.onclose=()=>prompt.remove();
+    prompt.onclick=e=>{
+      e.stopPropagation();
+      if(e.target.id==='qStartCancel')prompt.close();
+      if(e.target.id==='qStartApply'){
+        prompt.close();
+        changeStart(key,frames);
+      }
+    };
+    prompt.showModal();
   }
   function affected(source=levels){
     return (single?[source[li]]:source).filter(l=>!l.omitted?.includes(current().id));
@@ -651,7 +700,13 @@ function editQuick(dialog,side,index,copied=false){
   }
   dialog.onchange=e=>{
     const el=e.target,l=levels[li];
-    if(el.dataset.start!=null)frameRows()[+el.dataset.start].start=el.value;
+    if(el.dataset.start!=null)return changeStart(el.value,frames.filter(row=>row.id===el.dataset.start));
+    if(el.id==='qStartAll'){
+      const same=starts.has(el.value)&&frames.every(row=>row.start===el.value);
+      $('qStartUse').disabled=!starts.has(el.value)||same;
+      $('qStartStatus').textContent=same?'Alle rækker har allerede denne variant.':'';
+      return;
+    }
     if(el.id==='qAnchors'&&el.validity.valid){
       const qty=Number(el.value);
       if(qty)l.anchors={id:l.anchors?.id||quickId(),catalogId:l.anchors?.catalogId||null,qty};
@@ -750,6 +805,8 @@ function editQuick(dialog,side,index,copied=false){
         side.bays=proposed;
         proposed=null;
         break;
+      case 'qStartUse':return previewStarts();
+      case 'qStartUndo':
       case 'qUndo':{
         const prev=history.pop();
         selected.clear();
