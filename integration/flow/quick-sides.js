@@ -69,6 +69,7 @@ function quickSideMenu(dialog,form){
         <button id="qRevert">Fortryd ændring</button></div>`:''}
       ${sides.length?`
         <div class="q-bar"><strong>${sides.length} af ${quickLimit} sider</strong><button id="qAdd">+ Tilføj side</button></div>
+        <button id="qAllSides">Se alle sider</button>
         <button id="qMaterials" class="primary">Samlet materialeliste</button>
         ${sides.length===quickLimit?`<small>${quickLimitText}</small>`:''}
         ${sides.map((s,i)=>`<section class="q-side" data-id="${esc(s.id)}">
@@ -91,8 +92,12 @@ function quickSideMenu(dialog,form){
     const id=button.closest('[data-id]')?.dataset.id;
     const index=sides.findIndex(s=>s.id===id),side=sides[index];
     const action=button.dataset.sideAction;
+    if(button.id==='qAllSides')return quickOverview(menu,sides,true);
     if(button.id==='qMaterials')return showQuickMaterials(dialog,sides);
-    if(action==='edit')return editQuick(dialog,side,index);
+    if(action==='edit'){
+      if(!side)return render();
+      return editQuick(dialog,side,index);
+    }
     if(button.id==='qAdd'&&sides.length<quickLimit){
       menu.hidden=true;
       form.hidden=false;
