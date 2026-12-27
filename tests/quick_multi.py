@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import mobile as ui
+from quick_access_controls import apply_access
 from mobile import eng, expect, layout, loc, ok, ready, saved, sync_playwright, tap, url
 from quick_fixture import legacy_side
 from runtime import CHROMIUM
@@ -127,8 +128,11 @@ def gestures():
     tap('#qUndo')
     tap(cell(0))
     tap(cell(3,1))
+    tap(cell(2))
     tap('[data-batch=ladder]')
-    expect(loc('#qSkipped')).to_contain_text('Fag 1 · Etage 1 · Etagen har allerede en stigeopgang')
+    apply_access()
+    expect(loc('#qSkipped')).to_contain_text('Fag 3 · Etage 1 · Her er allerede en stige')
+    expect(loc(cell(0)+' .ladder')).to_be_visible()
     expect(loc(cell(2)+' .ladder')).to_be_visible()
     expect(loc(cell(3,1)+' .ladder')).to_be_visible()
     tap('#qUndo')

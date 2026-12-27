@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import mobile as ui
+from quick_access_controls import move_ladder
 from mobile import eng, expect, layout, loc, ok, ready, saved, sync_playwright, tap, url
 from quick_fixture import legacy_side
 from runtime import CHROMIUM
@@ -60,8 +61,8 @@ def move_hatch():
     tap('#openQuickSketch')
     action(1, 'edit')
     tap('#qOne')
-    tap('[data-col="2"][data-row="4"]')
-    tap('[data-part=ladder]')
+    tap('[data-col="3"][data-row="4"]')
+    move_ladder(2)
     save()
 
 
