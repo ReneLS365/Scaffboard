@@ -31,7 +31,7 @@ function caseLink(item,quick){
 
 async function listCases(quick=false,notice=''){
   const host=window.flowHost;
-  root.innerHTML=`<main class="shell case-list">
+  root.innerHTML=`<main class="shell case-list${quick?' quick-cases':''}">
     <header><h1>Dine sager</h1><a class="back-home" href="${esc(location.pathname)}">Forside</a></header>
     <p>${quick?'Hurtig skitse':'Bygning, stillads og pakning'} · Gemt på denne enhed</p>
     <div class="row"><button id="createCase" class="primary">Ny sag</button>
@@ -57,7 +57,7 @@ async function listCases(quick=false,notice=''){
     rows.innerHTML=items.map((item,i)=>`<section class="case-row">
       <a href="${caseLink(item,quick)}"><strong>${esc(caseTitle(item.title,item.id))}</strong>
       <small>${item.sides} ${item.sides===1?'side':'sider'} · ${item.id?'ID '+esc(item.id.slice(0,8)):'Lokal kladde'}</small>
-      <span>Åbn sag →</span></a>
+      <span>${quick?'Vis sider':'Åbn sag'} →</span></a>
       <button class="danger" data-delete-case="${i}">Slet sag</button>
     </section>`).join('')||'<p>Ingen gemte sager endnu.</p>';
     rows.onclick=e=>{

@@ -143,7 +143,7 @@ function openQuickSketch(dedicated=false){
       <button type="button" id="quickCancel">Annullér</button></div>
     <section id="qSides"></section>
     <form id="quickForm" autocomplete="off">
-      <p>Én lige stilladsside · ${esc(profile.system)}</p>
+      <p>Mål for én lige side · ${esc(profile.system)}</p>
       <label>Ønsket stilladslængde (m)<input id="quickLength" inputmode="decimal" placeholder="13,00" autofocus></label>
       <label>Højde til øverste dæk (m)<input id="quickHeight" inputmode="decimal" placeholder="9,00"></label>
       <label>Antal etager<input id="quickFloors" inputmode="numeric" placeholder="5"></label>
@@ -156,7 +156,7 @@ function openQuickSketch(dedicated=false){
         </div>
       </div>
       <p class="error" id="quickError" role="alert"></p>
-      <button class="primary" type="submit">Vis skitse</button>
+      <button class="primary" type="submit">Vis fagforslag</button>
       <button id="qPick" type="submit">Vælg fag selv</button>
     </form>
     <section id="quickResult" hidden></section>
@@ -174,7 +174,7 @@ function openQuickSketch(dedicated=false){
       <button class="primary" id="qUse">Brug fag og redigér</button>
       <button id="qSuggest">Vis forslag</button>
     </section>
-    <small class="quick-note">Gem fra redigering. Skitsen er ikke en montagegodkendelse.</small>`;
+    <small class="quick-note">Skitsen er ikke en montagegodkendelse.</small>`;
   root.append(dialog);
   const form=$('quickForm'),result=$('quickResult');
   quickSideMenu(dialog,form);
@@ -184,9 +184,10 @@ function openQuickSketch(dedicated=false){
     const name=caseTitle(engine().flowRead()?.input.name || (current.title==='Ny fagplan'?'':current.title),id);
     const title=document.createElement('div');
     title.className='quick-case';
-    title.innerHTML=`<small>${id?'Sag · '+esc(id.slice(0,8)):'Lokal kladde'}</small>
+    title.innerHTML=`
       ${data.proposal||current.buildings?.length?'<strong>'+esc(name)+'</strong>':
         '<label>Sagsnavn<input id="quickCaseName" maxlength="100" value="'+esc(name)+'"></label>'}
+      <small>${id?'Sag · '+esc(id.slice(0,8)):'Lokal kladde'}</small>
       <small id="flowSave" role="status"></small>`;
     $('qSides').before(title);
     updateStatus();
@@ -220,7 +221,7 @@ function openQuickSketch(dedicated=false){
       <h3>${row.count} fag · ${row.count+1} rammerækker</h3>
       <div class="quick-paper">${quickElevation(row,levels)}</div>
       <small>Fagmål i meter · Højder fra jorden</small>
-      <button id="quickChoose" class="primary spaced" ${allowed?'':'disabled'}>${delta?'Vælg '+quickMetres(row.total)+' · '+quickDeviation(delta):'Vælg og redigér forslag'}</button>
+      <button id="quickChoose" class="primary spaced" ${allowed?'':'disabled'}>${delta?'Vælg '+quickMetres(row.total)+' · '+quickDeviation(delta):'Redigér i gitteret'}</button>
       <h3 class="spaced">Fagkombinationer</h3>
       ${rows.map((r,i)=>`<button class="quick-choice" data-quick="${i}" aria-pressed="${index===i&&(explicit||r.total===target)}">
         <span>${quickChain(r)}</span>${margin?`<small>${quickMetres(r.total)} · ${quickDeviation(r.total-target)}</small>`:r.total!==target?`<b>${quickDifference(r.total-target)}</b>`:''}</button>`).join('')}`:
@@ -335,5 +336,5 @@ function openQuickSketch(dedicated=false){
     else openQuickSketch(true);
   };
   dialog.showModal();
-  if(dedicated)$('quickCancel').focus({preventScroll:true});
+  if(dedicated)($('qMaterials')||$('qAdd')).focus({preventScroll:true});
 }

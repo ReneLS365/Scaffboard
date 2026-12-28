@@ -178,7 +178,7 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #quickSketch .quick-choice b{white-space:nowrap}
 #quickSketch .quick-choice:has(small){display:block}
 #quickSketch .quick-choice small{margin-top:4px}
-#quickSketch .quick-choice[aria-pressed=true] small{color:white}
+#flowRoot #quickSketch .quick-choice[aria-pressed=true]{color:#145640;background:#d6f5e6;border-color:#087457}
 #qTolerance{margin:12px 0;padding:0 10px;background:#e1ebe4;border-radius:12px}
 #flowRoot #qTolerance label{margin:0}
 #flowRoot #qTolerance .q-opt{flex-direction:row;align-items:center;min-height:50px;cursor:pointer}
@@ -204,11 +204,27 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 
 /* One-side editor */
 #quickResume,#quickChoose,#qApply{width:100%}
-#flowRoot #quickSketch.q-edit{padding:10px 12px;width:620px}
+#flowRoot #quickSketch.q-edit[open]{display:flex;flex-direction:column;overflow:hidden;padding:0;width:620px;height:100dvh}
+#quickSketch .q-work{flex:1;overflow:auto;overscroll-behavior:contain;padding:8px 10px 16px;scroll-padding:8px}
+#quickSketch .q-identity{display:grid;grid-template-columns:1fr 1.14fr;gap:8px;margin-bottom:8px}
+#flowRoot .q-identity label{gap:2px;font-size:13px}
+#flowRoot .q-identity :is(input,select){font-size:16px;padding:6px}
+#quickSketch .q-editor-actions{border-top:1px solid #bacbc3;background:white;padding:8px 10px max(8px,env(safe-area-inset-bottom))}
+#flowRoot .q-editor-actions button{flex:auto;padding:9px 5px}
+#flowRoot .q-editor-actions #qSave{flex-grow:3}
+#quickSketch .q-selection{font-size:14px;flex-wrap:wrap;margin:4px 0}
+#qGridHint{flex:1 1 175px;line-height:1.3}
+#quickSketch.q-picking :is(.q-identity,#quickTitle){display:none}
+#quickSketch.q-picking .q-tools{justify-content:flex-end}
+#qStepHint{font-size:14px;overflow-wrap:anywhere}
+#flowRoot #qStopStep{flex:0 0 100px}
+#quickSketch .q-work:has(#qDest) + .q-editor-actions{display:none}
+#flowRoot .q-key{margin-top:4px;text-align:center;font-size:12px}
+#quickSketch.q-picking .q-key{display:none}
 #quickSketch .q-bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #flowRoot .q-bar button{padding:8px 10px;min-width:46px}
-#quickSketch .q-tools{margin:8px 0}
-#quickSketch .q-tools select{font-size:16px;padding:6px}
+#flowRoot .q-tools button{font-size:14px;line-height:1.2;padding:4px;flex:1}
+#flowRoot .q-tools :is(#qMinus,#qPlus){font-size:20px;flex:0 0 46px}
 #qBoard{overflow:auto;max-height:46dvh;overscroll-behavior:contain;border-radius:10px;background:white;user-select:none;-webkit-touch-callout:none}
 .q-grid{display:grid;text-align:center;align-items:stretch}
 .q-grid span{align-content:center;font-size:13px;font-weight:bold}
@@ -226,7 +242,13 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #flowRoot .q-grid .console{color:#914915;left:2px;top:1px}
 .q-door{position:absolute;bottom:0;height:18px;width:10px;transform:translateX(-50%);border:2px solid #952734;border-bottom:0;background:#ffe8dfaa}
 #qPanel{margin:8px 0;padding:10px;background:white;border-radius:12px}
+#qPanel .q-context{display:grid;align-items:center;column-gap:4px}
+#qPanel .q-context strong{font-size:15px}
+#flowRoot .q-context #qMove{grid-area:1/2/3/3;padding:4px;font-size:14px}
+#qPanel>#qMove{width:100%;margin:2px 0 6px}
 #qPanel .q-bar strong{font-size:14px}
+#flowRoot #qPanel [aria-pressed=true]{color:#145640;background:#d6f5e6;border-color:#087457}
+#flowRoot #qPanel #qSwapRemove,#flowRoot #qPanel [data-remove-gate]{color:#922f25;border-color:#debfb9}
 #qPanel .q-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
 #flowRoot #qPanel .q-pair button,#flowRoot #qPanel select{padding:5px;font-size:15px}
 #flowRoot .q-grid .q-route{position:absolute;right:2px;bottom:2px;color:white;background:#1b5083;font-size:12px;padding:1px 4px;border-radius:6px;pointer-events:none}
@@ -238,12 +260,23 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #qPoint summary{min-height:46px;cursor:pointer;font-weight:600;padding:10px 0}
 #flowRoot #qPoint{margin:0;padding:0}
 #qDoorForm button{margin:6px 0}
+#flowRoot #qDoor,#flowRoot #qAnchors{font-size:16px}
 
 /* Saved side and material sources */
-#flowRoot #qMaterials{width:100%;margin:8px 0}
-#qDoorChoice{margin-top:10px;padding:10px;background:#edf5f0;border-radius:10px}
+#quickSketch .q-side-actions{display:grid;gap:8px;margin:12px 0 20px}
+#flowRoot .q-side-actions button{width:100%;min-height:50px}
+#flowRoot .q-sides-heading{margin-top:16px}
+#quickSketch:has(#qSides[hidden]) .quick-case{display:none}
+#flowRoot .quick-cases #createCase{width:100%;margin:0 0 12px;min-height:52px;font-size:18px}
+#flowRoot .quick-cases :is(#caseListError:empty,h1){margin:0}
+#flowRoot .quick-cases #reloadCases{width:100%}
+#flowRoot .quick-cases header{margin-bottom:6px}
+#flowRoot #quickCaseName{font-size:16px}
+#qDoorChoice:has(.q-opening-actions){margin:6px 0;padding:4px 8px;background:#edf5f0;border-radius:10px}
+#qDoorChoice .q-pair:has(#qDoorStart:only-child){grid-template-columns:1fr}
+#qPanel .q-pair:not(:has(*)){display:none}
 #flowRoot #qDoorChoice p{margin:6px 0;font-size:14px}
-#flowRoot #qDoorChoice button{width:100%;margin:4px 0}
+#flowRoot #qDoorChoice button{width:100%}
 #flowRoot #qDoorDialog{width:370px;max-width:94%;max-height:90dvh;border:0;border-radius:16px;padding:18px;color:inherit;overflow-wrap:anywhere}
 #qDoorDialog::backdrop{background:#102e28a8}
 #qDoorDialog .q-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -279,9 +312,6 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #qSideError:empty{display:none}
 .q-deleted{padding:10px;margin:8px 0;background:#f9eace;border-radius:10px;overflow-wrap:anywhere}
 .q-deleted button{display:block;margin-top:6px}
-#flowRoot #quickSketch .q-name{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:8px 0;background:#f3f5f1}
-#quickSketch.q-edit{scroll-padding-top:62px}
-#flowRoot #qName{font-size:16px}
 #flowRoot #qLines .q-from{background:#edf5f0;padding:6px 9px;border-radius:8px;overflow-wrap:anywhere}
 #flowRoot #qLines .q-from b{white-space:nowrap;flex-shrink:0}
 #qLines div.q-from{display:flex;justify-content:space-between;gap:8px}
@@ -337,9 +367,6 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #flowRoot #qGateDialog [aria-pressed=true]::before{content:'✓ '}
 
 /* The read-only sheets size the drawing, never the editor's touch targets. */
-#flowRoot #qAllSides{width:100%;margin-top:8px}
-#quickSketch .q-view-tools{flex-wrap:wrap}
-#flowRoot .q-view-tools button{flex:auto}
 #flowRoot #qOverview{width:100%;height:100dvh;max-width:100%;max-height:100dvh;color:#203e39;background:#f3f5f1;border:0;padding:12px;overscroll-behavior:contain}
 #qOverview[open]{display:flex;flex-direction:column;gap:10px}
 #qOverview::backdrop{background:#f3f5f1}
@@ -375,8 +402,6 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
   #qOverview .q-legend{max-height:100%;min-height:0}
 }
 
-#quickSketch .q-editor-head{position:sticky;top:0;z-index:4;background:#f3f5f1;padding:4px 0}
-#quickSketch.q-picking .q-view-tools,#quickSketch.q-picking #qJob{display:none}
 #flowRoot .q-grid [data-focus=true],#flowRoot .q-grid [data-source=true]{outline:3px solid #164c70;outline-offset:-3px}
 #flowRoot .q-grid [data-target=true]{border:2px dashed #087457;background:#e6f7ed}
 #flowRoot #qMulti[aria-pressed=true]{background:#164c70;color:white}

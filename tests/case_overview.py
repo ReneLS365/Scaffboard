@@ -70,12 +70,18 @@ def back(n):
 
 def create(title):
     tap('#createCase')
-    expect(loc('#quickLength')).to_be_visible()
+    expect(loc('#qAdd.primary')).to_have_text('Tilføj side')
+    expect(loc('.q-side-actions button:disabled')).to_have_text('Materialeliste')
+    expect(loc('#qEmptyHint')).to_contain_text('Gem første side')
+    expect(loc('#quickLength')).to_be_hidden()
+    capture('empty')
     id = key()
     assert stored(id)[1] is None
     assert ui.eng('caseEngine.quickPackedRead()')==[]
     loc('#quickCaseName').fill(title)
-    loc('#quickLength').tap()
+    tap('#qAdd')
+    expect(loc('#quickLength')).to_be_visible()
+    expect(loc('#quickLength')).to_be_focused()
     saved()
     return id, ui.p.url
 
@@ -89,8 +95,11 @@ def side(size):
     loc('#qScope').select_option('side')
     loc('#qConsole').select_option(label=f'Konsol {size} cm')
     tap('#qApply')
+    expect(loc('#qSave.primary')).to_have_text('Gem side')
     tap('#qSave')
-    expect(loc('#qMaterials')).to_be_visible()
+    expect(loc('#qMaterials.primary')).to_have_text('Materialeliste')
+    expect(loc('#qAdd')).to_be_visible()
+    expect(loc('#qLines')).to_have_count(0)
     saved()
 
 
@@ -127,6 +136,53 @@ def confirm(title):
     expect(dialog).to_contain_text('pakkestatus fjernes fra enheden')
 
 
+def mobile_return(title,original):
+    row(title).locator('a').tap()
+    expect(ui.p.locator('.q-side')).to_have_count(2)
+    expect(loc('#qBoard')).to_have_count(0)
+    expect(loc('#qAllSides')).to_be_visible()
+    expect(loc('#qMaterials')).to_be_focused()
+    capture('return')
+    lines=materials()
+    expect(loc('#qCopyList.primary')).to_be_visible()
+    tap('#qCloseList')
+    ui.p.locator('[data-side-action=edit]').last.tap()
+    expect(loc('#qName')).to_have_value('Side 2')
+    tap('#qName')
+    ui.p.keyboard.press('End')
+    ui.p.keyboard.type(' kladde')
+    tap('[data-part=brace]')
+    tap('#qMulti')
+    ui.p.keyboard.press('Escape')
+    expect(loc('#qMulti')).to_have_attribute('aria-pressed','false')
+    ui.p.once('dialog',lambda dialog:dialog.dismiss())
+    with ui.p.expect_event('dialog') as discard:
+        ui.p.keyboard.press('Escape')
+    assert discard.value.message=='Kassér ugemte ændringer på siden?'
+    expect(loc('#qName')).to_have_value('Side 2 kladde')
+    expect(loc('#qUndo')).to_be_enabled()
+    expect(loc('#qPoint summary')).to_contain_text('Mere')
+    tap('#qPoint summary')
+    tap('#qDoor')
+    ui.p.keyboard.type('1')
+    # Reduce available height while editing. A device keyboard still needs a physical test.
+    ui.p.set_viewport_size(dict(width=width,height=390))
+    expect(loc('#qDoor')).to_be_focused()
+    loc('#qDoor').scroll_into_view_if_needed()
+    for selector in ('#qDoor','#qUndo','#qSave'):
+        expect(loc(selector)).to_be_in_viewport(ratio=1)
+    assert loc('.q-work').evaluate('e=>e.scrollWidth<=e.clientWidth')
+    assert loc('#qDoor').bounding_box()['y']+loc('#qDoor').bounding_box()['height']<=loc('#qSave').bounding_box()['y']
+    capture('more')
+    ui.p.set_viewport_size(dict(width=width,height=840))
+    tap('#quickCancel')
+    assert materials()==lines
+    tap('#qCloseList')
+    assert stored(key())==original
+    back(1)
+    ok(f'{width}px · two sides, focus, keyboard, More, fixed actions, Escape and cancelled draft without writes')
+
+
 def online(ctx):
     ui.p=page(ctx,url)
     expect(loc('#offlineState')).to_have_text('Klar til offlinebrug',timeout=20000)
@@ -141,6 +197,7 @@ def online(ctx):
     original=stored(a)
     assert len(original[1]['quick']['sides'])==2 and original[1]['quickPacked'][0]['qty']==40
     back(1)
+    mobile_return('Lager A',original)
     b,_=create('Lager B')
     assert a!=b
     side(100)
@@ -257,7 +314,11 @@ def legacy(ctx,previous):
     ui.p=page(ctx,url)
     home(2)
     row('Tidligere lokal sag').locator('a').tap()
+    expect(loc('#qAdd.primary')).to_be_visible()
+    tap('#qAdd')
     expect(loc('#quickLength')).to_be_visible()
+    tap('#quickCancel')
+    expect(loc('#qAdd.primary')).to_be_visible()
     assert ui.eng('caseEngine.snapshot()')==local
     back(2)
     ui.p.goto(link)
