@@ -15,7 +15,7 @@ const keys = [
   ['150-15','150-25','150-0'], ['200-15','200-25','200-0']
 ]
 const expectedKeys = keys.flat()
-assert.deepEqual([...quickStartChoices().keys()], expectedKeys.slice(0,12))
+assert.deepEqual([...quickStartChoices().keys()], expectedKeys)
 assert.deepEqual(quickStartVariants().map(f=>f.key),expectedKeys)
 for (const [i, nominal] of [660,800,1000,1500,2000].entries()) {
   for (const [j, insert] of [150,250,0].entries()) {
@@ -27,7 +27,7 @@ for (const [i, nominal] of [660,800,1000,1500,2000].entries()) {
       [key,built+310,300,300])
   }
 }
-console.log('PASS 15 variants; 2 m builds 2000/2150/2250 mm; original 12 manual keys')
+console.log('PASS 15 variants; 2 m builds 2000/2150/2250 mm; original 12 keys retained')
 
 // Four hand calculations for 810 mm frame plus 10 mm pad, with both legs on one deck.
 for (const [outer,goal,expected] of [

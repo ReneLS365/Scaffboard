@@ -379,3 +379,13 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #flowRoot .q-grid [data-focus=true],#flowRoot .q-grid [data-source=true]{outline:3px solid #164c70;outline-offset:-3px}
 #flowRoot .q-grid [data-target=true]{border:2px dashed #087457;background:#e6f7ed}
 #flowRoot #qMulti[aria-pressed=true]{background:#164c70;color:white}
+
+#flowRoot #qFoundationDialog{max-height:92dvh;overflow-y:auto;padding:14px}
+#qFoundationDialog h3{margin-top:0}
+#qFoundationDialog select,#qFoundationDialog input{display:block;width:100%;font-size:16px}
+#qFoundationDialog fieldset{margin:8px 0;padding:8px;border:1px solid #bacbc3;border-radius:10px}
+#qFoundationDialog .q-measure{display:grid;grid-template-columns:1fr auto;align-items:end;gap:6px;margin-bottom:6px}
+#flowRoot #qFoundationDialog [data-sign]{width:auto;margin:0}
+#qFoundationDialog [data-row-fit]{margin:8px 0 0}
+#qFoundationDialog .q-foundation-actions{position:sticky;bottom:-14px;background:white;padding:8px 0 14px;border-top:1px solid #bacbc3}
+#qFoundationSummary{margin:0}
