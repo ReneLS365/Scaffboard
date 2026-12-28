@@ -131,7 +131,7 @@ source=once(source, "if(r.plan){PlanDrawing.run(ctx,p,r,q,opts,scale);continue;}
 source=once(source, 'return {version:1,active:s.active,projects,drafts,prefs};','return {version:1,active:s.active,projects,drafts,prefs,...(s.quickPacked!=null?{quickPacked:checkedPacked(s.quickPacked)}:{}),...(s.quick!=null?{quick:checkedQuick(s.quick)}:{}),workflow:validFlow(s.workflow)};')
 source=once(source, 'return {version:1, active:p.id, projects, prefs:', 'return {version:1, ...(quickPacked.length?{quickPacked:structuredClone(quickPacked)}:{}), ...(quickSide?{quick:structuredClone(quickSide)}:{}), workflow:structuredClone(flowDraft), active:p.id, projects, prefs:')
 source=once(source, 'function loadCase(s) {','function loadCase(s) {\n    flowDraft=validFlow(s.workflow);quickSide=checkedQuick(s.quick);quickPacked=checkedPacked(s.quickPacked);')
-source=once(source, '  const seed=null;',lookup+component('reconcile.js')+'\n'+component('quick-case.js')+'\n'+component('engine.js')+'\n'+component('copy.js')+'\n  const seed=null;')
+source=once(source, '  const seed=null;',lookup+component('reconcile.js')+'\n'+component('quick-foundations.js')+'\n'+component('quick-case.js')+'\n'+component('engine.js')+'\n'+component('copy.js')+'\n  const seed=null;')
 # Use the measured eave reference also for the facade outline, avoiding two roof traces.
 source=once(source, 'const points=r.plan.profile.map', 'const points=(window.caseEngine?.flowOverlay?.()?.find(m=>m.id===r.id)?.profile||r.plan.profile).map')
 source=once(source, 'for(const [x,h] of r.plan.profile){','for(const [x,h] of (opts.flowFocus?.gables?.find(m=>m.id===r.id)?.profile||r.plan.profile)){')

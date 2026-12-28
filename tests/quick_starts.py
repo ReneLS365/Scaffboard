@@ -208,6 +208,17 @@ def exercise():
         row['start']=key
     assert snapshot()['quick']==side
     assert [l['height'] for l in side['levels']]==[1000,3000,5000,7000,9000]
+    # Invoke the packaged engine against saved frame IDs. A nearest-height
+    # reference must leave the mixed manual choices, deck elevations and stock intact.
+    before=snapshot()
+    proposals=eng("""() => {
+        const side=caseEngine.quickRead();
+        return caseEngine.quickStartSuggestions({deckMm:side.levels[0].height,padMm:10,
+            allowedKeys:['200-15'],rows:side.frames.map(r=>({id:r.id,innerGroundMm:0,outerGroundMm:0}))});
+    }""")
+    assert proposals['issues']==[] and [r['id'] for r in proposals['rows']]==[r['id'] for r in side['frames']]
+    assert all(r['recommended']['deltaMm']==1260 for r in proposals['rows'])
+    assert snapshot()==before
     assert materials(side,shot='trace')==counts
     ok(f'{width}px · six rows 66/25, rows 2 and 5 → 80/0, 150/25 then one undo → 4+2, same IDs, 1/3/5/7/9 m, gate, door, ladder, hoist and other counts')
     tap('#openQuickSketch')

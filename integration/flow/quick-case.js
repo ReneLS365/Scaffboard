@@ -23,14 +23,8 @@ function checkedQuick(value){
   }
   return checkedQuickSide(value,ids);
 }
-// Nominal manual choices only. Retain the two original storage keys.
-const quickStarts=new Map();
-for(const height of [66,80,100,150]){
-  for(const insert of [15,25,0]){
-    const key=height===66&&insert===25?'66':height===80&&!insert?'80':height+'-'+insert;
-    quickStarts.set(key,height+' cm '+(insert?'med '+insert+' cm indstik':'uden indstik'));
-  }
-}
+// The manual picker and stored cases still use the original 6A choices.
+const quickStarts=new Map(quickStartFrames.filter(f=>f.nominalMm<2000).map(f=>[f.key,f.label]));
 function checkedQuickSide(side,ids){
   function unique(id){
     if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||ids.has(id))return false;
@@ -113,6 +107,8 @@ function checkedQuickSide(side,ids){
   return structuredClone(side);
 }
 Object.assign(window.caseEngine,{
+  quickStartVariants:()=>structuredClone(quickStartFrames),
+  quickStartSuggestions,
   quickStartChoices:()=>new Map(quickStarts),
   quickRead:()=>structuredClone(quickSide),
   quickPackedRead:()=>structuredClone(quickPacked),
