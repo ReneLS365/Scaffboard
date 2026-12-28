@@ -97,28 +97,32 @@ function checkedQuickSide(side,ids){
     }
   }
   if(side.gates!==undefined){
-    const [base,above]=side.levels,used=new Set();
+    const base=side.levels[0],used=new Set();
     if(!Array.isArray(side.gates)||side.gates.length>bays.size)
       throw Error('Ugyldige portåbninger.');
     for(const gate of side.gates){
-      if(!unique(gate?.id)||!above||gate.level!==base.id||
+      const top=gate?.above===undefined?1:side.levels.findIndex(l=>l.id===gate.above);
+      const above=side.levels[top],covered=side.levels.slice(0,top);
+      if(!unique(gate?.id)||!above||top<1||gate.level!==base.id||
+         top>1&&!Array.isArray(gate.removedParts)||
          ![6000,8000].includes(gate.length)||!Array.isArray(gate.bays)||
          !gate.bays.length||gate.bays.length>bays.size)
         throw Error('Ugyldig port, etage eller dragerlængde.');
       const positions=[];
       for(const id of gate.bays){
-        if(!base.omitted?.includes(id)||above.omitted?.includes(id)||used.has(id))
+        if(covered.some(l=>!l.omitted?.includes(id))||above.omitted?.includes(id)||used.has(id))
           throw Error('Porten kræver egne fjernede bundfelter med en etage over.');
         used.add(id);
         positions.push(side.bays.findIndex(b=>b.id===id));
       }
       if(Object.hasOwn(gate,'removedParts')){
         const slots=new Set();
-        if(!Array.isArray(gate.removedParts)||gate.removedParts.length>2*positions.length)
+        if(!Array.isArray(gate.removedParts)||gate.removedParts.length>2*positions.length*covered.length)
           throw Error('Ugyldige delvalg gemt ved port.');
         for(const part of gate.removedParts){
-          const slot=part?.kind+':'+part?.bay;
-          if(!unique(part?.id)||!gate.bays.includes(part.bay)||slots.has(slot)||
+          const level=part?.level===undefined?gate.level:part.level;
+          const slot=level+':'+part?.kind+':'+part?.bay;
+          if(!unique(part?.id)||!gate.bays.includes(part.bay)||slots.has(slot)||!covered.some(l=>l.id===level)||
              part.kind!=='brace'&&!consoleChoice(part)||part.accessId!==undefined||Object.hasOwn(part,'removedConsole'))
             throw Error('Ugyldige delvalg gemt ved port.');
           slots.add(slot);

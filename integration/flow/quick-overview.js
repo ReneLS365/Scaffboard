@@ -14,7 +14,7 @@ function quickFront(side,width,height,mini,selected){
   const end=edges.at(-1),roof=ground-top*scale;
   const label=mm=>(mm/1000).toLocaleString('da-DK',{maximumFractionDigits:3});
   const drawing=[],marks=[];
-  const gateBays=new Set(side.gates?.flatMap(g=>g.bays));
+  const gates=(side.gates||[]).map(gate=>({gate,top:quickGateTop(side,gate),bays:new Set(gate.bays)}));
   for(const [j,l] of levels.entries()){
     const y=ground-l.height*scale,base=ground-(levels[j-1]?.height||0)*scale;
     const floor=base-y,work=l.role==='work';
@@ -30,7 +30,7 @@ function quickFront(side,width,height,mini,selected){
         marks.push(`<rect class="q-front-selected" x="${x}" y="${y}" width="${w}" height="${floor}"/>`);
       }
       if(missing.has(b.id)){
-        if(j||!gateBays.has(b.id)){
+        if(!gates.some(g=>j<g.top&&g.bays.has(b.id))){
           const r=Math.min(w/4,floor/4,mini?3:6),cx=x+w/2,cy=y+floor/2;
           symbols.push(`<path stroke="#81928d" d="M${cx-r} ${cy-r}l${2*r} ${2*r}M${cx-r} ${cy+r}l${2*r} ${-2*r}"><title>Fag ${i+1} fjernet</title></path>`);
         }
@@ -56,14 +56,15 @@ function quickFront(side,width,height,mini,selected){
       ${mini?'':`<text x="${end+6}" y="${y+4}">${work?'A':'M'} ${label(l.height)}</text>`}
     </g>`);
   }
-  for(const gate of side.gates||[]){
+  for(const {gate,top} of gates){
     const positions=quickGatePositions(bays,gate);
-    const x=edges[positions[0]-1],w=edges[positions.at(-1)]-x,h=levels[0].height*scale;
+    const x=edges[positions[0]-1],w=edges[positions.at(-1)]-x,h=levels[top-1].height*scale;
+    const beam=gate.length?' · '+quickBeamLabel(gate.length):'';
     drawing.push(`<g data-opening="${gate.id}">
-      <title>${quickGateLabel(side,gate)} · ${quickBeamLabel(gate.length)}</title>
+      <title>${quickGateLabel(side,gate)} · ${quickGateHeight(side,gate)}${beam}</title>
       <rect x="${x}" y="${ground-h}" width="${w}" height="${h}" fill="#def1fe"/>
       <path d="M${x} ${ground-h}h${w}m0 ${Math.min(h/3,mini?2:4)}h${-w}" stroke="#175881"/>
-      ${!mini&&h>=18&&w>=53?`<text text-anchor="middle" x="${x+w/2}" y="${ground-h/2+6}">Port ${gate.length/1000} m</text>`:''}
+      ${!mini&&h>=18&&w>=53?`<text text-anchor="middle" x="${x+w/2}" y="${ground-h/2+6}">Port${gate.length?' · '+gate.length/1000+' m':''}</text>`:''}
     </g>`);
   }
   for(const [i,row] of (side.frames||[]).entries()){
@@ -121,7 +122,7 @@ function quickOverview(parent,sides,all,name,selected){
         ${selected?.size?`<small>${selected.size} markeret i gitteret</small>`:''}
         ${side.frames?.some(r=>r.hoist)?'<small>H · Hejseramme-top</small>':''}
         ${side.door!=null?`<small>Fast dør · ${quickMetres(side.door)} fra venstre</small>`:''}
-        ${(side.gates||[]).map(g=>`<small>${quickGateLabel(side,g)} · ${g.length/1000} m drager</small>`).join('')}
+        ${(side.gates||[]).map(g=>`<small>${quickGateLabel(side,g)} · ${g.length/1000} m drager · ${quickGateHeight(side,g)}</small>`).join('')}
       </div>`}`;
   parent.append(sheet);
   const boxes=[...sheet.querySelectorAll('.q-front')];
