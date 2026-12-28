@@ -1,4 +1,4 @@
-"""Nominal manual start frames, row identity, one-step undo and offline persistence."""
+"""Manual and suggested start frames, one-step undo and offline persistence."""
 from collections import Counter
 import os
 from pathlib import Path
@@ -24,6 +24,9 @@ VARIANTS = {
     '150-15': '150 cm med 15 cm indstik',
     '150-25': '150 cm med 25 cm indstik',
     '150-0': '150 cm uden indstik',
+    '200-0': '200 cm uden indstik',
+    '200-15': '200 cm med 15 cm indstik',
+    '200-25': '200 cm med 25 cm indstik',
 }
 MIXED = ['66','80','66','66','80','66']
 STOCK = [dict(key='start:66',label='Startramme 66 cm med 25 cm indstik',qty=3)]
@@ -31,7 +34,7 @@ STOCK = [dict(key='start:66',label='Startramme 66 cm med 25 cm indstik',qty=3)]
 
 def capture(name):
     layout()
-    for selector in ('#quickSketch','#qStartDialog'):
+    for selector in ('#quickSketch','#qStartDialog','#qFoundationDialog'):
         if loc(selector).count():
             assert loc(selector).evaluate('e=>e.scrollWidth<=e.clientWidth')
     assert ui.p.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -66,7 +69,7 @@ def rows():
 
 
 def bulk(key,apply=True,shot=None):
-    loc('#qStartAll').select_option(label=VARIANTS[key])
+    loc('#qStartAll').select_option(key)
     before=rows()
     tap('#qStartUse')
     expect(loc('#qStartDialog')).to_contain_text(f'alle {len(before)} rammerækker')
@@ -125,16 +128,24 @@ def materials(*sides,shot=None):
 
 
 def all_variants():
-    side=dict(id='twelve',version=1,job='facade',target=33000,door=None,
-              bays=[dict(id=f'b{i}',length=3000) for i in range(11)],
+    side=dict(id='fifteen',version=1,job='facade',target=42000,door=None,
+              bays=[dict(id=f'b{i}',length=3000) for i in range(14)],
               levels=[dict(id='low',height=1000,role='work',parts=[])])
     seed(side)
     edit()
     initial=rows()
-    assert len(initial)==len({rid for rid,_ in initial})==12
+    assert len(initial)==len({rid for rid,_ in initial})==15
     for selector in ('#qStartAll','[data-start]'):
-        choices=loc(selector).evaluate('e=>[...e.options].filter(o=>o.value).map(o=>[o.value,o.text])')
-        assert len(choices)==12 and dict(choices)==VARIANTS
+        groups=loc(selector).evaluate("""select=>[...select.querySelectorAll('optgroup')].map(
+            group=>[group.label,[...group.children].map(o=>[o.value,o.text])])""")
+        choices={key:label for _,options in groups for key,label in options}
+        assert [label for label,_ in groups]==['66 cm','80 cm','100 cm','150 cm','200 cm']
+        assert len(choices)==15 and choices.keys()==VARIANTS.keys()
+        for label,options in groups:
+            nominal=int(label.split()[0])
+            assert [text.split(' · ')[0] for _,text in options]==['Uden indstik','15 cm indstik','25 cm indstik']
+            assert [text.split(' · ')[1] for _,text in options]==[f'bygger {nominal+cm} cm' for cm in (0,15,25)]
+        assert choices['66-15']=='15 cm indstik · bygger 81 cm'
     bulk('66-15',apply=False)
     expect(loc('#qUndo')).to_be_disabled()
     bulk('66-15',shot='66-15')
@@ -146,11 +157,11 @@ def all_variants():
     bulk('66-15')
     ids=[rid for rid,_ in rows()]
     for rid,key in zip(ids,VARIANTS):
-        loc(f'[data-start="{rid}"]').select_option(label=VARIANTS[key])
+        loc(f'[data-start="{rid}"]').select_option(key)
     save()
     side['frames']=[dict(id=rid,start=key,hoist=False) for rid,key in zip(ids,VARIANTS)]
     assert snapshot()['quick']==side
-    materials(side,shot="twelve")
+    materials(side,shot="fifteen")
     assert eng("""()=>{
       for(const value of ['0,80','66-25','80-0','66-10',66,null]){
         const bad=caseEngine.snapshot();
@@ -161,7 +172,7 @@ def all_variants():
       return true;
     }""")
     assert snapshot()['quick']==side
-    ok(f'{width}px · 12 distinct options, 12 single-quantity lines including 66/15, sources and clipboard, invalid aliases rejected')
+    ok(f'{width}px · 15 grouped options and individual material lines including 66/15, sources and clipboard, invalid aliases rejected')
 
 
 def exercise():
@@ -186,7 +197,7 @@ def exercise():
     bulk('66',shot='all')
     for i in (1,4):
         rid=side['frames'][i]['id']
-        loc(f'[data-start="{rid}"]').select_option(label=VARIANTS['80'])
+        loc(f'[data-start="{rid}"]').select_option('80')
     mixed=[[row['id'],key] for row,key in zip(side['frames'],MIXED)]
     assert rows()==mixed
     loc('#qStarts').evaluate("e=>e.scrollIntoView({block:'start'})")
@@ -241,6 +252,138 @@ def exercise():
     return snapshot()
 
 
+def propose():
+    tap('#qSuggestStarts')
+    expect(loc('#qFoundationDialog')).to_be_visible()
+
+
+def measure_row(i, inner, outer):
+    row=ui.p.locator('[data-foundation-row]').nth(i)
+    for kind,value in [('inner',inner),('outer',outer)]:
+        row.locator(f'[data-measure={kind}]').fill(value)
+    return row.locator('[data-row-fit]')
+
+
+def suggested_frames():
+    side=legacy_side()
+    for i,level in enumerate(side['levels']):
+        level['height']=1300+i*2000
+    seed(side)
+    counts=materials(side)
+    before=snapshot()
+    edit()
+    propose()
+    expect(loc('#qFoundationUse')).to_be_disabled()
+    expect(loc('#qFoundationSummary')).to_contain_text('6 · mangler mål')
+    expect(loc('#qFoundationDialog')).to_contain_text('Første dæks overside · 130 cm')
+    assert loc('[data-measure=pad]').count()==1
+    expect(loc('[data-measure=pad]')).to_have_attribute('inputmode','decimal')
+    loc('#qFoundationVariant').select_option('66-15')
+    loc('[data-measure=pad]').fill('1')
+    expect(measure_row(0,'0','0')).to_have_text(
+        'Præcist · 66 cm med 15 cm indstik · Inderfod Almindelig · 48 cm · Yderfod Almindelig · 48 cm')
+    negative=measure_row(1,'0','30')
+    ui.p.locator('[data-foundation-row]').nth(1).get_by_role('button',name='Skift fortegn for jord ved yderfod').tap()
+    expect(negative).to_have_text(
+        'Præcist · 66 cm med 15 cm indstik · Inderfod Almindelig · 48 cm · Yderfod Lang · 78 cm')
+    expect(measure_row(3,'0','-110')).to_have_text('Ingen fælles kote')
+    loc('[data-measure=pad]').fill('0')
+    expect(ui.p.locator('[data-row-fit]').nth(0)).to_contain_text('49 cm')
+    loc('[data-measure=pad]').fill('1')
+    negative.evaluate("e=>e.scrollIntoView({block:'center'})")
+    capture('mixed-feet')
+    tap('#qFoundationCancel')
+    expect(loc('#qUndo')).to_be_disabled()
+    assert snapshot()==before
+    expect(loc(f'[data-start="{side["frames"][0]["id"]}"] option[value="66-15"]')).to_contain_text('Præcist')
+    expect(loc(f'[data-start="{side["frames"][3]["id"]}"] option[value="66-15"]')).to_contain_text('Ingen fælles kote')
+
+    def mixed_proposal():
+        propose()
+        loc('#qFoundationVariant').select_option('')
+        expect(measure_row(1,'0','-50')).to_contain_text('Yderfod Lang · 98 cm')
+        expect(measure_row(2,'60','60')).to_contain_text('+7 cm · kote 137 cm')
+        expect(measure_row(4,'0','')).to_have_text('Mangler mål')
+        expect(loc('#qFoundationSummary')).to_have_text(
+            '2 rækker ændres. Uændret: 1 · afvigelse · 1 · ingen fælles kote · 2 · mangler mål.')
+    original_rows=rows()
+    mixed_proposal()
+    capture('mass-preview')
+    tap('#qFoundationUse')
+    expect(loc('#qFoundationDialog')).to_have_count(0)
+    assert rows()[:2]==[[rid,'66-15'] for rid,_ in original_rows[:2]] and rows()[2:]==original_rows[2:]
+    expect(ui.p.locator('[data-start-row]').nth(1)).to_contain_text('Yderfod Lang · 98 cm')
+    tap('#qUndo')
+    assert rows()==original_rows
+    expect(loc('#qUndo')).to_be_disabled()
+    ui.p.locator('[data-start-row]').nth(1).scroll_into_view_if_needed()
+    capture('mass-undo')
+    save()
+    assert snapshot()==before and materials(side)==counts
+
+    edit()
+    propose()
+    loc('[data-measure=pad]').fill('1')
+    measure_row(0,'0','0')
+    measure_row(3,'0','-110')
+    tap('#qFoundationCancel')
+    mixed_proposal()
+    tap('#qFoundationUse')
+    expect(loc('#qFoundationDialog')).to_have_count(0)
+    rid=side['frames'][1]['id']
+    loc(f'[data-start="{rid}"]').select_option('200-25')
+    expect(ui.p.locator('[data-start-row]').nth(1)).not_to_contain_text('Yderfod')
+    tap('#qUndo')
+    expect(ui.p.locator('[data-start-row]').nth(1)).to_contain_text('Yderfod Lang · 98 cm')
+    save()
+    for i,(outer_type,outer_mm) in enumerate([('normal',480),('long',980)]):
+        side['frames'][i].update(start='66-15',feet=[dict(type='normal',heightMm=480),
+                                                    dict(type=outer_type,heightMm=outer_mm)])
+    assert snapshot()['quick']==side
+    assert counts['Spindelfod']==12
+    assert materials(side)=={**counts,'Spindelfod':11,'Lang spindelfod':1}
+    assert eng("""()=> {
+      const bad=caseEngine.snapshot();
+      bad.quick.frames[1].feet[1].heightMm=1001;
+      try{caseEngine.validateCase(bad);return false;}catch{return true;}
+    }""")
+    tap('#openQuickSketch')
+    tap('[data-side-action=copy]')
+    save()
+    original,copied=snapshot()['quick']['sides']
+    assert original==side
+    assert original['frames'][1]['id']!=copied['frames'][1]['id']
+    assert copied['frames'][1]['feet']==original['frames'][1]['feet']
+    edit(1)
+    loc(f'[data-start="{copied["frames"][1]["id"]}"]').select_option('200-25')
+    save()
+    copied['frames'][1]['start']='200-25'
+    del copied['frames'][1]['feet']
+    final=snapshot()
+    assert final['quick']['sides']==[side,copied] and final['quickPacked']==STOCK
+    assert materials(side,copied)=={**{k:2*v for k,v in counts.items()},'Spindelfod':23,'Lang spindelfod':1}
+    ok(f'{width}px · active proposals 2 of 6, 11 normal + 1 long = 12 feet, cancel and one undo, manual 200/25 on copy only')
+    return final
+
+
+def near_foundation():
+    side=legacy_side()
+    for i,level in enumerate(side['levels']):
+        level['height']=910+i*2000
+    seed(side)
+    edit()
+    propose()
+    loc('#qFoundationVariant').select_option('66-15')
+    loc('[data-measure=pad]').fill('1')
+    expect(measure_row(0,'0','0')).to_have_text(
+        '+1 cm · kote 92 cm · 66 cm med 15 cm indstik · Inderfod Almindelig · 10 cm · Yderfod Almindelig · 10 cm')
+    expect(loc('#qFoundationSummary')).to_contain_text('0 rækker ændres')
+    expect(loc('#qFoundationUse')).to_be_disabled()
+    capture('deviation')
+    tap('#qFoundationCancel')
+    tap('#quickCancel')
+    assert snapshot()['quick']==side
+
 def launch(pw,profile,offline=False):
     ctx = pw.chromium.launch_persistent_context(profile,executable_path=CHROMIUM,args=['--no-sandbox'],
         is_mobile=True,has_touch=True,viewport={'width':width,'height':850},offline=offline,
@@ -271,7 +414,9 @@ with sync_playwright() as pw:
             materials(legacy)
             previous=ui.download()
             all_variants()
-            final=exercise()
+            exercise()
+            near_foundation()
+            final=suggested_frames()
             ctx.close()
             ctx=launch(pw,profile,True)
             assert snapshot()==final
@@ -294,9 +439,9 @@ with sync_playwright() as pw:
                 assert snapshot()['quick']==quick and snapshot()['quickPacked']==STOCK
                 materials(*quick.get('sides',[quick]))
                 edit()
-                assert [v for _,v in rows()]==MIXED
+                assert [v for _,v in rows()]==[row['start'] for row in quick.get('sides',[quick])[0]['frames']]
                 tap('#quickCancel')
                 assert snapshot()['quick']==quick
                 ctx.close()
         assert not ui.errors,ui.errors
-        ok(f'{width}px · independent copy 6 × 66/15, unchanged stock, offline restart, legacy and new HTML imported offline into separate fresh profiles')
+        ok(f'{width}px · independent 200/25 copy, stored feet and unchanged stock, offline restart, legacy and new HTML imported offline into separate fresh profiles')

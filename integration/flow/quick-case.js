@@ -23,8 +23,11 @@ function checkedQuick(value){
   }
   return checkedQuickSide(value,ids);
 }
-// The manual picker and stored cases still use the original 6A choices.
-const quickStarts=new Map(quickStartFrames.filter(f=>f.nominalMm<2000).map(f=>[f.key,f.label]));
+const quickStarts=new Map(quickStartFrames.map(f=>[f.key,f.label]));
+function validQuickFeet(feet){
+  return Array.isArray(feet)&&feet.length===2&&[...feet].every(foot=>quickSpindles.some(f=>
+    f.type===foot?.type&&Number.isSafeInteger(foot.heightMm)&&foot.heightMm>=f.min&&foot.heightMm<=f.max));
+}
 function checkedQuickSide(side,ids){
   function unique(id){
     if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||ids.has(id))return false;
@@ -52,6 +55,7 @@ function checkedQuickSide(side,ids){
     throw Error('Ugyldig længde eller dørposition.');
   if(side.frames!=null&&(!Array.isArray(side.frames)||side.frames.length!==side.bays.length+1||
      side.frames.some((row,i)=>!unique(row?.id)||(row.start!==''&&!quickStarts.has(row.start))||
+       (Object.hasOwn(row,'feet')&&(!row.start||!validQuickFeet(row.feet)))||
        typeof row.hoist!=='boolean'||row.hoist&&(i===0||i===side.bays.length))))
     throw Error('Ugyldige rammerækker.');
   const bays=new Set(side.bays.map(b=>b.id)),accessIds=new Set();

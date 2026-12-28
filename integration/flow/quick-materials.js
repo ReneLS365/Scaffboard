@@ -42,7 +42,13 @@ function quickMaterials(side){
     const at={row:row.id,position:i+1};
     if(row.start)add('start:'+row.start,'Startramme '+starts.get(row.start),at);
     else notes.add('Der mangler valg af startrammer.');
-    add('foot','Spindelfod',at,2);
+    if(row.feet){
+      for(const [leg,foot] of row.feet.entries()){
+        const long=foot.type==='long';
+        add(long?'foot:long':'foot',long?'Lang spindelfod':'Spindelfod',
+          {...at,use:(leg?'Yderfod':'Inderfod')+' · '+quickCm(foot.heightMm)});
+      }
+    }else add('foot','Spindelfod',at,2);
     add('pad','Trykudligner',at,2);
     for(const level of levels.slice(1))add('frame:2000','Ramme 2 m',{...at,level:level.id});
     if(top.role==='work'&&side.job==='facade'){
