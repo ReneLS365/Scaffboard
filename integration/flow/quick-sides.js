@@ -31,13 +31,17 @@ function copyQuickSide(source,name){
     b.id=id;
   }
   for(const row of copy.frames||[])row.id=quickId();
+  function remapPart(part){
+    part.id=quickId();
+    part.bay=bays.get(part.bay);
+  }
   for(const l of copy.levels){
     l.id=quickId();
     if(l.omitted)l.omitted=l.omitted.map(id=>bays.get(id));
     if(l.anchors)l.anchors.id=quickId();
     for(const p of l.parts){
-      p.id=quickId();
-      p.bay=bays.get(p.bay);
+      remapPart(p);
+      if(p.removedConsole)remapPart(p.removedConsole);
       if(p.accessId){
         if(!accessIds.has(p.accessId))accessIds.set(p.accessId,quickId());
         p.accessId=accessIds.get(p.accessId);
@@ -48,6 +52,7 @@ function copyQuickSide(source,name){
     gate.id=quickId();
     gate.level=copy.levels[0].id;
     gate.bays=gate.bays.map(id=>bays.get(id));
+    for(const part of gate.removedParts||[])remapPart(part);
   }
   return copy;
 }

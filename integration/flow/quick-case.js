@@ -34,6 +34,7 @@ function checkedQuickSide(side,ids){
     ids.add(id);
     return true;
   }
+  const consoleChoice=part=>part?.kind==='console'&&/^Konsol\s/.test(catalogPart(part.catalogId)?.label);
   const mm=(n,max)=>Number.isInteger(n)&&n>0&&n<=max;
   if(side?.version!==1||!unique(side.id)||
      (side.name!=null&&(typeof side.name!=='string'||!side.name.trim()||side.name.length>60))||
@@ -77,13 +78,20 @@ function checkedQuickSide(side,ids){
       // A swap with no replacement field is a saved two-deck choice.
       if(part.kind==='swap'&&part.replacement!==undefined&&!['claw','none'].includes(part.replacement))
         throw Error('Ugyldigt dørvalg.');
+      if(Object.hasOwn(part,'removedConsole')){
+        const removed=part.removedConsole;
+        if(part.kind!=='swap'||part.replacement===undefined||removed!==null&&
+           (!consoleChoice(removed)||removed.bay!==part.bay||removed.accessId!==undefined||
+            Object.hasOwn(removed,'removedConsole')||!unique(removed.id)))
+          throw Error('Ugyldig konsol gemt ved dør.');
+      }
       if(part.accessId!==undefined){
         if(part.kind!=='ladder'||!accessIds.has(part.accessId)&&!unique(part.accessId))
           throw Error('Ugyldig stigeopgang.');
         accessIds.add(part.accessId);
       }
       const slot=part.kind+':'+part.bay;
-      if(slots.has(slot)||part.kind==='console'&&!/^Konsol\s/.test(catalogPart(part.catalogId)?.label))
+      if(slots.has(slot)||part.kind==='console'&&!consoleChoice(part))
         throw Error('Ugyldig kombination.');
       slots.add(slot);
     }
@@ -103,6 +111,18 @@ function checkedQuickSide(side,ids){
           throw Error('Porten kræver egne fjernede bundfelter med en etage over.');
         used.add(id);
         positions.push(side.bays.findIndex(b=>b.id===id));
+      }
+      if(Object.hasOwn(gate,'removedParts')){
+        const slots=new Set();
+        if(!Array.isArray(gate.removedParts)||gate.removedParts.length>2*positions.length)
+          throw Error('Ugyldige delvalg gemt ved port.');
+        for(const part of gate.removedParts){
+          const slot=part?.kind+':'+part?.bay;
+          if(!unique(part?.id)||!gate.bays.includes(part.bay)||slots.has(slot)||
+             part.kind!=='brace'&&!consoleChoice(part)||part.accessId!==undefined||Object.hasOwn(part,'removedConsole'))
+            throw Error('Ugyldige delvalg gemt ved port.');
+          slots.add(slot);
+        }
       }
       if(Math.max(...positions)-Math.min(...positions)+1!==positions.length)
         throw Error('Portens fag skal hænge sammen.');

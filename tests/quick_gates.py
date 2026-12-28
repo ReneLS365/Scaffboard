@@ -49,8 +49,28 @@ def select_middle():
     cell(2)
 
 
+def gate_panel(bay):
+    if loc('#qMulti').get_attribute('aria-pressed')=='true':
+        tap('#qMulti')
+    field=loc(f'.q-gate[data-col="{bay-1}"]')
+    field.tap(position={'x':7,'y':35})
+    expect(loc('#qPanel [data-edit-gate]')).to_have_text('Redigér port')
+    expect(loc('#qPanel [data-remove-gate]')).to_have_text('Fjern port')
+
+
+def preview_removal(bay):
+    gate_panel(bay)
+    tap('#qPanel [data-remove-gate]')
+    expect(loc('#qGateTitle')).to_have_text('Fjern port?')
+
+
 def preview(mm, edit=False):
-    tap('[data-edit-gate="0"]' if edit else GATE)
+    if edit:
+        gate_panel(2)
+        tap('#qPanel [data-edit-gate]')
+        expect(ui.p.locator('[data-beam][aria-pressed=true]')).to_have_count(1)
+    else:
+        tap(GATE)
     expect(loc('#qGateApply')).to_be_disabled()
     expect(ui.p.locator('[data-beam]')).to_have_text([SIX,EIGHT])
     if not edit:
@@ -162,7 +182,7 @@ def create():
     save()
     first = snapshot()
     gate, = first['quick']['gates']
-    assert set(gate)=={'id','level','bays','length'}
+    assert set(gate)=={'id','level','bays','length','removedParts'} and gate['removedParts']==[]
     assert gate['level']==side['levels'][0]['id'] and gate['length']==6000
     assert gate['bays']==[b['id'] for b in side['bays'][1:3]]
     assert first['quick']['levels'][0]=={**side['levels'][0],'omitted':gate['bays']}
@@ -175,10 +195,38 @@ def create():
     save()
     assert snapshot()['quick']['gates']==[{**gate,'length':8000}]
     assert materials()=={**before,DECK:6,RAIL:12,TOE:6,EIGHT:2}
-    tap('#openQuickSketch')
-    tap('#qRevert')
-    expect(loc('#qRevert')).to_have_count(0)
-    tap('#quickCancel')
+    eight=snapshot()
+    edit()
+    cell(2,2)
+    expect(loc('#qPanel [data-edit-gate]')).to_have_count(0)
+    gate_panel(3)
+    tap('#qPanel [data-edit-gate]')
+    expect(loc('[data-beam="8000"]')).to_have_attribute('aria-pressed','true')
+    tap('[data-beam="8000"]')
+    expect(loc('#qGateApply')).to_be_disabled()
+    tap('#qGateCancel')
+    preview_removal(3)
+    expect(loc('#qGateDialog')).to_contain_text('2 × '+EIGHT)
+    expect(loc('#qGateDialog')).to_contain_text('2 × '+DECK)
+    capture('remove-preview')
+    tap('#qGateCancel')
+    expect(loc('#qUndo')).to_be_disabled()
+    preview_removal(3)
+    tap('#qGateRemove')
+    expect(ui.p.locator('.q-gate')).to_have_count(0)
+    tap('#qUndo')
+    expect(ui.p.locator('.q-gate')).to_have_count(2)
+    expect(loc('#qUndo')).to_be_disabled()
+    capture('remove-undo')
+    save()
+    assert snapshot()==eight and materials()=={**before,DECK:6,RAIL:12,TOE:6,EIGHT:2}
+    edit()
+    preview_removal(2)
+    tap('#qGateRemove')
+    save()
+    assert snapshot()==original and materials()==before
+    ui.p.evaluate('s=>flowHost.saveQuick(s)',first['quick'])
+    saved()
     assert snapshot()==first and materials()==expected
     ok(f'{width}px · 12 m, cancel, top unchanged, decks 8 → 6, 6/8 m beams 0/0 → 2/0 → 0/2 → 2/0, both undo paths')
     return first,expected
@@ -205,8 +253,8 @@ def rejects(first,expected):
     expect(loc('#qSkipped')).to_contain_text('ligger over en port')
     tap('#qMulti')
     cell(2)
-    tap('#qReinstate')
-    expect(loc('#qSkipped')).to_contain_text('kan ikke genskabes separat')
+    expect(loc('#qReinstate')).to_have_count(0)
+    expect(loc('#qPanel [data-remove-gate]')).to_be_visible()
     tap('#qMove')
     loc('#qDest').select_option('0')
     expect(loc('#qAccept')).to_be_disabled()
@@ -262,6 +310,8 @@ def invalid_records():
           (s,g)=>g.level=s.levels[1].id,
           (s,g)=>g.length=7000,
           (s,g)=>g.bays=[],
+          (s,g)=>g.removedParts=[{id:'p',bay:'absent',kind:'brace'}],
+          (s,g)=>g.removedParts=[{id:g.id,bay:g.bays[0],kind:'brace'}],
           (s,g)=>g.bays[0]='absent',
           (s,g)=>g.bays[0]=g.bays[1],
           (s,g)=>s.levels[0].omitted.pop(),
@@ -365,6 +415,47 @@ def interaction():
     assert current['quick']['levels'][0]['omitted']==['b0','b1','b2','b5','b6']
     assert current['quick']['levels'][1]==side['levels'][1]
     ok(f'{width}px · PR #26 omission preserved, shared support 3 → 2, same door delta, ladder protected, two gates = four beams')
+    edit()
+    gate_panel(3)
+    assert loc('#qPanel [data-edit-gate]').get_attribute('data-edit-gate')==current['quick']['gates'][0]['id']
+    preview_removal(3)
+    tap('#qGateRemove')
+    save()
+    only_second=snapshot()
+    remaining=only_second['quick']
+    assert remaining['gates']==current['quick']['gates'][1:]
+    assert remaining['levels'][0]['omitted']==['b0','b5','b6']
+    assert remaining['levels'][1]==side['levels'][1]
+    assert set(p['id'] for p in remaining['levels'][0]['parts'])>=set(['c2','c3','ladder'])
+    restored_counts={**with_door,DECK:13,RAIL:25,TOE:12,'Konsol 70 cm':3}
+    assert materials()==restored_counts
+    ui.p.evaluate('s=>flowHost.saveQuick(s)',current['quick'])
+    saved()
+    tap('#openQuickSketch')
+    tap('[data-side-action=copy]')
+    save()
+    a,b=snapshot()['quick']['sides']
+    ag,bg=a['gates'][0],b['gates'][0]
+    assert len(ag['removedParts'])==len(bg['removedParts'])==1
+    assert ag['removedParts'][0]['id']!=bg['removedParts'][0]['id']
+    assert bg['removedParts'][0]['bay'] in bg['bays']
+    edit(1)
+    preview_removal(2)
+    tap('#qGateRemove')
+    save()
+    assert snapshot()['quick']['sides'][0]==a
+    old=current['quick']
+    del old['gates'][0]['removedParts']
+    ui.p.evaluate('s=>flowHost.saveQuick(s)',old)
+    saved()
+    edit()
+    gate_panel(2)
+    tap('#qPanel [data-remove-gate]')
+    expect(loc('#qSkipped')).to_contain_text('ingen oversigt over fjernede delvalg')
+    expect(loc('#qUndo')).to_be_disabled()
+    save()
+    assert snapshot()['quick']==old
+    ok(f'{width}px · removed only chosen port, restored its console, copy isolated, prior omission retained, old unknown removal blocked')
     single = old_side()
     single['levels'].pop()
     ui.p.evaluate('s=>flowHost.saveQuick(s)',single)
@@ -421,8 +512,10 @@ with sync_playwright() as pw:
             expect(loc('#openQuickSketch')).to_be_visible()
             assert snapshot()['quick']==final['quick'] and materials()==totals
             edit(1)
-            preview(6000,edit=True)
-            tap('#qGateCancel')
+            preview_removal(2)
+            tap('#qGateRemove')
+            tap('#qUndo')
+            expect(loc('#qUndo')).to_be_disabled()
             save()
             assert snapshot()['quick']==final['quick']
             ok(f'{width}px · offline restart and editable HTML imported offline in fresh profile, 2 sides, 2 gates')
