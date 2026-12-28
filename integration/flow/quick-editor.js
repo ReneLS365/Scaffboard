@@ -56,8 +56,8 @@ function editQuick(dialog,side,index,copied=false){
   const variants=engine().quickStartVariants();
   const starts=new Map(variants.map(variant=>[variant.key,variant]));
   const heights=[...new Set(variants.map(variant=>variant.nominalMm))];
-  const ground=new Map();
-  let pad='',lockedVariant='';
+  const ground=new Map(),flatOverrides=new Map();
+  let pad='',lockedVariant='',flat=false,flatGround='';
   // Keep the draft IDs stable without adding rows to a legacy side on open.
   const frames=side.frames??Array.from({length:side.bays.length+1},()=>({id:quickId(),start:'',hoist:false}));
   let bi=0,li=0,single=false,scope='bay',zoom=1,proposed=null;
@@ -793,13 +793,17 @@ function editQuick(dialog,side,index,copied=false){
         <button id="qSwapEmpty" aria-pressed="${existing?.replacement==='none'}">Nej, ingen erstatning</button></div>`);
     choice.showModal();
   }
+  function rowGround(id){
+    if(!flat)return ground.get(id)||{};
+    return {inner:flatGround,outer:flatGround,...flatOverrides.get(id)};
+  }
   function measureStarts(key=''){
     return engine().quickStartSuggestions({
       deckMm:levels[0].height,
       padMm:quickFoundationMm(pad),
       allowedKeys:key?[key]:[...starts.keys()],
       rows:frames.map(({id})=>{
-        const values=ground.get(id)||{};
+        const values=rowGround(id);
         return {id,innerGroundMm:quickFoundationMm(values.inner),outerGroundMm:quickFoundationMm(values.outer)};
       })
     });
@@ -823,7 +827,7 @@ function editQuick(dialog,side,index,copied=false){
         <input id="qAnchors" type="number" inputmode="numeric" min="0" max="1000" value="${l.anchors?.qty||0}">
       </label>
       <section id="qStarts">
-        <h3>Bundrammer · ${frames.length} rækker</h3>
+        <h3>Bundramme og fødder · ${frames.length} rækker</h3>
         <small>Byggehøjde for rammen alene.${frames.some(row=>row.feet)?' Et ændret rammevalg fjerner beregnede fodindstillinger.':''}</small>
         <button id="qSuggestStarts">Foreslå bundrammer</button>
         <label>Hele siden<select id="qStartAll">
@@ -871,16 +875,27 @@ function editQuick(dialog,side,index,copied=false){
         ${sign?`<button data-sign aria-label="Skift fortegn for ${label.toLowerCase()}">+/−</button>`:''}</div>`;
     prompt.innerHTML=`
       <h3 id="qFoundationTitle">Foreslå bundrammer</h3>
-      <p>Første dæks overside · ${quickCm(levels[0].height)}. Brug samme kote-reference for begge fødder.</p>
+      <p>Bundramme og fødder skal få første dæk til at ramme den valgte højde. Dækkene ovenover fortsætter med 2 m mellemrum.</p>
+      <p>Første dæks overside · ${quickCm(levels[0].height)}. Jordniveau 0 cm er skitsens højdenul, som dækhøjderne måles fra.</p>
+      <button id="qFlatGround" aria-pressed="${flat}">Fladt underlag</button>
+      <div id="qFlatMeasure" ${flat?'':'hidden'}>
+        ${measureInput('Fælles jordniveau','flat',flatGround,true)}
+      </div>
       ${measureInput('Trykudligner','pad',pad)}
       <small>Brug 0 ved ingen tykkelse. Målene bruges i denne redigering.</small>
       <label>Varianter<select id="qFoundationVariant"><option value="">Alle 15 varianter</option>
         ${startOptions(lockedVariant)}</select></label>
       <p>Afvigelser er reference. Kun præcise forslag kan anvendes. Skitseforslag · ingen montagegodkendelse.</p>
       ${frames.map(({id},i)=>`<fieldset data-foundation-row="${esc(id)}"><legend>Rammerække ${i+1}</legend>
-        ${measureInput('Jord ved inderfod','inner',ground.get(id)?.inner,true)}
-        ${measureInput('Jord ved yderfod','outer',ground.get(id)?.outer,true)}
         <p data-row-fit></p>
+        <details ${flat?'':'open'}>
+          <summary>Ret denne række</summary>
+          ${measureInput('Jord ved inderfod','inner',rowGround(id).inner,true)}
+          ${measureInput('Jord ved yderfod','outer',rowGround(id).outer,true)}
+          <button data-ground-reset ${flat&&flatOverrides.has(id)?'':'hidden'}>Brug fælles jordniveau</button>
+          <label>Bundrammevariant<select data-row-start><option value="">Ikke valgt</option>${startOptions(frames[i].start)}</select></label>
+          <button data-row-start-use disabled>Brug variant på denne række</button>
+        </details>
       </fieldset>`).join('')}
       <div class="q-foundation-actions">
         <p id="qFoundationSummary" role="status"></p>
@@ -889,14 +904,15 @@ function editQuick(dialog,side,index,copied=false){
       </div>`;
     dialog.append(prompt);
     let updates=[],apply=false;
-    const outputs=prompt.querySelectorAll('[data-row-fit]');
+    const fields=[...prompt.querySelectorAll('[data-foundation-row]')];
     function refresh(){
       const {issues,rows}=measureStarts(lockedVariant);
+      const manual=lockedVariant?measureStarts().rows:rows;
       updates=[];
       const skipped=new Map();
       for(const [index,result] of rows.entries()){
         const row=frames[index],fit=result.recommended;
-        const output=outputs[index];
+        const field=fields[index];
         let status=quickStartFitLabel(fit??result);
         if(result.status==='input-error'){
           const invalid=[...issues,...result.issues].some(issue=>issue.reason!=='missing');
@@ -916,7 +932,12 @@ function editQuick(dialog,side,index,copied=false){
           const reason=fit?.status==='deviation'?'Afvigelse':status;
           skipped.set(reason,(skipped.get(reason)||0)+1);
         }
-        output.textContent=text;
+        field.querySelector('[data-row-fit]').textContent=text;
+        field.querySelector('[data-ground-reset]').hidden=!flat||!flatOverrides.has(row.id);
+        const picker=field.querySelector('[data-row-start]');
+        const value=picker.value;
+        picker.innerHTML='<option value="">Ikke valgt</option>'+startOptions(value,manual[index]);
+        field.querySelector('[data-row-start-use]').disabled=value===row.start;
       }
       prompt.querySelector('#qFoundationUse').disabled=!updates.length;
       const reasons=[...skipped].map(([reason,n])=>n+' · '+reason.toLowerCase());
@@ -924,14 +945,33 @@ function editQuick(dialog,side,index,copied=false){
         updates.length+(updates.length===1?' række ændres.':' rækker ændres.')+
         (reasons.length?' Uændret: '+reasons.join(' · ')+'.':'');
     }
+    function refreshGround(){
+      for(const field of fields){
+        const values=rowGround(field.dataset.foundationRow);
+        for(const input of field.querySelectorAll('[data-measure]'))input.value=values[input.dataset.measure]??'';
+      }
+      refresh();
+    }
     prompt.oninput=e=>{
       e.stopPropagation();
       const {measure}=e.target.dataset;
+      if(measure==='flat'){
+        flatGround=e.target.value;
+        refreshGround();
+        return;
+      }
       if(measure==='pad')pad=e.target.value;
       else if(measure){
         const id=e.target.closest('[data-foundation-row]').dataset.foundationRow;
-        ground.set(id,{...ground.get(id),[measure]:e.target.value});
+        const inputs=flat?flatOverrides:ground;
+        inputs.set(id,{...inputs.get(id),[measure]:e.target.value});
       }else if(e.target.id==='qFoundationVariant')lockedVariant=e.target.value;
+      else if(e.target.hasAttribute('data-row-start')){
+        const field=e.target.closest('[data-foundation-row]');
+        field.querySelector('[data-row-start-use]').disabled=
+          frames.find(row=>row.id===field.dataset.foundationRow).start===e.target.value;
+        return;
+      }
       refresh();
     };
     prompt.onchange=e=>e.stopPropagation();
@@ -939,6 +979,24 @@ function editQuick(dialog,side,index,copied=false){
       e.stopPropagation();
       const btn=e.target.closest('button');
       if(!btn)return;
+      if(btn.id==='qFlatGround'){
+        flat=!flat;
+        btn.setAttribute('aria-pressed',String(flat));
+        prompt.querySelector('#qFlatMeasure').hidden=!flat;
+        for(const field of fields)field.querySelector('details').open=!flat;
+        refreshGround();
+      }
+      if(btn.hasAttribute('data-ground-reset')){
+        flatOverrides.delete(btn.closest('[data-foundation-row]').dataset.foundationRow);
+        refreshGround();
+      }
+      if(btn.hasAttribute('data-row-start-use')){
+        const field=btn.closest('[data-foundation-row]');
+        const row=frames.find(r=>r.id===field.dataset.foundationRow);
+        apply=true;
+        prompt.close();
+        changeStart(field.querySelector('[data-row-start]').value,[row]);
+      }
       if(btn.hasAttribute('data-sign')){
         const input=btn.previousElementSibling.querySelector('input');
         input.value=input.value.startsWith('-')?input.value.slice(1):'-'+input.value;

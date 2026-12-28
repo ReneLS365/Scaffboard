@@ -392,3 +392,6 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #qFoundationSummary{margin:0}
 #flowRoot #qGateHeight{display:block;width:100%;font-size:16px}
 #qGateDialog .q-front svg{display:block;width:100%;height:auto;background:white;border-radius:8px}
+#qFoundationDialog details{margin-top:6px}
+#qFoundationDialog details summary{min-height:44px;align-content:center;cursor:pointer}
+#flowRoot #qFoundationDialog [data-ground-reset][hidden]{display:none}

@@ -384,6 +384,113 @@ def near_foundation():
     tap('#quickCancel')
     assert snapshot()['quick']==side
 
+def flat_foundations():
+    side=legacy_side()
+    for i,level in enumerate(side['levels']):
+        level['height']=1300+i*2000
+    seed(side)
+    before=materials(side)
+    edit()
+    propose()
+    output=ui.p.locator('[data-row-fit]')
+    loc('[data-measure=pad]').fill('0')
+    for i in range(6):
+        measure_row(i,'0','0')
+    rowwise=output.all_text_contents()
+    tap('#qFoundationUse')
+    expect(loc('#qFoundationDialog')).to_have_count(0)
+    save()
+    expected=snapshot()['quick']
+    assert expected['levels']==side['levels']
+    expected_counts=materials(expected)
+    assert expected_counts==before
+
+    seed(side)
+    edit()
+    propose()
+    expect(loc('#qFlatGround')).to_have_attribute('aria-pressed','false')
+    tap('#qFlatGround')
+    expect(loc('#qFlatGround')).to_have_attribute('aria-pressed','true')
+    assert ui.p.locator('#qFoundationDialog input:visible').count()==2
+    loc('[data-measure=pad]').fill('0')
+    expect(loc('#qFoundationUse')).to_be_disabled()
+    expect(output).to_have_text(['Mangler mål']*6)
+    loc('[data-measure=flat]').fill('0')
+    expect(output).to_have_text(rowwise)
+    expect(loc('#qFoundationSummary')).to_have_text('6 rækker ændres.')
+    capture('flat-preview')
+
+    row=ui.p.locator('[data-foundation-row]').nth(2)
+    row.locator('summary').tap()
+    row.locator('[data-measure=inner]').fill('60')
+    expect(output.nth(2)).to_contain_text('+6 cm')
+    expect(loc('#qFoundationSummary')).to_contain_text('5 rækker ændres. Uændret: 1 · afvigelse.')
+    capture('flat-exception')
+    tap('#qFlatGround')
+    expect(row.locator('[data-measure=inner]')).to_have_value('')
+    measure_row(1,'-5','0')
+    tap('#qFlatGround')
+    expect(row.locator('[data-measure=inner]')).to_have_value('60')
+    loc('[data-measure=flat]').fill('10')
+    expect(row.locator('[data-measure=inner]')).to_have_value('60')
+    expect(row.locator('[data-measure=outer]')).to_have_value('10')
+    expect(ui.p.locator('[data-foundation-row]').nth(1).locator('[data-measure=inner]')).to_have_value('10')
+    tap('#qFlatGround')
+    expect(ui.p.locator('[data-foundation-row]').nth(1).locator('[data-measure=inner]')).to_have_value('-5')
+    tap('#qFlatGround')
+    tap('#qFoundationCancel')
+    expect(loc('#qFoundationDialog')).to_have_count(0)
+    expect(loc('#qUndo')).to_be_disabled()
+    assert snapshot()['quick']==side
+    assert [v for _,v in rows()]==MIXED
+
+    propose()
+    row.locator('summary').tap()
+    assert row.locator('[data-row-start] optgroup').count()==5
+    assert row.locator('[data-row-start] option[value]:not([value=""])').count()==15
+    row.locator('[data-row-start]').select_option('200-25')
+    row.locator('[data-row-start-use]').tap()
+    expect(loc('#qFoundationDialog')).to_have_count(0)
+    assert [v for _,v in rows()]==MIXED[:2]+['200-25']+MIXED[3:]
+    tap('#qUndo')
+    assert [v for _,v in rows()]==MIXED
+
+    propose()
+    loc('[data-measure=flat]').fill('0')
+    expect(loc('#qFoundationSummary')).to_contain_text('5 rækker ændres.')
+    tap('#qFoundationUse')
+    expect(loc('#qFoundationDialog')).to_have_count(0)
+    assert rows()[2]==[side['frames'][2]['id'],MIXED[2]]
+    tap('#qUndo')
+    expect(loc('#qUndo')).to_be_disabled()
+    assert [v for _,v in rows()]==MIXED
+    capture('flat-undo')
+    propose()
+    row.locator('summary').tap()
+    row.locator('[data-ground-reset]').tap()
+    expect(output).to_have_text(rowwise)
+    tap('#qFoundationUse')
+    save()
+    assert snapshot()['quick']==expected and materials(expected)==expected_counts
+
+    tap('#openQuickSketch')
+    tap('[data-side-action=copy]')
+    save()
+    quick=snapshot()['quick']
+    a,b=quick['sides']
+    assert a==expected and [r['feet'] for r in b['frames']]==[r['feet'] for r in a['frames']]
+    assert set(r['id'] for r in a['frames']).isdisjoint(r['id'] for r in b['frames'])
+    ui.p.context.set_offline(True)
+    assert ui.p.reload().from_service_worker
+    ready(ui.p)
+    assert snapshot()['quick']==quick
+    assert materials(a,b)=={k:2*v for k,v in expected_counts.items()}
+    content=ui.download()
+    ui.p.context.set_offline(False)
+    ok(f'{width}px · flat two inputs = row-wise amounts, blank/zero, isolated override, cancel, manual choice, one undo, copied and reopened offline')
+    return content,snapshot()
+
+
 def launch(pw,profile,offline=False):
     ctx = pw.chromium.launch_persistent_context(profile,executable_path=CHROMIUM,args=['--no-sandbox'],
         is_mobile=True,has_touch=True,viewport={'width':width,'height':850},offline=offline,
@@ -416,6 +523,7 @@ with sync_playwright() as pw:
             all_variants()
             exercise()
             near_foundation()
+            flat_html,flat_result=flat_foundations()
             final=suggested_frames()
             ctx.close()
             ctx=launch(pw,profile,True)
@@ -423,7 +531,7 @@ with sync_playwright() as pw:
             materials(*final['quick']['sides'])
             current=ui.download()
             ctx.close()
-        for content,expected in [(previous,old),(current,final)]:
+        for content,expected in [(previous,old),(current,final),(flat_html,flat_result)]:
             with TemporaryDirectory() as fresh:
                 ctx=launch(pw,fresh)
                 assert not eng('caseEngine.quickRead()')
