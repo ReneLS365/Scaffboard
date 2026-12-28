@@ -1,5 +1,6 @@
 """Independent hand counts for one stored side. Exercise the real touch controls."""
 import os
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -149,21 +150,84 @@ def drop_console(original):
     side=original['quick']
     level=side['levels'][0]
     parts=level['parts']
+    removed=next(p for p in parts if p['kind']=='console' and p['bay']==side['bays'][3]['id'])
     assert snapshot()['quick']['levels'][0]['parts']==[
-        p for p in parts if p['kind']!='console' or p['bay']!=side['bays'][3]['id']]
+        dict(p,removedConsole=removed) if p['kind']=='swap' else p for p in parts if p!=removed]
     supports=ui.p.locator('#qLines > details').filter(has=ui.p.get_by_text('Konsol 70 cm',exact=True)).locator('li')
     rows=supports.evaluate_all('els=>els.map(e=>JSON.parse(e.dataset.source))')
     for pos,bay in [(4,2),(5,4)]:
         expected=[p['id'] for p in parts if p['kind']=='console' and p['bay']==side['bays'][bay]['id']]
         assert [r['choices'] for r in rows if r['level']==level['id'] and r['position']==pos]==[expected]
     tap('#qCloseList')
-    tap('#openQuickSketch')
-    tap('#qRevert')
-    expect(loc('#qRevert')).to_have_count(0)
-    assert snapshot()==original
-    tap('#quickCancel')
+    dropped=snapshot()
+    edit()
+    cell(4,1)
+    expect(loc('#qPanel #qDoorStart')).to_have_text('Redigér dør')
+    tap('#qDoorStart')
+    expect(loc('#qDoorDialog')).to_contain_text('Konsoldæk fjernet')
+    expect(loc('#qSwap')).to_have_attribute('aria-pressed','true')
+    tap('#qSwap')
+    expect(loc('#qDrop')).to_have_attribute('aria-pressed','true')
+    tap('#qDrop')
+    expect(loc('#qDoorApply')).to_be_disabled()
+    tap('#qDoorCancel')
+    expect(loc('#qUndo')).to_be_disabled()
+    tap('#qDoorStart')
+    tap('#qSwap')
+    tap('#qKeep')
+    tap('#qDoorApply')
+    expect(loc('[data-col="3"][data-row="0"] .console')).to_have_count(1)
+    tap('#qUndo')
+    expect(loc('[data-col="3"][data-row="0"] .console')).to_have_count(0)
+    expect(loc('#qUndo')).to_be_disabled()
+    tap('#qSwapRemove')
+    expect(loc('#qDoorTitle')).to_have_text('Fjern dør?')
+    expect(loc('#qDoorDialog')).to_contain_text('1 × Heldæk 2 m · ramme')
+    expect(loc('#qDoorDialog')).to_contain_text('1 × Heldæk 2 m · konsol')
+    capture('remove-door')
+    tap('#qDoorCancel')
+    expect(loc('#qUndo')).to_be_disabled()
+    tap('#qSwapRemove')
+    tap('#qDoorApply')
+    expect(loc('[data-col="3"][data-row="0"] .console')).to_have_count(1)
+    tap('#qUndo')
+    expect(loc('[data-col="3"][data-row="0"] .console')).to_have_count(0)
+    expect(loc('#qUndo')).to_be_disabled()
+    capture('remove-door-undo')
+    save()
+    assert snapshot()==dropped and materials()=={**EXPECTED,'Heldæk 2 m':17}
+    tap('#qCloseList')
+    edit()
+    cell(4,1)
+    tap('#qSwapRemove')
+    tap('#qDoorApply')
+    save()
+    baseline={**EXPECTED,'Heldæk 2 m':19,'Udvendigt gelænder 2 m':20,'Fodspark 2 m':10}
+    del baseline['Klo-dæk 2 m']
+    assert materials()==baseline
+    tap('#qCloseList')
+    # Identical prior parts apart from the removed door; its console kept its ID.
+    after=snapshot()['quick']
+    assert sorted(after['levels'][0]['parts'],key=lambda p:p['id'])==sorted(
+        [p for p in parts if p['kind']!='swap'],key=lambda p:p['id'])
+    assert after['levels'][1:]==original['quick']['levels'][1:]
+    ambiguous=deepcopy(dropped['quick'])
+    next(p for p in ambiguous['levels'][0]['parts'] if p['kind']=='swap').pop('removedConsole')
+    ui.p.evaluate('s=>flowHost.saveQuick(s)',ambiguous)
+    saved()
+    edit()
+    cell(4,1)
+    tap('#qSwapRemove')
+    expect(loc('#qSkipped')).to_contain_text('viser ikke, om det fjernede et konsoldæk')
+    expect(loc('#qUndo')).to_be_disabled()
+    save()
+    assert snapshot()['quick']==ambiguous
+    ui.p.evaluate('s=>flowHost.saveQuick(s)',original['quick'])
+    saved()
     verify()
-    ok(f'{width}px · remove console deck 17/1, shared supports 4 and 5 retained, all other lines identical')
+    ok(f'{width}px · door removal 19/0, restore one console and prior ID, unchanged/undo/unknown blocked')
+
+    return dropped['quick']
 
 
 def exercise():
@@ -407,6 +471,49 @@ def variants():
     ok(f'{width}px · offline restart, moved access, shared and end supports, partial roof')
 
 
+def copy_door(side):
+    ui.p.evaluate('s=>flowHost.saveQuick(s)',side)
+    saved()
+    tap('#openQuickSketch')
+    tap('[data-side-action=copy]')
+    save()
+    a,b=snapshot()['quick']['sides']
+    assert a==side
+    swaps=[next(p for p in s['levels'][0]['parts'] if p['kind']=='swap') for s in (a,b)]
+    first,second=[p['removedConsole'] for p in swaps]
+    assert first['id']!=second['id'] and second['bay']==swaps[1]['bay']==b['bays'][3]['id']
+    return snapshot()['quick'],ui.download()
+
+
+def imported_door(expected,content):
+    assert not eng('caseEngine.quickRead()')
+    tap('[data-action=cases]')
+    tap('[data-action=files]')
+    with ui.p.expect_file_chooser() as picker:
+        tap('#importSketch')
+    picker.value.set_files(dict(name='sag.html',mimeType='text/html',buffer=content))
+    ui.p.wait_for_url('**/?skitse=*')
+    expect(loc('#openQuickSketch')).to_be_visible()
+    assert snapshot()['quick']==expected
+    tap('#openQuickSketch')
+    ui.p.locator('[data-side-action=edit]').nth(1).tap()
+    cell(4,1)
+    tap('#qSwapRemove')
+    tap('#qDoorApply')
+    save()
+    a,b=snapshot()['quick']['sides']
+    assert a==expected['sides'][0]
+    prior=expected['sides'][1]['levels'][0]['parts']
+    assert next(p['removedConsole'] for p in prior if p['kind']=='swap') in b['levels'][0]['parts']
+    tap('#openQuickSketch')
+    tap('#qMaterials')
+    totals=dict(loc('#qLines').evaluate("""e=>Array.from(e.children,r=>[
+        r.querySelector('summary span').textContent,+r.querySelector('summary b').textContent])"""))
+    assert totals['Heldæk 2 m']==36 and totals['Klo-dæk 2 m']==1 and totals['Konsol 70 cm']==60
+    tap('#qCloseList')
+    ok(f'{width}px · door with removed console copied with distinct IDs, HTML imported offline, removal changes copied side only')
+
+
 with sync_playwright() as pw:
     for width in (320, 360):
         with TemporaryDirectory() as profile:
@@ -425,13 +532,26 @@ with sync_playwright() as pw:
                     verify()
                     assert snapshot() == original
                     ok(f'{width}px · all lines restored offline')
-                    drop_console(original)
+                    dropped=drop_console(original)
                     without_claw(original)
                     variants()
                     tap('#qCloseList')
                     cases()
+                    expected,content=copy_door(dropped)
                 else:
                     expect(loc('#offlineState')).to_have_text('Klar til offlinebrug', timeout=20000)
                     original = exercise()
                 assert not ui.errors, ui.errors
                 context.close()
+        with TemporaryDirectory() as fresh:
+            context=pw.chromium.launch_persistent_context(fresh,executable_path=CHROMIUM,args=['--no-sandbox'],
+                is_mobile=True,has_touch=True,viewport={'width':width,'height':850})
+            ui.p=context.new_page()
+            ui.p.bring_to_front()
+            ui.p.goto(url)
+            ready(ui.p)
+            expect(loc('#offlineState')).to_have_text('Klar til offlinebrug',timeout=20000)
+            context.set_offline(True)
+            imported_door(expected,content)
+            assert not ui.errors,ui.errors
+            context.close()

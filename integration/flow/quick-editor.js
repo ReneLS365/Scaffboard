@@ -113,12 +113,15 @@ function editQuick(dialog,side,index,copied=false){
         const parts=l.parts.filter(p=>p.bay===b.id);
         const missing=l.omitted?.includes(b.id);
         const gate=j===0&&gateAt(b.id);
-        const pressed=multi?selected.has(j*bays.length+i):frame===null&&!levelFocus&&bi===i&&li===j;
+        const swap=parts.find(p=>p.kind==='swap');
+        const opening=!!gate||!!swap;
+        const pressed=multi?selected.has(j*bays.length+i):frame===null&&!levelFocus&&li===j&&
+          (bi===i||!!gate&&gate===gateAt(bays[bi].id));
         const label=[`Fag ${i+1}, etage ${j+1}${gate?", "+quickGateLabel(side,gate):missing?", fjernet":""}`,...parts.map(p=>p.accessId?accessName(p):quickPartName(p))].join(', ');
         const target=pickingStep&&j===li&&i!==bi&&!accessBlock(cell(i,j));
         const mark=j===0&&door?.i===i;
-        return `<button data-col="${i}" data-row="${j}" aria-label="${esc(label)}${target?', muligt mål':pickingStep&&pressed?', kilde':''}" aria-pressed="${pressed}" data-target="${target}" data-source="${pickingStep&&pressed}" class="${gate?'q-gate':missing?'q-missing':''}">
-          ${gate?`Port ${side.gates.indexOf(gate)+1}<br>${gate.length/1000} m`:missing?'×':''}
+        return `<button data-col="${i}" data-row="${j}" ${opening?'data-opening':''} aria-label="${esc(label)}${target?', muligt mål':pickingStep&&pressed?', kilde':''}" aria-pressed="${pressed}" data-target="${target}" data-source="${pickingStep&&pressed}" class="${gate?'q-gate':missing?'q-missing':swap?'q-door-cell':''}">
+          ${gate?`Port ${side.gates.indexOf(gate)+1}<br>${gate.length/1000} m`:missing?'×':swap?'Dør':''}
           ${parts.map(p=>quickIcon(p.kind)+(p.accessId?`<b class="q-route">${accessNumbers.get(p.accessId)}</b>`:'')).join('')}
           ${mark?`<i class="q-door" style="left:${door.offset}%"></i>`:''}
         </button>`;
@@ -150,7 +153,7 @@ function editQuick(dialog,side,index,copied=false){
       ${topRow}<span>m</span>${bays.map((b,i)=>`<button class="q-handle" data-col="${i}" aria-label="Fag ${i+1}, ${fmt(b.length/1000)} m" aria-pressed="${!multi&&frame===null&&!levelFocus&&i===bi}">${fmt(b.length/1000)}</button>`).join('')}
       ${rows.reverse().join('')}</div>`;
     $('qGates').innerHTML=!moving&&side.gates?.length?`
-      ${side.gates.map((gate,i)=>`<button data-edit-gate="${i}">${quickGateLabel(side,gate)} · ${gate.length/1000} m · Ret</button>`).join('')}
+      ${side.gates.map(gate=>`<small>${quickGateLabel(side,gate)} · ${gate.length/1000} m</small>`).join('')}
       <small>${quickGateReminder}</small>`:'';
     $('qStatus').innerHTML=quickWarning(door)+`<small>${doorText()}</small><small>A · Arbejdsetage &nbsp; M · Montagelag</small>`;
     for(const level of levels){
@@ -199,6 +202,7 @@ function editQuick(dialog,side,index,copied=false){
       <div class="q-bar"><strong>Fag ${bi+1} · Etage ${li+1}</strong>
         <button id="qMove" ${bays.length===1?'disabled':''}>Flyt hele faget</button></div>
       <small>${quickRoleName(l)} · ${quickMetres(l.height)}${parts.length?' · '+esc(parts.map(quickPartName).join(', ')):''}</small>
+      ${doorChoice(l,parts)}
       ${accessPanel(step)}
       <div class="q-pair"><button id="qAll" aria-pressed="${!single}">Hele højden</button>
         <button id="qOne" aria-pressed="${single}">Kun etage ${li+1}</button></div>
@@ -210,13 +214,16 @@ function editQuick(dialog,side,index,copied=false){
         ${quickConsoles.map(c=>`<option value="${esc(c.id)}" ${c.id===consolePart?.catalogId?'selected':''}>${esc(quickConsoleLabel(c))}</option>`).join('')}</select></label>
         <label>Område<select id="qScope"><option value="bay">Valgt fag</option><option value="cell">Valgt felt</option><option value="level">Etage ${li+1}</option><option value="side">Hele siden</option></select></label></div>
       <button id="qApply">Anvend konsolvalg</button>
-      ${doorChoice(l,parts)}`;
+      `;
     if(l.omitted?.includes(current().id)){
       const bar=panel.firstElementChild;
       panel.replaceChildren(bar);
       const gate=li===0&&gateAt(current().id);
-      panel.insertAdjacentHTML('beforeend',`<small>${gate?'Feltet indgår i '+quickGateLabel(side,gate):'Feltet er fjernet.'}</small>
-        <button id="qReinstate">Genskab felt</button>`);
+      panel.insertAdjacentHTML('beforeend',gate?`<div class="q-opening-actions">
+        <small>${quickGateLabel(side,gate)} · ${gate.length/1000} m</small>
+        <div class="q-pair"><button data-edit-gate="${esc(gate.id)}">Redigér port</button>
+          <button data-remove-gate="${esc(gate.id)}">Fjern port</button></div></div>`:
+        '<small>Feltet er fjernet.</small><button id="qReinstate">Genskab felt</button>');
     }else $('qScope').value=scope;
   }
   function cell(i,j){
@@ -387,7 +394,8 @@ function editQuick(dialog,side,index,copied=false){
       return showReason('Vælg sammenhængende bundfelter uden mellemrum.');
     const draft=structuredClone(levels);
     for(const c of cells)omitCell(draft[c.j],c.b.id);
-    chooseGate({id:quickId(),level:levels[0].id,bays:cells.map(c=>c.b.id)},draft);
+    chooseGate({id:quickId(),level:levels[0].id,bays:cells.map(c=>c.b.id),
+      removedParts:cells.flatMap(c=>c.parts)},draft);
   }
   function chooseGate(gate,draft=levels){
     const editing=gate.length!=null;
@@ -396,7 +404,7 @@ function editQuick(dialog,side,index,copied=false){
     prompt.className='q-confirm';
     prompt.setAttribute('aria-labelledby','qGateTitle');
     const positions=quickGatePositions(side.bays,gate);
-    prompt.innerHTML=`<h3 id="qGateTitle">${editing?'Ret portåbning':'Lav portåbning'}</h3>
+    prompt.innerHTML=`<h3 id="qGateTitle">${editing?'Redigér port':'Lav portåbning'}</h3>
       <p>Etage 1 · Fag ${positions.join(', ')}</p>
       ${editing?'<small>Valgt nu · '+quickBeamLabel(gate.length)+'</small>':''}
       <strong>Vælg drager</strong>
@@ -430,21 +438,53 @@ function editQuick(dialog,side,index,copied=false){
       }
       const entry={...gate,length};
       next=editing?side.gates.map(g=>g===gate?entry:g):[...(side.gates||[]),entry];
-      // Compare whole-side counts so shared supports stay in the preview.
-      const before=quickMaterials(side).lines;
-      const after=quickMaterials({...side,levels:draft,gates:next}).lines;
-      function delta(a,b){
-        const counts=new Map(b.map(line=>[line.key,line.qty]));
-        const changes=[];
-        for(const {key,label,qty} of a){
-          const n=qty-(counts.get(key)||0);
-          if(n>0)changes.push(n+' × '+esc(label));
-        }
-        return changes.join('<br>')||'Ingen dele';
-      }
-      preview.innerHTML=`<p><b>Før · udgår</b><br>${delta(before,after)}</p>
-        <p><b>Efter · tilføjes</b><br>${delta(after,before)}<br>Én inderst og én yderst.</p>
+      preview.innerHTML=`${gateDelta(draft,next)}<small>Én inderst og én yderst.</small>
         <small>${editing?'Portens felter bevares.':'Bundfelterne og deres tilvalg fjernes. Etagen over bevares.'}</small>`;
+    };
+    prompt.showModal();
+  }
+  function gateDelta(draft,gates){
+    // Compare whole-side counts so shared supports stay in the preview.
+    const before=quickMaterials(side).lines;
+    const after=quickMaterials({...side,levels:draft,gates}).lines;
+    function delta(a,b){
+      const counts=new Map(b.map(line=>[line.key,line.qty]));
+      const changes=[];
+      for(const {key,label,qty} of a){
+        const n=qty-(counts.get(key)||0);
+        if(n>0)changes.push(n+' × '+esc(label));
+      }
+      return changes.join('<br>')||'Ingen dele';
+    }
+    return `<p><b>Før · udgår</b><br>${delta(before,after)}</p>
+      <p><b>Efter · tilføjes</b><br>${delta(after,before)}</p>`;
+  }
+  function removeGate(gate){
+    if(!gate.removedParts)return showReason('Den tidligere port har ingen oversigt over fjernede delvalg. Porten kan ikke fjernes sikkert.');
+    const draft=structuredClone(levels),level=draft.find(l=>l.id===gate.level);
+    level.omitted=level.omitted.filter(id=>!gate.bays.includes(id));
+    if(!level.omitted.length)delete level.omitted;
+    level.parts.push(...gate.removedParts);
+    const next=side.gates.filter(g=>g.id!==gate.id);
+    const prompt=document.createElement('dialog');
+    prompt.id='qGateDialog';
+    prompt.className='q-confirm';
+    prompt.setAttribute('aria-labelledby','qGateTitle');
+    prompt.innerHTML=`<h3 id="qGateTitle">Fjern port?</h3>
+      <p>${quickGateLabel(side,gate)} · bundfelterne og deres gemte valg genskabes.</p>
+      ${gateDelta(draft,next)}
+      <small>Etagen over og de øvrige felter bevares.</small>
+      <button id="qGateRemove" class="danger">Fjern port</button>
+      <button id="qGateCancel">Annullér</button>`;
+    dialog.append(prompt);
+    prompt.onclose=()=>prompt.remove();
+    prompt.onclick=e=>{
+      e.stopPropagation();
+      if(e.target.id==='qGateCancel')prompt.close();
+      if(e.target.id==='qGateRemove'){
+        prompt.close();
+        commitFields(draft,[],next);
+      }
     };
     prompt.showModal();
   }
@@ -467,7 +507,7 @@ function editQuick(dialog,side,index,copied=false){
       let reason='';
       if(action==='restore')reason=c.missing?'':'Feltet er allerede med.';
       else if(c.missing)reason='Feltet er fjernet.';
-      else if(action==='door')reason=doorBlock(c);
+      else if(action==='door')reason=doorBlock(c)||doorRestoreIssue(c);
       if(reason)skipped.push(c.place+' · '+reason);
       else valid.push(c);
     }
@@ -522,7 +562,10 @@ function editQuick(dialog,side,index,copied=false){
       assign(l,next);
     });
     if(before.length||gates!==previous){
-      if(gates!==previous)side.gates=gates;
+      if(gates!==previous){
+        if(gates.length)side.gates=gates;
+        else delete side.gates;
+      }
       history.push({bi,li,undo(){
         before.forEach(saved=>assign(saved.l,saved));
         if(previous)side.gates=previous;
@@ -543,6 +586,20 @@ function editQuick(dialog,side,index,copied=false){
       if(!hadFrames&&frames.every(r=>!r.start&&!r.hoist))delete side.frames;
     }});
   }
+  function doorRestoreIssue({parts}){
+    const swap=parts.find(p=>p.kind==='swap'),consolePart=parts.find(p=>p.kind==='console');
+    if(!swap)return '';
+    if(swap.replacement!==undefined&&!Object.hasOwn(swap,'removedConsole')&&!consolePart)
+      return 'Det tidligere dørvalg viser ikke, om det fjernede et konsoldæk. Delvalgene bevares.';
+    if(swap.removedConsole&&consolePart&&swap.removedConsole.catalogId!==consolePart.catalogId)
+      return 'Konflikt med et senere konsolvalg i feltet. Delvalgene bevares.';
+    return '';
+  }
+  function doorCell(id){
+    const j=levels.findIndex(l=>l.parts.some(p=>p.kind==='swap'&&p.id===id));
+    const swap=levels[j].parts.find(p=>p.id===id);
+    return cell(side.bays.findIndex(b=>b.id===swap.bay),j);
+  }
   function doorChoice(l,parts){
     const swap=parts.find(p=>p.kind==='swap');
     const blocked=doorBlock({parts,l});
@@ -550,13 +607,19 @@ function editQuick(dialog,side,index,copied=false){
       swap.replacement==='claw'?'1 klo-dæk à '+fmt(current().length/1000)+' m i rammen.':'Ingen erstatning i rammen.';
     return `<div id="qDoorChoice">
       ${currentChoice?`<small>${currentChoice}</small>`:''}
-      ${blocked?`<p class="q-warning">${blocked}</p>`:`
-        <button id="qDoorStart">${quickIcon('swap')} ${swap?'Ret dørvalg':'Dør'}</button>`}
-      ${swap?'<button id="qSwapRemove">Fjern dørvalg</button>':''}
+      ${blocked?`<small class="q-warning">${blocked}</small>`:''}
+      <div class="q-pair ${swap?'q-opening-actions':''}">
+      ${blocked?'':`<button id="qDoorStart" ${swap?`data-door-id="${esc(swap.id)}"`:''}>${swap?'Redigér dør':quickIcon('swap')+' Dør'}</button>`}
+      ${swap?`<button id="qSwapRemove" data-door-id="${esc(swap.id)}">Fjern dør</button>`:''}
+      </div>
     </div>`;
   }
   function chooseDoor(remove,cells=[cell(bi,li)],skipped=[]){
-    const brackets=cells.filter(c=>c.parts.some(p=>p.kind==='console'));
+    const issue=cells.map(doorRestoreIssue).find(Boolean);
+    if(issue)return showReason(issue);
+    const existing=cells.length===1&&cells[0].parts.find(p=>p.kind==='swap');
+    const consoleAt=c=>c.parts.find(p=>p.kind==='console')||c.parts.find(p=>p.kind==='swap')?.removedConsole;
+    const brackets=cells.filter(consoleAt);
     const places=items=>items.map(c=>c.place+' · '+fmt(c.b.length/1000)+' m').join('<br>');
     const choice=document.createElement('dialog');
     choice.id='qDoorDialog';
@@ -568,15 +631,17 @@ function editQuick(dialog,side,index,copied=false){
       const id=e.target.closest('button')?.id;
       if(id==='qDoorCancel')choice.close();
       if(id==='qSwapEmpty')preview('none');
+      if(id==='qDoorLegacy')preview(undefined);
       if(id==='qSwap'){
         if(!brackets.length)return preview('claw');
         const info=brackets.map(c=>{
-          const name=catalogPart(c.parts.find(p=>p.kind==='console').catalogId).label;
+          const name=catalogPart(consoleAt(c).catalogId).label;
           const decks=Object.entries(quickConsoleDecks[name]||{}).map(([type,n])=>n+' '+type+' à '+fmt(c.b.length/1000)+' m');
           return c.place+' · '+esc(name)+' cm · '+decks.join(' + ');
         });
+        const kept=!!existing&&cells[0].parts.some(p=>p.kind==='console');
         show('Behold konsoldækket?',`<p>${info.join('<br>')}</p>
-          <div class="q-pair"><button id="qKeep">Ja, behold</button><button id="qDrop">Nej, fjern</button></div>`);
+          <div class="q-pair"><button id="qKeep" aria-pressed="${kept}">Ja, behold</button><button id="qDrop" aria-pressed="${!!existing?.removedConsole&&!kept}">Nej, fjern</button></div>`);
       }
       if(id==='qKeep'||id==='qDrop')preview('claw',id==='qDrop');
     };
@@ -592,10 +657,21 @@ function editQuick(dialog,side,index,copied=false){
       for(const {i,j,b,l} of cells){
         const bay=b.id,level=draft[j];
         const pos=level.parts.findIndex(p=>p.bay===bay&&p.kind==='swap');
-        if(!replacement)level.parts.splice(pos,1);
-        else if(pos>=0)level.parts[pos].replacement=replacement;
-        else level.parts.push({id:quickId(),kind:'swap',bay,replacement});
-        if(drop)level.parts=level.parts.filter(p=>p.bay!==bay||p.kind!=='console');
+        const swap=level.parts[pos];
+        const installed=level.parts.find(p=>p.bay===bay&&p.kind==='console');
+        const removed=swap?.removedConsole;
+        if(replacement===null){
+          level.parts.splice(pos,1);
+        }else if(swap){
+          if(replacement!==undefined)swap.replacement=replacement;
+        }else level.parts.push({id:quickId(),kind:'swap',bay,replacement,removedConsole:null});
+        if(drop&&installed){
+          (swap||level.parts.at(-1)).removedConsole=installed;
+          level.parts=level.parts.filter(p=>p.id!==installed.id);
+        }else if(removed&&(replacement===null||replacement==='claw'&&!drop)){
+          if(!installed)level.parts.push(removed);
+          if(replacement!==null)swap.removedConsole=null;
+        }
         targets.add(l.id+':'+bay);
         for(const row of [i+1,i+2])supports.add(l.id+':'+row);
       }
@@ -623,18 +699,24 @@ function editQuick(dialog,side,index,copied=false){
         if(a&&b)kept.push(Math.min(a,b)+' × '+name);
       }
       const list=items=>items.map(esc).join('<br>')||'Intet';
-      show('Før og efter',`<p><b>Fjernes</b><br>${list(removed)}</p>
+      const changed=draft.some((l,j)=>JSON.stringify(l)!==JSON.stringify(levels[j]));
+      show(remove?'Fjern dør?':'Før og efter',`<p><b>Fjernes</b><br>${list(removed)}</p>
         <p><b>Tilføjes</b><br>${list(added)}</p>
         <p><b>Beholdes</b><br>${list(kept)}</p>
-        <button class="primary" id="qDoorApply">Anvend ændring</button>`);
+        ${changed?'':'<small>Valget er uændret.</small>'}
+        <button class="primary" id="qDoorApply" ${changed?'':'disabled'}>${remove?'Fjern dør':'Anvend ændring'}</button>`);
       choice.querySelector('#qDoorApply').onclick=()=>{
         choice.close();
         commitFields(draft,skipped);
       };
     }
+    const currentConsole=existing&&consoleAt(cells[0]);
+    const consoleStatus=currentConsole?`<small>Valgt nu · Konsoldæk ${cells[0].parts.some(p=>p.kind==='console')?'beholdt':'fjernet'}</small>`:'';
     if(remove)preview(null);
-    else show('Erstat hoveddækket med et klo-dæk?',`<p>${places(cells)}</p>${brackets.length?'':'<p>Ingen konsol eller konsoldæk i feltet.</p>'}
-      <div class="q-pair"><button id="qSwap">Ja, ét klo-dæk</button><button id="qSwapEmpty">Nej, ingen erstatning</button></div>`);
+    else show('Erstat hoveddækket med et klo-dæk?',`<p>${places(cells)}</p>${consoleStatus}${brackets.length?'':'<p>Ingen konsol eller konsoldæk i feltet.</p>'}
+      ${existing&&existing.replacement===undefined?'<button id="qDoorLegacy" aria-pressed="true">Behold tidligere valg med to klo-dæk</button>':''}
+      <div class="q-pair"><button id="qSwap" aria-pressed="${existing?.replacement==='claw'}">Ja, ét klo-dæk</button>
+        <button id="qSwapEmpty" aria-pressed="${existing?.replacement==='none'}">Nej, ingen erstatning</button></div>`);
     choice.showModal();
   }
   function measureStarts(key=''){
@@ -934,7 +1016,8 @@ function editQuick(dialog,side,index,copied=false){
     if(btn.id==='qFull')return quickOverview(dialog,[side],false,$('qName').value.trim(),multi?selected:null);
     if(btn.dataset.batch)return batch(btn.dataset.batch);
     report([]);
-    if(btn.dataset.editGate!=null)return chooseGate(side.gates[+btn.dataset.editGate]);
+    if(btn.dataset.editGate)return chooseGate(side.gates.find(g=>g.id===btn.dataset.editGate));
+    if(btn.dataset.removeGate)return removeGate(side.gates.find(g=>g.id===btn.dataset.removeGate));
     if(pickingStep&&board.contains(btn)){
       if(ignoreClick&&e.detail)return;
       if(row==null||+row!==li)return showReason('Vælg et felt på etage '+(li+1)+'.');
@@ -966,8 +1049,8 @@ function editQuick(dialog,side,index,copied=false){
     else if(part)return toggle(part);
     else switch(btn.id){
       case 'quickCancel':dialog.close();return;
-      case 'qDoorStart':chooseDoor(false);return;
-      case 'qSwapRemove':chooseDoor(true);return;
+      case 'qDoorStart':chooseDoor(false,btn.dataset.doorId?[doorCell(btn.dataset.doorId)]:undefined);return;
+      case 'qSwapRemove':chooseDoor(true,[doorCell(btn.dataset.doorId)]);return;
       case 'qSave':
         if(!$('qAnchors').reportValidity())return;
         dialog.inert=true;
@@ -1028,6 +1111,7 @@ function editQuick(dialog,side,index,copied=false){
       default:return;
     }
     draw();
+    if(btn.hasAttribute('data-opening'))panel.querySelector('.q-opening-actions')?.scrollIntoView({block:'nearest'});
   };
   // Paint only in explicit selection mode. Sample between touch events so
   // a fast stroke includes narrow bays. A second pointer cancels the stroke.

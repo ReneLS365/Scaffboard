@@ -329,7 +329,8 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
 #flowRoot .q-confirm button{width:100%;margin-top:8px}
 
 #flowRoot .q-grid button.q-gate{border-top:6px double #19597e;background:#e1f3ff;color:#154564;font-size:12px}
-#flowRoot #qGates button{width:100%;margin-top:5px;border-color:#95b9cd;color:#154564}
+#qGates small{display:block}
+#flowRoot .q-grid .q-door-cell .swap{right:1px;bottom:2px;width:13px;height:15px}
 #qGateDialog{max-height:92dvh;overflow-wrap:anywhere}
 #qGateDialog h3,#qGateDialog p{margin:8px 0}
 #qGateDialog small{margin:8px 0}
