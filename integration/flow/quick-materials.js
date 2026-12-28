@@ -9,7 +9,9 @@ const quickConsoleDecks={
 // Reuse the material-neutral key that older cases used for unspecified anchors.
 const quickAnchorKey='anchor:unknown';
 
-const quickGateReminder='Husk at tilføje ramme ved dragerne';
+const quickGateReminder='Skitseåbning · ingen montagegodkendelse';
+const quickGateTop=(side,gate)=>gate.above===undefined?1:side.levels.findIndex(l=>l.id===gate.above);
+const quickGateHeight=(side,gate)=>'Højde til dækket over porten · '+quickMetres(side.levels[quickGateTop(side,gate)].height);
 const quickBeamLabel=mm=>mm/1000+' m aludrager · 45 cm høj';
 function quickGatePositions(bays,gate){
   const ids=new Set(gate.bays);
@@ -33,9 +35,7 @@ function quickMaterials(side){
     line.sources.push({side:side.id,...source,qty});
   }
   for(const gate of side.gates||[]){
-    for(const use of ['inderst','yderst']){
-      add('beam:'+gate.length,quickBeamLabel(gate.length),{level:gate.level,gate:gate.id,use});
-    }
+    add('beam:'+gate.length,quickBeamLabel(gate.length),{level:gate.level,gate:gate.id},2);
   }
   if(side.job==='roof')notes.add('Tagets afslutning er uafklaret og ikke medregnet.');
   for(const [i,row] of rows.entries()){
@@ -231,7 +231,7 @@ function showQuickMaterials(dialog,sides){
     const bay=side.bays.findIndex(b=>b.id===s.bay);
     const gate=s.gate&&side.gates.find(g=>g.id===s.gate);
     const place=[gate?quickGateLabel(side,gate):'',s.position?'Række '+s.position:'',bay>=0?'Fag '+(bay+1):'',
-      gate?'Etage 1':l?quickMetres(l.height):'',s.use||''].filter(Boolean).join(' · ');
+      gate?quickGateHeight(side,gate):l?quickMetres(l.height):'',s.use||''].filter(Boolean).join(' · ');
     const choices=(s.choices||[]).map(id=>{
       if(l.anchors?.id===id)return 'Registreret røranker';
       const p=l.parts.find(p=>p.id===id);

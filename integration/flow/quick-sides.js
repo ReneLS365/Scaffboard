@@ -22,7 +22,7 @@ function availableQuickName(sides,source){
   return prefix+' '+i;
 }
 function copyQuickSide(source,name){
-  const copy=structuredClone(source),bays=new Map(),accessIds=new Map();
+  const copy=structuredClone(source),bays=new Map(),levelIds=new Map(),accessIds=new Map();
   copy.id=quickId();
   copy.name=name;
   for(const b of copy.bays){
@@ -36,7 +36,9 @@ function copyQuickSide(source,name){
     part.bay=bays.get(part.bay);
   }
   for(const l of copy.levels){
-    l.id=quickId();
+    const id=quickId();
+    levelIds.set(l.id,id);
+    l.id=id;
     if(l.omitted)l.omitted=l.omitted.map(id=>bays.get(id));
     if(l.anchors)l.anchors.id=quickId();
     for(const p of l.parts){
@@ -50,9 +52,13 @@ function copyQuickSide(source,name){
   }
   for(const gate of copy.gates||[]){
     gate.id=quickId();
-    gate.level=copy.levels[0].id;
+    gate.level=levelIds.get(gate.level);
+    if(gate.above)gate.above=levelIds.get(gate.above);
     gate.bays=gate.bays.map(id=>bays.get(id));
-    for(const part of gate.removedParts||[])remapPart(part);
+    for(const part of gate.removedParts||[]){
+      remapPart(part);
+      if(part.level)part.level=levelIds.get(part.level);
+    }
   }
   return copy;
 }
