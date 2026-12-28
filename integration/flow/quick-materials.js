@@ -249,13 +249,13 @@ function showQuickMaterials(dialog,sides){
     return `<div class="q-from" data-id="${esc(side.id)}">${summary}</div>
       <ul>${sources.map(s=>trace(side,s)).join('')}</ul>`;
   }
-  dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Materialer</h2><button id="qCloseList">Luk</button></div>
+  dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Materialeliste</h2><button id="qCloseList">${window.flowHost.screen==='quick'?'‹ Sider':'Luk'}</button></div>
     <strong id="qListContext">${sides.length===1?'Gemt side · '+quickMetres(quickTotal(sides[0])):'Samlet liste · '+sides.length+' sider'}</strong>
     <small>To frie ender pr. side · Ingen hjørnesamlinger</small>
+    <button id="qCopyList" class="primary">Kopiér som tekst</button><div id="qCopyStatus" role="status"></div>
     <div id="qListNotice" class="${warning?'notice':''}"><strong>${warning}</strong><small>Ingen montagegodkendelse.</small>
       ${[...notes,...reminders].map(n=>'<small>'+esc(n)+'</small>').join('')}
     </div>
-    <button id="qCopyList">Kopiér som tekst</button><div id="qCopyStatus" role="status"></div>
     <p id="qHint">Tryk på en linje for at se, hvor delene er talt.</p>
     <section id="qLines">${lines.map(line=>`<details>
       <summary><span>${esc(line.label)}</span><b>${line.qty}</b></summary>

@@ -75,17 +75,26 @@ function quickSideMenu(dialog,form){
   function render(){
     const sides=readQuickSides(),last=quickDeleted.at(-1);
     const undo=quickLastEdit&&sides.find(s=>s.id===quickLastEdit.id);
-    form.hidden=!!sides.length;
-    $('quickCancel').textContent=window.flowHost.screen==='quick'?'‹ Sager':sides.length?'Luk':'Annullér';
+    const dedicated=window.flowHost.screen==='quick';
+    form.hidden=dedicated||!!sides.length;
+    if(dedicated)$('quickTitle').textContent='Sider';
+    $('quickCancel').textContent=dedicated?'‹ Sager':sides.length?'Luk':'Annullér';
     menu.innerHTML=`
       ${last?`<div class="q-deleted">Slettet · ${esc(quickName(last.side))}
         <button id="qRestore">Fortryd sletning</button></div>`:''}
       ${undo?`<div class="q-deleted">Senest ændret · ${esc(quickName(undo))}
         <button id="qRevert">Fortryd ændring</button></div>`:''}
-      ${sides.length?`
-        <div class="q-bar"><strong>${sides.length} af ${quickLimit} sider</strong><button id="qAdd">+ Tilføj side</button></div>
-        <button id="qAllSides">Se alle sider</button>
-        <button id="qMaterials" class="primary">Samlet materialeliste</button>
+      ${form.hidden?`
+        <div class="q-side-actions">
+          ${sides.length?`<button id="qMaterials" class="primary">Materialeliste</button>`:''}
+          <button id="qAdd" class="${sides.length?'':'primary'}">Tilføj side</button>
+          ${sides.length?'':`<button disabled aria-describedby="qEmptyHint">Materialeliste</button>
+            <small id="qEmptyHint">Gem første side for at åbne materialelisten.</small>`}
+        </div>
+        ${sides.length?`<div class="q-bar q-sides-heading">
+          <strong>${sides.length} af ${quickLimit} sider</strong>
+          <button id="qAllSides">Se alle sider</button>
+        </div>`:''}
         ${sides.length===quickLimit?`<small>${quickLimitText}</small>`:''}
         ${sides.map((s,i)=>`<section class="q-side" data-id="${esc(s.id)}">
           <button data-side-action="edit" ${i===0?'id="quickResume"':''}>
@@ -115,6 +124,8 @@ function quickSideMenu(dialog,form){
     }
     if(button.id==='qAdd'&&sides.length<quickLimit){
       menu.hidden=true;
+      $('quickTitle').textContent='Tilføj side';
+      dialog.scrollTop=0;
       form.hidden=false;
       $('quickCancel').textContent='Annullér';
       $('quickLength').focus();
@@ -150,6 +161,7 @@ function quickSideMenu(dialog,form){
       }else if(action==='copy'){
         const copy=copyQuickSide(side,availableQuickName(sides,side));
         await saveQuickSides([...sides,copy]);
+        dialog.inert=false;
         editQuick(dialog,copy,sides.length,true);
       }
     }catch(error){
