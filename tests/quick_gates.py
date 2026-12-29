@@ -133,11 +133,12 @@ def materials(clipboard=False):
 
 def create():
     tap('#openQuickSketch')
+    tap('[data-job=facade]')
     for key,value in [('Length','12'),('Height','3'),('Floors','2')]:
         loc('#quick'+key).fill(value)
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     tap('#quickChoose')
-    loc('#qJob').select_option('facade')
+    tap('#qLock')
     loc('#qName').fill('Nord')
     save()
     original = snapshot()

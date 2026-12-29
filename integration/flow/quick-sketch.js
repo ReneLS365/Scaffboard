@@ -139,12 +139,19 @@ function openQuickSketch(dedicated=false){
   const dialog=document.createElement('dialog');
   dialog.id='quickSketch';
   dialog.setAttribute('aria-labelledby','quickTitle');
-  dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle">Hurtig skitse</h2>
+  dialog.innerHTML=`<div class="quick-head"><h2 id="quickTitle" tabindex="-1">Hurtig skitse</h2>
       <button type="button" id="quickCancel">Annullér</button></div>
     <section id="qSides"></section>
     <form id="quickForm" autocomplete="off">
+      <section id="qPurpose">
+        <h3>Hvad skal stilladset bruges til?</h3>
+        <button type="button" data-job="roof">Tagudskiftning</button>
+        <button type="button" data-job="facade">Omfugning</button>
+      </section>
+      <div id="qDimensions" hidden>
+      <button type="button" id="qChangePurpose"></button>
       <p>Mål for én lige side · ${esc(profile.system)}</p>
-      <label>Ønsket stilladslængde (m)<input id="quickLength" inputmode="decimal" placeholder="13,00" autofocus></label>
+      <label>Ønsket stilladslængde (m)<input id="quickLength" inputmode="decimal" placeholder="13,00"></label>
       <label>Højde til øverste dæk (m)<input id="quickHeight" inputmode="decimal" placeholder="9,00"></label>
       <label>Antal etager<input id="quickFloors" inputmode="numeric" placeholder="5"></label>
       <small>Ét dæk pr. etage. Der er 2 m mellem dækkene.</small>
@@ -158,6 +165,7 @@ function openQuickSketch(dedicated=false){
       <p class="error" id="quickError" role="alert"></p>
       <button class="primary" type="submit">Vis fagforslag</button>
       <button id="qPick" type="submit">Vælg fag selv</button>
+      </div>
     </form>
     <section id="quickResult" hidden></section>
     <section id="qCustom" hidden>
@@ -197,7 +205,17 @@ function openQuickSketch(dedicated=false){
       store();
     };
   }
-  let target,levels,rows,selected,margin;
+  let target,levels,rows,selected,margin,job;
+  function purpose(button){
+    job=button?.dataset.job;
+    $('qPurpose').hidden=!!job;
+    $('qDimensions').hidden=!job;
+    dialog.scrollTop=0;
+    if(job){
+      $('qChangePurpose').textContent=button.textContent+' · Skift formål';
+      $('quickLength').focus();
+    }else $('qPurpose').querySelector('button').focus();
+  }
   const custom=$('qCustom'),tolerance=$('qTolerance'),manual=[];
   function readMargin(){
     if(!$('qAllow').checked)return null;
@@ -274,9 +292,9 @@ function openQuickSketch(dedicated=false){
     const total=order.reduce((sum,n)=>sum+n,0);
     if(!order.length||total>quickMaxTotal||margin===false||!quickAllowed(total-target,margin))return;
     const sides=readQuickSides();
-    const side=newQuickSide(order,levels,target,margin);
+    const side=newQuickSide(order,levels,target,margin,job);
     side.name=availableQuickName(sides);
-    editQuick(dialog,side,sides.length);
+    quickLevelChoices(dialog,side,true,()=>editQuick(dialog,side,sides.length));
   }
   function metres(input){
     const value=input.value.trim();
@@ -284,6 +302,7 @@ function openQuickSketch(dedicated=false){
   }
   form.onsubmit=event=>{
     event.preventDefault();
+    if(!job)return purpose();
     target=metres($('quickLength'));
     const top=metres($('quickHeight')),floorText=$('quickFloors').value.trim(),floors=Number(floorText);
     const error=$('quickError');
@@ -302,6 +321,8 @@ function openQuickSketch(dedicated=false){
     event.stopPropagation();
     const button=event.target.closest('button');
     if(!button)return;
+    if(button.dataset.job)return purpose(button);
+    if(button.id==='qChangePurpose')return purpose();
     if(button.id==='quickCancel')dialog.close();
     if(button.id==='quickChoose')choose(quickBayOrder(rows[selected]));
     if(button.id==='qManualBays')pick();

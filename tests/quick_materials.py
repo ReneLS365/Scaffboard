@@ -232,21 +232,22 @@ def drop_console(original):
 
 def exercise():
     tap('#openQuickSketch')
+    tap('[data-job=facade]')
     for key, value in [('Length','13,00'), ('Height','9'), ('Floors','5')]:
         loc('#quick'+key).fill(value)
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     expect(loc('.quick-choice span')).to_have_text('4 × 3 + 1 m')
     tap('[data-quick="1"]')
     expect(loc('.quick-choice[aria-pressed=true] span')).to_have_text('3 + 3 + 3 + 2 + 2 m')
     tap('#quickChoose')
-    loc('#qJob').select_option('facade')
+    tap('#qLock')
     tap('[data-part=brace]')
     loc('#qScope').select_option('side')
     loc('#qConsole').select_option(label='Konsol 70 cm')
     tap('#qApply')
     cell(3, 1)
     add_ladder()
-    tap('#qOne')
+    loc('#qScope').select_option('cell')
     cell(3, 5)
     move_ladder(3)
     tap('#qPoint summary')
@@ -439,7 +440,7 @@ def cases():
 
 def variants():
     edit()
-    tap('#qOne')
+    loc('#qScope').select_option('cell')
     cell(4, 5)
     move_ladder(2)
     save()
@@ -460,7 +461,10 @@ def variants():
         assert actual['Konsol 70 cm'] == supports and actual['Heldæk 3 m'] == decks, actual
         tap('#qCloseList')
     edit()
+    tap('#qPoint summary')
+    tap('#qEditLevels')
     loc('#qJob').select_option('roof')
+    tap('#qLock')
     save()
     actual = materials()
     assert actual['Løs stige'] == 1 and actual['Lemdæk 3 m'] == 1

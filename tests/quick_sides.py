@@ -177,10 +177,12 @@ def exercise(original, rev, previous_counts):
     ok(f'{width}px · copy-only edit, 24 + 22 anchors and accessories, delete and restore')
 
     tap('#qAdd')
+    tap('[data-job=facade]')
     for key,val in [('Length','7'), ('Height','3'), ('Floors','2')]:
         loc('#quick'+key).fill(val)
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     tap('#quickChoose')
+    tap('#qLock')
     loc('#qName').fill('Port')
     save()
     for n in range(3,10):

@@ -60,7 +60,7 @@ def check(label,qty):
 def move_hatch():
     tap('#openQuickSketch')
     action(1, 'edit')
-    tap('#qOne')
+    loc('#qScope').select_option('cell')
     tap('[data-col="3"][data-row="4"]')
     move_ladder(2)
     save()
