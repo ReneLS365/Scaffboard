@@ -3,8 +3,7 @@ const quickTotal=side=>side.bays.reduce((sum,b)=>sum+b.length,0);
 const quickConsoles=profile.items.filter(item=>!item.discontinued&&/^Konsol\s/.test(item.label));
 const quickConsoleLabel=item=>item.label+' cm';
 const quickRole=(job,i,n)=>job==='roof'&&i<n-1?'assembly':'work';
-function newQuickSide(order,levels,target,margin){
-  const job=data.input.job==='roof'?'roof':'facade';
+function newQuickSide(order,levels,target,margin,job){
   return {version:1,id:quickId(),job,target,door:null,
     ...(margin?{margin}:{}),
     bays:order.map(length=>({id:quickId(),length})),
@@ -51,6 +50,56 @@ function quickFoundationMm(value){
   return /^-?\d+(?:[,.]\d)?$/.test(value.trim())?Math.round(num(value)*10):NaN;
 }
 
+// Keep tentative roles outside the draft until the whole choice is accepted.
+function quickLevelChoices(dialog,side,creating,apply){
+  const prompt=document.createElement('dialog');
+  prompt.id='qLevels';
+  prompt.className='q-confirm';
+  prompt.innerHTML=`
+    <h3>${creating?'Etager · '+(side.job==='roof'?'Tagudskiftning':'Omfugning'):'Redigér etagetyper'}</h3>
+    ${creating?'':'<label>Formål<select id="qJob"><option value="roof">Tagudskiftning</option><option value="facade">Omfugning</option></select></label>'}
+    <p>Vælg typen ved hver dækhøjde. Du kan rette den under Mere.</p>
+    ${side.levels.map((l,i)=>`<label class="q-level-choice">${i+1} · ${quickMetres(l.height)}
+      <select data-level-id="${l.id}"><option value="work">Arbejdsetage</option><option value="assembly">Montagelag</option></select></label>`).join('')}
+    <div class="q-level-footer">
+      <small id="qRoleChanges" role="status"></small>
+      <button class="primary" id="qLock">Lås etager og fortsæt</button>
+      <button id="qCancelLevels">Annullér</button>
+    </div>`;
+  dialog.append(prompt);
+  const fields=[...prompt.querySelectorAll('[data-level-id]')];
+  const job=prompt.querySelector('#qJob');
+  if(job)job.value=side.job;
+  fields.forEach((f,i)=>f.value=side.levels[i].role);
+  function review(){
+    const affected=side.levels.filter((l,i)=>fields[i].value!==l.role);
+    $('qRoleChanges').textContent=affected.length?'Ændres · '+affected.map(l=>quickMetres(l.height)).join(', '):'';
+    $('qLock').disabled=!creating&&!affected.length&&job.value===side.job;
+  }
+  prompt.onchange=e=>{
+    if(e.target===job)fields.forEach((f,i)=>f.value=quickRole(job.value,i,fields.length));
+    review();
+  };
+  prompt.onclick=e=>{
+    e.stopPropagation();
+    if(e.target.id==='qCancelLevels')prompt.close();
+    if(e.target.id==='qLock'){
+      const previous=side.job,roles=side.levels.map(l=>l.role);
+      side.job=job?.value??side.job;
+      fields.forEach((f,i)=>side.levels[i].role=f.value);
+      prompt.close();
+      prompt.remove();
+      apply(()=>{
+        side.job=previous;
+        side.levels.forEach((l,i)=>l.role=roles[i]);
+      });
+    }
+  };
+  prompt.onclose=()=>prompt.remove();
+  review();
+  prompt.showModal();
+}
+
 function editQuick(dialog,side,index,copied=false){
   const {levels}=side,total=quickTotal(side),history=[];
   const variants=engine().quickStartVariants();
@@ -60,43 +109,48 @@ function editQuick(dialog,side,index,copied=false){
   let pad='',lockedVariant='',flat=false,flatGround='';
   // Keep the draft IDs stable without adding rows to a legacy side on open.
   const frames=side.frames??Array.from({length:side.bays.length+1},()=>({id:quickId(),start:'',hoist:false}));
-  let bi=0,li=0,single=false,scope='bay',zoom=1,proposed=null;
+  let bi=0,li=0,scope='bay',zoom=1,proposed=null;
   let pickingStep=false,frame=null,levelFocus=false;
   let multi=false,selected=new Map();
   dialog.classList.add('q-edit');
   dialog.innerHTML=`
     <div class="q-work">
       <div class="q-identity">
-        <label>Side ${index+1} · Navn<input id="qName" maxlength="60" required value="${esc(quickName(side))}"></label>
-        <label>Opgave<select id="qJob"><option value="roof">Tagudskiftning</option><option value="facade">Omfugning</option></select></label>
+        <input id="qName" aria-label="Side ${index+1} · Navn" maxlength="60" required value="${esc(quickName(side))}">
+        <strong id="quickTitle">${quickMetres(total)}</strong>
+        <details id="qPoint"><summary>Mere</summary>
+          <div class="q-more">
+            <button id="qEditLevels">Redigér etagetyper</button>
+            <form id="qDoorForm"><label>Fast dørmarkering · meter fra venstre<input id="qDoor" inputmode="decimal"></label>
+            <button>Opdatér markering</button></form>
+            <small>Tøm for at fjerne markeringen. Den flytter ikke dele. Vælg Dør i et arbejdsfelt for at ændre dækket.</small>
+            <small>Port · Markér flere bundfelter og vælg Lav portåbning.</small>
+            <small>Hold på et fag og træk, eller vælg Flyt hele faget. Brug + til små felter og − til at se det hele.</small>
+          </div>
+        </details>
       </div>
-      ${copied?'<small>Kopien er gemt. Annullér for at kassere efterfølgende ændringer.</small>':''}
-      ${quickSideMeasure(side)}
       <div class="q-bar q-tools">
         <button id="qFull">Vis hele siden</button>
         <button id="qMulti" aria-pressed="false">Markér flere</button>
         <button id="qMinus" aria-label="Zoom ud">−</button><button id="qPlus" aria-label="Zoom ind">+</button>
       </div>
       <div class="q-bar q-selection">
-        <strong id="quickTitle">${quickMetres(total)}</strong>
         <strong id="qCount" role="status" hidden></strong><button id="qClear" hidden>Ryd</button>
         <small id="qGridHint"></small>
       </div>
       <div id="qBoard" tabindex="-1" role="group" aria-label="Stillads forfra" aria-describedby="qGridHint"></div>
       <small class="q-key">A · Arbejdsetage &nbsp; M · Montagelag</small>
-      <div id="qSkipped" role="status"></div>
-      <div id="qPanel"></div>
-      <div id="qStatus" aria-live="polite"></div>
-      <div id="qGates"></div>
-      <details id="qExtras"><summary>Bundramme og fødder · Rørankre</summary>
-        <div id="qManual"></div>
-      </details>
-      <details id="qPoint"><summary>Mere · Fast dørmarkering og hjælp</summary>
-        <small>Markeringen flytter ikke dele. Vælg Dør i et arbejdsfelt for at ændre dækket.</small>
-        <form id="qDoorForm"><label>Meter fra venstre · tøm for at fjerne<input id="qDoor" inputmode="decimal"></label>
-        <button>Opdatér markering</button></form>
-        <small>Hold på et fag og træk, eller vælg Flyt hele faget. Tryk på A eller M for at skifte etagetype. Fagbredder er tilpasset skærmen.</small>
-      </details>
+      <div id="qDock">
+        <div id="qSkipped" role="status"></div>
+        <div id="qPanel"></div>
+        <div id="qStatus" aria-live="polite"></div>
+        <div id="qGates"></div>
+        <details id="qExtras"><summary>Bundramme og fødder · Rørankre</summary>
+          <div id="qManual"></div>
+        </details>
+        ${copied?'<small>Kopien er gemt. Annullér for at kassere efterfølgende ændringer.</small>':''}
+        ${quickSideMeasure(side)}
+      </div>
       <div id="qError" class="error" role="alert"></div>
     </div>
     <div class="q-bar q-editor-actions">
@@ -108,14 +162,18 @@ function editQuick(dialog,side,index,copied=false){
   const board=$('qBoard'),panel=$('qPanel');
   const current=()=>side.bays[bi];
   const doorText=()=>side.door==null?'':`Fast dør · ${quickMetres(side.door)} fra venstre`;
-  $('qJob').value=side.job;
+  const dock=$('qDock');
+  dialog.addEventListener('click',e=>{
+    if(!$('qPoint').contains(e.target))$('qPoint').open=false;
+  },true);
   $('qDoor').value=side.door==null?'':String(side.door/1000).replace('.',',');
   function draw(){
     const {bays}=side,door=quickDoor(side,bays);
     for(const l of levels)for(const p of l.parts){
       if(p.accessId&&!accessNumbers.has(p.accessId))accessNumbers.set(p.accessId,accessNumbers.size+1);
     }
-    const widths=bays.map(b=>`minmax(${44*zoom}px,${b.length}fr)`).join(' ');
+    const minimum=zoom===1?`min(16px,calc((100% - 44px) / ${bays.length}))`:44*zoom+'px';
+    const widths=bays.map(b=>`minmax(${minimum},${b.length}fr)`).join(' ');
     const selectedGate=gateAt(bays[bi].id,li);
     const rows=levels.map((l,j)=>{
       const cells=bays.map((b,i)=>{
@@ -135,7 +193,7 @@ function editQuick(dialog,side,index,copied=false){
           ${mark?`<i class="q-door" style="left:${door.offset}%"></i>`:''}
         </button>`;
       }).join('');
-      return `<button data-role="${j}" data-focus="${levelFocus&&li===j}" aria-label="Etage ${j+1}, ${quickRoleName(l)}, skift type">${l.role==='work'?'A':'M'}<br>${String(l.height/1000).replace('.',',')}</button>${cells}`;
+      return `<button data-role="${j}" data-focus="${levelFocus&&li===j}" aria-label="Etage ${j+1}, ${quickRoleName(l)}, vælg etage">${l.role==='work'?'A':'M'}<br>${String(l.height/1000).replace('.',',')}</button>${cells}`;
     });
     const eligible=levels.at(-1).role==='work'&&side.job==='facade';
     const tops=bays.length>1&&(eligible||side.frames?.some(r=>r.hoist));
@@ -159,7 +217,9 @@ function editQuick(dialog,side,index,copied=false){
     $('qGridHint').textContent=pickingStep?'Vælg et fremhævet felt på etage '+(li+1)+'.':proposed?'Flyt hele faget · vælg plads i forhåndsvisningen.':multi?'Tryk eller stryg i felterne. Rul på målene.':
       tops?'Tryk på et felt. Top · Hejseramme-top':'Tryk på et felt for at redigere.';
     board.classList.toggle('q-multi',multi);
-    board.innerHTML=`<div class="q-grid" style="grid-template-columns:52px ${widths}">
+    board.classList.toggle('q-fit',zoom===1);
+    board.style.setProperty('--rows',levels.length+(tops?2:1));
+    board.innerHTML=`<div class="q-grid" style="grid-template-columns:44px ${widths}">
       ${topRow}<span>m</span>${bays.map((b,i)=>`<button class="q-handle" data-col="${i}" aria-label="Fag ${i+1}, ${fmt(b.length/1000)} m" aria-pressed="${!multi&&frame===null&&!levelFocus&&i===bi}">${fmt(b.length/1000)}</button>`).join('')}
       ${rows.reverse().join('')}</div>`;
     $('qGates').innerHTML=!moving&&side.gates?.length?`
@@ -176,8 +236,9 @@ function editQuick(dialog,side,index,copied=false){
     $('qMinus').disabled=zoom===1;
     $('qPlus').disabled=zoom===3;
     $('qSave').disabled=moving;
-    $('qJob').disabled=multi||moving;
-    $('qPoint').hidden=$('qExtras').hidden=multi||moving||frame!==null||levelFocus;
+    $('qPoint').hidden=multi||moving;
+    $('qExtras').hidden=multi||moving;
+    if(!$('qExtras').open||multi||moving)dock.scrollTop=0;
     panel.hidden=false;
     panel.replaceChildren();
     drawChoices(levels[li]);
@@ -194,38 +255,35 @@ function editQuick(dialog,side,index,copied=false){
       panel.innerHTML=frame!==null?`<strong>Rammerække ${frame+1}</strong>
         <small>Hejseramme-top · ${row.hoist?'valgt':'fravalgt'}</small>`:
         `<strong>Etage ${li+1} · ${quickRoleName(l)}</strong><small>Dæk ${quickMetres(l.height)} over jord</small>`;
-      const control=frame!==null?$('qManual').querySelectorAll('[data-start]')[frame]:$('qAnchors');
-      const label=control.closest('label');
-      panel.append(label);
-      if(frame!==null){
-        label.firstChild.textContent='Bundramme'+(row.start?' · '+quickCm(starts.get(row.start).nominalMm):'');
-        const summary=$('qManual').querySelectorAll('[data-start-row]')[frame].querySelector('small');
-        if(summary)panel.append(summary);
-        panel.append($('qSuggestStarts'));
-      }
+      if(frame!==null)panel.insertAdjacentHTML('beforeend','<button id="qGoStart">Bundramme · række '+(frame+1)+'</button>');
+      else panel.insertAdjacentHTML('beforeend','<small>Etager er låst · ret under Mere</small>');
       return;
     }
     const step=parts.find(p=>p.kind==='ladder');
-    const showAddAccess=!step||(!single&&levels.some((_,j)=>!accessBlock(cell(bi,j))));
+    const showAddAccess=!step||(scope==='bay'&&levels.some((_,j)=>!accessBlock(cell(bi,j))));
     const consolePart=parts.find(p=>p.kind==='console');
+    const special=step||parts.some(p=>p.kind==='swap');
     panel.innerHTML=`
       <div class="q-context">
         <strong>Fag ${bi+1} · Etage ${li+1}</strong>
         <small>${quickRoleName(l)} · ${quickMetres(l.height)}${parts.length?' · '+esc(parts.map(quickPartName).join(', ')):''}</small>
       </div>
       ${accessPanel(step)}
-      ${doorChoice(l,parts)}
-      <div class="q-pair"><button id="qAll" aria-pressed="${!single}">Hele højden</button>
-        <button id="qOne" aria-pressed="${single}">Kun etage ${li+1}</button></div>
+      ${special?doorChoice(l,parts):''}
+      <div class="q-pair">
+        <select id="qScope" aria-label="Område for diagonal, stige eller konsol">
+          <option value="bay">Hele faget</option><option value="cell">Kun feltet</option>
+          <option value="level">Konsol · etage ${li+1}</option><option value="side">Konsol · hele siden</option>
+        </select>
+        ${special?'':doorChoice(l,parts)}
+      </div>
       <div class="q-pair">
         <button data-part="brace" aria-pressed="${affected().every(level=>level.parts.some(p=>p.bay===current().id&&p.kind==='brace'))}">${quickIcon('brace')}Diagonal</button>
         ${showAddAccess?`<button data-part="ladder">${quickIcon('ladder')}Tilføj stigeopgang</button>`:''}
       </div>
-      <div class="q-pair"><label>Konsol<select id="qConsole"><option value="">Ingen</option>
-        ${quickConsoles.map(c=>`<option value="${esc(c.id)}" ${c.id===consolePart?.catalogId?'selected':''}>${esc(quickConsoleLabel(c))}</option>`).join('')}</select></label>
-        <label>Område<select id="qScope"><option value="bay">Valgt fag</option><option value="cell">Valgt felt</option><option value="level">Etage ${li+1}</option><option value="side">Hele siden</option></select></label></div>
-      <button id="qApply">Anvend konsolvalg</button>
-      `;
+      <div class="q-pair"><select id="qConsole" aria-label="Konsol"><option value="">Ingen konsol</option>
+        ${quickConsoles.map(c=>`<option value="${esc(c.id)}" ${c.id===consolePart?.catalogId?'selected':''}>${esc(quickConsoleLabel(c))}</option>`).join('')}</select>
+        <button id="qApply">Anvend konsolvalg</button></div>`;
     if(l.omitted?.includes(current().id)){
       const bar=panel.firstElementChild;
       panel.replaceChildren(bar);
@@ -235,12 +293,25 @@ function editQuick(dialog,side,index,copied=false){
         <div class="q-pair"><button data-edit-gate="${esc(gate.id)}">Redigér port</button>
           <button data-remove-gate="${esc(gate.id)}">Fjern port</button></div></div>`:
         '<small>Feltet er fjernet.</small><button id="qReinstate">Genskab felt</button>');
-    }else $('qScope').value=scope;
+    }else {
+      $('qScope').value=scope;
+      highlightScope();
+    }
     if(bays.length>1){
       const move='<button id="qMove">Flyt hele faget</button>';
       const actions=panel.querySelector('.q-access,#qDoorChoice:has(.q-opening-actions),.q-opening-actions');
       if(actions)actions.insertAdjacentHTML('afterend',move);
       else panel.firstElementChild.insertAdjacentHTML('beforeend',move);
+    }
+  }
+  function highlightScope(){
+    // The wider scopes belong to consoles only. Door choices always use the selected cell.
+    const wide=scope==='level'||scope==='side';
+    panel.querySelectorAll('[data-part]').forEach(button=>button.disabled=wide);
+    for(const button of board.querySelectorAll('[data-row]')){
+      const i=+button.dataset.col,j=+button.dataset.row;
+      const inScope=(wide||i===bi)&&(scope==='bay'||scope==='side'||j===li);
+      button.classList.toggle('q-scope',inScope&&!levels[j].omitted?.includes(side.bays[i].id));
     }
   }
   function cell(i,j){
@@ -348,13 +419,17 @@ function editQuick(dialog,side,index,copied=false){
     panel.hidden=!selected.size;
     $('qCount').textContent=selected.size+' valgt';
     $('qClear').disabled=!selected.size;
-    panel.querySelectorAll('[data-batch]').forEach(b=>b.disabled=!selected.size);
+    panel.querySelectorAll('[data-batch]').forEach(b=>{
+      b.disabled=!selected.size;
+      b.dataset.action??=b.textContent;
+      b.textContent=b.dataset.action+' · '+selected.size+(selected.size===1?' felt':' felter');
+    });
   }
   function batchPanel(){
     panel.innerHTML=`
       <div class="q-bar"><strong>Valgte felter</strong></div>
       <div class="q-pair">
-        <button data-batch="brace">Diagonal</button>
+        <button data-batch="brace">Tilføj diagonal</button>
         <button data-batch="ladder">Tilføj stigeopgang</button>
       </div>
       <div class="q-pair">
@@ -699,10 +774,9 @@ function editQuick(dialog,side,index,copied=false){
       ${currentChoice?`<small>${currentChoice}</small>`:''}
       ${blocked?`<small class="${swap?'q-warning':''}">${swap?'Dør':'Dør ikke mulig'} · ${blocked}</small>`:''}
       <div class="q-pair ${swap?'q-opening-actions':''}">
-      ${blocked?'':`<button id="qDoorStart" ${swap?`data-door-id="${esc(swap.id)}"`:''}>${swap?'Redigér dør':quickIcon('swap')+' Dør'}</button>`}
+      ${blocked?'':`<button id="qDoorStart" ${swap?`data-door-id="${esc(swap.id)}"`:''}>${swap?'Redigér dør':quickIcon('swap')+' Dør i feltet'}</button>`}
       ${swap?`<button id="qSwapRemove" data-door-id="${esc(swap.id)}">Fjern dør</button>`:''}
       </div>
-      ${!swap&&li===0&&levels.length>1&&!parts.some(p=>p.kind==='ladder')?'<small>Port? Vælg Markér flere og markér bundfelterne.</small>':''}
     </div>`;
   }
   function chooseDoor(remove,cells=[cell(bi,li)],skipped=[]){
@@ -1064,7 +1138,7 @@ function editQuick(dialog,side,index,copied=false){
     prompt.showModal();
   }
   function affected(source=levels){
-    return (single?[source[li]]:source).filter(l=>!l.omitted?.includes(current().id));
+    return (scope==='cell'?[source[li]]:source).filter(l=>!l.omitted?.includes(current().id));
   }
   function toggle(kind){
     const bay=current().id,draft=structuredClone(levels);
@@ -1132,16 +1206,23 @@ function editQuick(dialog,side,index,copied=false){
       return;
     }
     if(el.id==='qAnchors'&&el.validity.valid){
-      const qty=Number(el.value);
+      const qty=Number(el.value),before=l.anchors;
+      if(qty===(before?.qty||0))return;
+      history.push({bi,li,undo(){
+        if(before)l.anchors=before;
+        else delete l.anchors;
+      }});
+      $('qUndo').disabled=false;
       if(qty)l.anchors={id:l.anchors?.id||quickId(),catalogId:l.anchors?.catalogId||null,qty};
       else delete l.anchors;
     }
     if(e.target.id==='qDest')moveTo(+e.target.value);
-    if(e.target.id==='qScope')scope=e.target.value;
-    if(e.target.id==='qJob'){
-      side.job=e.target.value;
-      levels.forEach((l,i)=>l.role=quickRole(side.job,i,levels.length));
+    if(el.id==='qScope'){
+      const value=$('qConsole').value;
+      scope=el.value;
       draw();
+      $('qConsole').value=value;
+      $('qScope').focus({preventScroll:true});
     }
   };
   $('qDoorForm').onsubmit=e=>{
@@ -1152,7 +1233,15 @@ function editQuick(dialog,side,index,copied=false){
       input.reportValidity();
       return;
     }
-    side.door=s?mm:null;
+    const before=side.door,next=s?mm:null;
+    if(next!==(before??null)){
+      history.push({bi,li,undo(){
+        if(before===undefined)delete side.door;
+        else side.door=before;
+        input.value=before==null?'':String(before/1000).replace('.',',');
+      }});
+      side.door=next;
+    }
     $('qPoint').open=false;
     draw();
   };
@@ -1161,6 +1250,7 @@ function editQuick(dialog,side,index,copied=false){
     e.stopPropagation();
     const btn=e.target.closest('button');
     if(!btn||btn.type==='submit'&&btn.form)return;
+    if(board.contains(btn)&&ignoreClick&&e.detail)return;
     const {col,row,role,part,hoist}=btn.dataset;
     if(btn.id==='qFull')return quickOverview(dialog,[side],false,$('qName').value.trim(),multi?selected:null);
     if(btn.dataset.batch)return batch(btn.dataset.batch);
@@ -1168,7 +1258,6 @@ function editQuick(dialog,side,index,copied=false){
     if(btn.dataset.editGate)return chooseGate(side.gates.find(g=>g.id===btn.dataset.editGate));
     if(btn.dataset.removeGate)return removeGate(side.gates.find(g=>g.id===btn.dataset.removeGate));
     if(pickingStep&&board.contains(btn)){
-      if(ignoreClick&&e.detail)return;
       if(row==null||+row!==li)return showReason('Vælg et felt på etage '+(li+1)+'.');
       return editAccess(false,+col);
     }
@@ -1185,16 +1274,14 @@ function editQuick(dialog,side,index,copied=false){
       return;
     }
     if(col!=null){
-      if(ignoreClick&&e.detail)return;
       frame=null;levelFocus=false;
+      if(scope==='side'||scope==='level')scope='bay';
       bi=+col;
       if(row!=null)li=+row;
     }else if(role!=null){
       frame=null;levelFocus=true;
-      const l=levels[+role];
-      l.role=l.role==='work'?'assembly':'work';
       li=+role;
-    }else if(part==='ladder')return addAccess(single?[cell(bi,li)]:levels.map((_,j)=>cell(bi,j)));
+    }else if(part==='ladder')return addAccess(scope==='cell'?[cell(bi,li)]:levels.map((_,j)=>cell(bi,j)));
     else if(part)return toggle(part);
     else switch(btn.id){
       case 'quickCancel':dialog.close();return;
@@ -1230,8 +1317,19 @@ function editQuick(dialog,side,index,copied=false){
         return;
       case 'qStopStep':pickingStep=false;break;
       case 'qAccessDelete':return editAccess(true);
-      case 'qOne':single=true;break;
-      case 'qAll':single=false;break;
+      case 'qEditLevels':
+        $('qPoint').open=false;
+        return quickLevelChoices(dialog,side,false,undo=>{
+          history.push({bi,li,undo});
+          draw();
+        });
+      case 'qGoStart':{
+        $('qExtras').open=true;
+        const field=$('qManual').querySelectorAll('[data-start]')[frame];
+        field.focus();
+        field.scrollIntoView({block:'nearest'});
+        return;
+      }
       case 'qApply':return applyConsole();
       case 'qPlus':zoom++;break;
       case 'qMinus':zoom--;break;
@@ -1260,7 +1358,7 @@ function editQuick(dialog,side,index,copied=false){
       default:return;
     }
     draw();
-    if(row!=null)panel.querySelector('.q-opening-actions,.q-access')?.scrollIntoView({block:'nearest'});
+    if(row!=null||role!=null||hoist!=null)dock.scrollTop=0;
   };
   // Paint only in explicit selection mode. Sample between touch events so
   // a fast stroke includes narrow bays. A second pointer cancels the stroke.
@@ -1271,7 +1369,7 @@ function editQuick(dialog,side,index,copied=false){
     if(!stroke.moved&&dist<8)return;
     stroke.moved=true;
     ignoreClick=true;
-    const steps=Math.max(1,Math.ceil(dist/10));
+    const steps=Math.max(1,Math.ceil(dist/4));
     for(let n=0;n<=steps;n++){
       const target=document.elementFromPoint(stroke.x+dx*n/steps,stroke.y+dy*n/steps)?.closest('[data-row]');
       if(target&&board.contains(target))mark(target,true);
@@ -1311,10 +1409,11 @@ function editQuick(dialog,side,index,copied=false){
       }
       return;
     }
-    if(!cell||!e.isPrimary||e.button!==0||side.bays.length===1)return;
+    if(!e.isPrimary||e.button!==0)return;
+    press={x:e.clientX,y:e.clientY,id:e.pointerId};
+    if(!cell||pickingStep||side.bays.length===1)return;
     const col=+cell.dataset.col;
-    press={col,x:e.clientX,y:e.clientY,id:e.pointerId};
-    if(pickingStep)return;
+    press.col=col;
     press.timer=setTimeout(()=>{
       ignoreClick=true;
       press.drag=true;
@@ -1369,6 +1468,7 @@ function editQuick(dialog,side,index,copied=false){
   };
   dialog.addEventListener('cancel',e=>{
     if(e.target!==dialog)return;
+    if($('qPoint').open){e.preventDefault();$('qPoint').open=false;return;}
     if(pickingStep||proposed||multi){
       e.preventDefault();
       if(pickingStep)pickingStep=false;
@@ -1383,7 +1483,9 @@ function editQuick(dialog,side,index,copied=false){
     if((!original||$('qName').value!==quickName(side)||JSON.stringify(original)!==JSON.stringify(side))&&
         !confirm('Kassér ugemte ændringer på siden?'))e.preventDefault();
   });
-  dialog.addEventListener('close',reset);
+  const resize=new ResizeObserver(()=>{if(stroke||press)interrupt();});
+  resize.observe(board);
+  dialog.addEventListener('close',()=>{reset();resize.disconnect();});
   draw();
   dialog.scrollTop=0;
   board.focus({preventScroll:true});

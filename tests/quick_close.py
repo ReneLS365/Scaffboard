@@ -7,9 +7,10 @@ from runtime import CHROMIUM
 
 def preview():
     tap('#qAdd')
+    tap('[data-job=facade]')
     for key, value in [('Length','13'), ('Height','9'), ('Floors','5')]:
         loc('#quick'+key).fill(value)
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     expect(loc('#quickResult')).to_be_visible()
 
 

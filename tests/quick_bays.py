@@ -23,6 +23,7 @@ def snapshot():
 
 def inputs(target):
     tap('#qAdd')
+    tap('[data-job=facade]')
     expect(loc('#qAllow')).not_to_be_checked()
     for key,value in [('Length',target),('Height','9'),('Floors','5')]:
         loc('#quick'+key).fill(value)
@@ -51,26 +52,26 @@ def save(name):
 
 def limits():
     inputs('13,01')
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     expect(loc('#quickChoose')).to_be_disabled()
     tap('[data-quick="1"]')
     expect(loc('#quickChoose')).to_be_disabled()
     tap('#quickEdit')
     tap('#qAllow')
     loc('#qMargin').fill('0,9')
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     expect(loc('#quickResult')).to_contain_text('Ingen kombination inden for margenen')
     expect(loc('#quickChoose')).to_have_count(0)
     tap('#quickEdit')
     loc('#quickLength').fill('13,15')
     loc('#qMargin').fill('15')
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     expect(loc('.quick-actual span')).to_have_text('15 cm kortere')
     # Without a scarce 1 m bay, even though 4 × 3 + 1 fits the same total.
     expect(loc('.quick-choice span')).to_have_text('3 + 3 + 3 + 2,5 + 1,5 m')
     tap('#quickEdit')
     loc('#quickLength').fill('13,151')
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     expect(loc('#quickResult')).not_to_contain_text('13,00 m')
     tap('#quickCancel')
     expect(loc('#qMaterials')).to_be_visible()
@@ -114,6 +115,7 @@ def manual():
     loc('#qDirection').select_option('longer')
     expect(loc('#qUse')).to_be_enabled()
     tap('#qUse')
+    tap('#qLock')
     expect(loc('#quickTitle')).to_have_text('23,50 m')
     tap('#quickCancel')
     expect(loc('#qMaterials')).to_be_visible()
@@ -124,7 +126,7 @@ def first_side():
     inputs('23,30')
     tap('#qAllow')
     expect(loc('#qDirection')).to_have_value('shorter')
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     expect(loc('.quick-target')).to_contain_text('Ønsket 23,30 m')
     expect(loc('.quick-actual strong')).to_have_text('Forslag · 23,25 m')
     expect(loc('.quick-actual span')).to_have_text('5 cm kortere')
@@ -141,6 +143,7 @@ def first_side():
     expect(loc('.quick-actual strong')).to_have_text('Forslag · 23,30 m')
     tap('[data-quick="0"]')
     tap('#quickChoose')
+    tap('#qLock')
     expect(loc('#quickSketch')).to_contain_text('Ønsket 23,30 m · 5 cm kortere')
     save('Kortere')
     s=snapshot()['quick']['sides'][1]
@@ -167,6 +170,7 @@ def second_side():
     expect(loc('#qUse')).to_be_enabled()
     capture('longer')
     tap('#qUse')
+    tap('#qLock')
     save('Længere')
     s=snapshot()['quick']['sides'][2]
     assert s['target']==5350 and s['margin']==dict(mm=165,direction='longer')

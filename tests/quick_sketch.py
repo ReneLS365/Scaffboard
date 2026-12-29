@@ -21,7 +21,7 @@ def preview(length, height='9,00', floors='5'):
     loc('#quickLength').fill(length)
     loc('#quickHeight').fill(height)
     loc('#quickFloors').fill(floors)
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
 
 
 def snapshot():
@@ -35,6 +35,7 @@ def exercise(width):
     before = snapshot()
     capture('start', width)
     tap('#openQuickSketch')
+    tap('[data-job=facade]')
     capture('input', width)
     preview('13,00')
     expect(loc('.quick-target')).to_contain_text('Ønsket 13,00 m')
@@ -89,6 +90,7 @@ def exercise(width):
     step(0)
     before = snapshot()
     tap('#openQuickSketch')
+    tap('[data-job=facade]')
     expect(loc('#quickLength')).to_have_value('')
     preview('13')
     tap('[data-quick="1"]')

@@ -80,6 +80,7 @@ def create(title):
     assert ui.eng('caseEngine.quickPackedRead()')==[]
     loc('#quickCaseName').fill(title)
     tap('#qAdd')
+    tap('[data-job=facade]')
     expect(loc('#quickLength')).to_be_visible()
     expect(loc('#quickLength')).to_be_focused()
     saved()
@@ -89,9 +90,9 @@ def create(title):
 def side(size):
     for k,v in [('Length','21'),('Height','9'),('Floors','5')]:
         loc('#quick'+k).fill(v)
-    tap('#quickForm button')
+    tap('#quickForm button.primary')
     tap('#quickChoose')
-    loc('#qJob').select_option('facade')
+    tap('#qLock')
     loc('#qScope').select_option('side')
     loc('#qConsole').select_option(label=f'Konsol {size} cm')
     tap('#qApply')
@@ -191,6 +192,7 @@ def online(ctx):
     a,old=create('Lager A')
     side(70)
     tap('#qAdd')
+    tap('[data-job=facade]')
     side(70)
     capture('sides')
     pack(70,40,80)
@@ -211,6 +213,7 @@ def online(ctx):
     expect(loc('.q-side')).to_be_visible()
     assert stored(b)[1]==kept[1]
     tap('#qAdd')
+    tap('[data-job=facade]')
     side(100)
     assert materials()['Konsol 100 cm']==80
     expect(loc('#qSurplus')).to_have_count(0)
@@ -316,6 +319,7 @@ def legacy(ctx,previous):
     row('Tidligere lokal sag').locator('a').tap()
     expect(loc('#qAdd.primary')).to_be_visible()
     tap('#qAdd')
+    tap('[data-job=facade]')
     expect(loc('#quickLength')).to_be_visible()
     tap('#quickCancel')
     expect(loc('#qAdd.primary')).to_be_visible()

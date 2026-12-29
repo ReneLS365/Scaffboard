@@ -128,7 +128,7 @@ function quickSideMenu(dialog,form){
       dialog.scrollTop=0;
       form.hidden=false;
       $('quickCancel').textContent='Annullér';
-      $('quickLength').focus();
+      $('quickTitle').focus();
       return;
     }
     dialog.inert=true;

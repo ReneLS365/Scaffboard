@@ -53,7 +53,8 @@ def totals(want):
  assert got==want,(got,want)
 def layout():
  assert loc('#flowRoot').evaluate('e=>e.scrollWidth<=e.clientWidth')
- small=loc('#flowRoot').evaluate("""e=>[...e.querySelectorAll('button,select,input,summary')].filter(x=>x.getClientRects().length).filter(x=>{const r=(x.type==='checkbox'?x.closest('label'):x).getBoundingClientRect();return r.width<44||r.height<44}).map(x=>x.outerHTML.slice(0,100))""")
+ # Only the fitted grid scales down. Check its full-sized zoom targets in quick_grid.
+ small=loc('#flowRoot').evaluate("""e=>[...e.querySelectorAll('button,select,input,summary')].filter(x=>x.getClientRects().length && !x.closest('#qBoard.q-fit')).filter(x=>{const r=(x.type==='checkbox'?x.closest('label'):x).getBoundingClientRect();return r.width<44||r.height<44}).map(x=>x.outerHTML.slice(0,100))""")
  assert not small,small
 def saved():expect(loc('#draftMessage')).to_have_text('Gemt på enheden')
 def download():
