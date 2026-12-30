@@ -470,16 +470,18 @@ function editQuick(dialog,side,index,copied=false){
     $('qSkipped').scrollIntoView({block:'nearest'});
   }
   function startGate(cells){
-    if(!cells.length||cells.some(c=>c.j!==0))
-      return showReason('Vælg kun felter på nederste etage til porten.');
-    if(!levels[1])return showReason('Porten kræver en etage over bundfelterne.');
-    cells.sort((a,b)=>a.i-b.i);
-    if(cells.at(-1).i-cells[0].i+1!==cells.length)
-      return showReason('Vælg sammenhængende bundfelter uden mellemrum.');
-    const gate={id:quickId(),level:levels[0].id,bays:cells.map(c=>c.b.id),removedParts:[]};
-    const issue=gateIssue(gate,0,1);
+    if(!cells.some(c=>c.j===0))return showReason('Markér porten fra nederste etage.');
+    const top=1+Math.max(...cells.map(c=>c.j));
+    if(!levels[top])return showReason('Porten kræver en etage over åbningen. Markér fra nederste etage og lad øverste etage stå.');
+    const left=Math.min(...cells.map(c=>c.i)),right=Math.max(...cells.map(c=>c.i));
+    // The selection contains each cell once. Only a filled rectangle reaches this area.
+    if(cells.length!==(right-left+1)*top)
+      return showReason('Markér de samme sammenhængende fag på hver etage uden huller.');
+    const bays=side.bays.slice(left,right+1).map(b=>b.id);
+    const gate={id:quickId(),level:levels[0].id,bays,removedParts:[]};
+    const issue=gateIssue(gate,0,top);
     if(issue)return showReason(issue);
-    chooseGate(gate);
+    chooseGate(gate,top>1?levels[top].id:null);
   }
   function gateIssue(gate,from,top){
     for(let j=from;j<top;j++){
@@ -525,7 +527,7 @@ function editQuick(dialog,side,index,copied=false){
     }
     return {draft,entry};
   }
-  function chooseGate(gate){
+  function chooseGate(gate,initialHeight){
     const editing=gate.length!=null,from=editing?quickGateTop(side,gate):0;
     const canResize=gate.removedParts!==undefined;
     const prompt=document.createElement('dialog');
@@ -533,8 +535,9 @@ function editQuick(dialog,side,index,copied=false){
     prompt.className='q-confirm';
     prompt.setAttribute('aria-labelledby','qGateTitle');
     const positions=quickGatePositions(side.bays,gate);
+    const width=positions.reduce((sum,i)=>sum+side.bays[i-1].length,0);
     prompt.innerHTML=`<h3 id="qGateTitle">${editing?'Redigér port':'Lav portåbning'}</h3>
-      <p>Fag ${positions.join(', ')}</p>
+      <p>Fag ${positions.join(', ')} · Bredde ${quickMetres(width)}</p>
       <label>Højde til dækket over porten
         <select id="qGateHeight" ${canResize?'':'disabled'}>
           ${editing?'':'<option value="">Vælg højde</option>'}
@@ -554,16 +557,24 @@ function editQuick(dialog,side,index,copied=false){
     dialog.append(prompt);
     let next,length=gate.length;
     const height=prompt.querySelector('#qGateHeight');
+    if(initialHeight)height.value=initialHeight;
     const area=prompt.querySelector('#qGateArea');
     const apply=prompt.querySelector('#qGateApply');
     const preview=prompt.querySelector('#qGatePreview');
     const beams=[...prompt.querySelectorAll('[data-beam]')];
+    // Preview a height override without changing the selection or the undo stack.
+    const fields=[...board.querySelectorAll('[data-row]')].filter(b=>positions.includes(+b.dataset.col+1));
+    const original=fields.map(b=>b.getAttribute('aria-pressed'));
+    function highlight(top){
+      fields.forEach((b,i)=>b.setAttribute('aria-pressed',top?+b.dataset.row<top:original[i]));
+    }
     function refresh(){
       const top=levels.findIndex(l=>l.id===height.value);
       apply.disabled=true;
       next=null;
       area.replaceChildren();
       const issue=top<1?'Vælg først højden.':gateIssue(gate,from,top);
+      highlight(issue?0:top);
       for(const btn of beams){
         btn.disabled=!!issue;
         btn.setAttribute('aria-pressed',String(Number(btn.dataset.beam)===length));
@@ -578,7 +589,8 @@ function editQuick(dialog,side,index,copied=false){
       const restored=new Set();
       for(let j=top;j<from;j++)for(const i of positions)restored.add(j*side.bays.length+i-1);
       const above=`Etage ${top+1} · ${quickMetres(levels[top].height)}`;
-      area.innerHTML=`<p>Portens område · etage ${top===1?'1':'1–'+top}</p>
+      const count=positions.length*top;
+      area.innerHTML=`<p>Etage ${top===1?'1':'1–'+top} · ${count} ${count===1?'felt':'felter'}</p>
         <div class="q-front">${quickFront({...side,levels:draft,gates},320,175,true,restored)}</div>
         <small>${above} ${restored.size?'genskabes som dækket over porten. Grønne felter genskabes.':'bliver liggende over porten.'}</small>`;
       if(length==null){
@@ -592,12 +604,16 @@ function editQuick(dialog,side,index,copied=false){
       }
     }
     prompt.onclose=()=>prompt.remove();
+    prompt.oncancel=()=>highlight(0);
     height.onchange=e=>{e.stopPropagation();refresh();};
     prompt.onclick=e=>{
       e.stopPropagation();
       const btn=e.target.closest('button');
       if(!btn)return;
-      if(btn.id==='qGateCancel')return prompt.close();
+      if(btn.id==='qGateCancel'){
+        highlight(0);
+        return prompt.close();
+      }
       if(btn.id==='qGateApply'&&next){
         prompt.close();
         commitFields(next.draft,[],next.gates);
