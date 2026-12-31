@@ -294,7 +294,7 @@ function openQuickSketch(dedicated=false){
     const sides=readQuickSides();
     const side=newQuickSide(order,levels,target,margin,job);
     side.name=availableQuickName(sides);
-    quickLevelChoices(dialog,side,true,()=>editQuick(dialog,side,sides.length));
+    quickLevelChoices(dialog,side,true,()=>editQuick(dialog,side,sides.length,{creating:true}));
   }
   function metres(input){
     const value=input.value.trim();

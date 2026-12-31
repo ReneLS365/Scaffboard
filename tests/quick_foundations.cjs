@@ -111,3 +111,30 @@ for (const [field,value,reason] of [['padMm',null,'missing'],['padMm',-1,'invali
   assert.deepEqual(result.rows[0],{id:'ok',status:'input-error',issues:[],candidates:[],recommended:null})
 }
 console.log('PASS missing/invalid side and row measurements distinguished from disjoint intervals')
+
+// New-side baseline. Test the pad exactly once on both legs, for each key.
+for (const [i,nominal] of [660,800,1000,1500,2000].entries()) {
+  for (const [j,insert] of [150,250,0].entries()) {
+    const key=keys[i][j], base=nominal+insert+40
+    for (const [extension,expected,type] of [
+      [99,100,'normal'],[100,100,'normal'],[399,399,'normal'],[400,400,'normal'],
+      [500,500,'normal'],[501,501,'long'],[1000,1000,'long'],[1001,1000,'long']
+    ]) {
+      const match=best([row('a')],{padMm:40,allowedKeys:[key],deckMm:base+extension})
+      assert.deepEqual([match.variantKey,match.deckMm,match.deltaMm],[key,base+expected,expected-extension])
+      for (const leg of [match.inner,match.outer]) assert.deepEqual(leg,{type,heightMm:expected})
+    }
+  }
+}
+const fixed=best([row('slope',0,-300)],{padMm:40})
+assert.deepEqual([fixed.inner,fixed.outer],[{type:'normal',heightMm:450},{type:'long',heightMm:750}])
+const flatRows=Array.from({length:6},(_,i)=>row('row'+i))
+for (const [goal,elevation,key,setting] of [[1300,1300,'66-15',450],[790,800,'66-0',100]]) {
+  const input=site(flatRows,{padMm:40,deckMm:goal,allowedKeys:expectedKeys})
+  for (const {recommended:r} of suggest(input).rows) {
+    assert.deepEqual([r.variantKey,r.deckMm,r.deltaMm,r.longFeet,r.inner.heightMm,r.outer.heightMm],
+      [key,elevation,elevation-goal,0,setting,setting])
+  }
+  assert.equal(input.deckMm,goal)
+}
+console.log('PASS 40 mm pad, 120 single-variant boundaries, 450/750 mm, six automatic rows and +10 mm reference')

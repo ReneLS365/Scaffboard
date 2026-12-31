@@ -162,7 +162,7 @@ function quickSideMenu(dialog,form){
         const copy=copyQuickSide(side,availableQuickName(sides,side));
         await saveQuickSides([...sides,copy]);
         dialog.inert=false;
-        editQuick(dialog,copy,sides.length,true);
+        editQuick(dialog,copy,sides.length,{copied:true});
       }
     }catch(error){
       const location=button.closest('.q-side')||button.parentElement;

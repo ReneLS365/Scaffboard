@@ -100,15 +100,25 @@ function quickLevelChoices(dialog,side,creating,apply){
   prompt.showModal();
 }
 
-function editQuick(dialog,side,index,copied=false){
+function editQuick(dialog,side,index,{copied=false,creating=false}={}){
   const {levels}=side,total=quickTotal(side),history=[];
   const variants=engine().quickStartVariants();
   const starts=new Map(variants.map(variant=>[variant.key,variant]));
   const heights=[...new Set(variants.map(variant=>variant.nominalMm))];
-  const ground=new Map(),flatOverrides=new Map();
-  let pad='',lockedVariant='',flat=false,flatGround='';
+  // Only the open, newly created draft has defaults and automatic rows.
+  // Stored feet are concrete choices, never evidence of earlier measurements.
+  let ground=new Map(),flatOverrides=new Map();
+  let pad=creating?'4':'',lockedVariant='',flat=creating,flatGround=creating?'0':'';
+  const manualRows=new Set();
   // Keep the draft IDs stable without adding rows to a legacy side on open.
   const frames=side.frames??Array.from({length:side.bays.length+1},()=>({id:quickId(),start:'',hoist:false}));
+  let fits=creating?measureStarts():null;
+  if(creating){
+    for(const [i,result] of fits.rows.entries()){
+      if(result.status==='exact')assignStart(frames[i],exactStart(result.recommended));
+    }
+    side.frames=frames;
+  }
   let bi=0,li=0,scope='bay',zoom=1,proposed=null;
   let pickingStep=false,frame=null,levelFocus=false;
   let multi=false,selected=new Map();
@@ -142,6 +152,7 @@ function editQuick(dialog,side,index,copied=false){
       <small class="q-key">A · Arbejdsetage &nbsp; M · Montagelag</small>
       <div id="qDock">
         <div id="qSkipped" role="status"></div>
+        <div id="qStartWarning" role="status" hidden></div>
         <div id="qPanel"></div>
         <div id="qStatus" aria-live="polite"></div>
         <div id="qGates"></div>
@@ -926,8 +937,37 @@ function editQuick(dialog,side,index,copied=false){
       }).join('')}</optgroup>`;
     }).join('');
   }
+  function exactStart(fit){
+    if(fit?.status==='exact')return {start:fit.variantKey,feet:[fit.inner,fit.outer]};
+  }
+  function sameStart(row,choice){
+    return row.start===choice.start&&choice.feet.every((f,i)=>
+      row.feet?.[i]?.type===f.type&&row.feet[i].heightMm===f.heightMm);
+  }
+  function currentFit(row,result){
+    return result.candidates.find(c=>c.variantKey===row.start);
+  }
+  function startIssue(row,result){
+    const fit=currentFit(row,result);
+    if(fit?.status==='exact'){
+      return sameStart(row,exactStart(fit))?'':'Fodindstillingerne passer ikke til målene. Forslaget er '+
+        quickCm(fit.inner.heightMm)+' inde og '+quickCm(fit.outer.heightMm)+' ude.';
+    }
+    if(!row.start&&result.status==='exact')return 'Vælg bundramme.';
+    const near=fit||result.recommended;
+    return near?starts.get(near.variantKey).label+' · '+quickStartFitLabel(near):quickStartFitLabel(result);
+  }
   function drawChoices(l){
-    const {rows}=measureStarts();
+    const rows=fits?.rows||[];
+    const issues=creating?frames.map((row,i)=>startIssue(row,rows[i])):[];
+    const warning=$('qStartWarning'),n=issues.filter(Boolean).length;
+    warning.hidden=!n;
+    if(n){
+      const i=issues.findIndex(Boolean);
+      warning.className='q-warning';
+      warning.textContent=(n===frames.length?'Alle rækker':'Række '+(i+1)+(n>1?' og '+(n-1)+' andre':''))+
+        ' kræver valg under Bundramme og fødder. '+issues[i];
+    }
     $('qManual').innerHTML=`
       <strong>Fag ${bi+1} · Etage ${li+1} · ${quickMetres(l.height)}</strong>
       <label>Registrerede rørankre på etage ${li+1}
@@ -935,7 +975,8 @@ function editQuick(dialog,side,index,copied=false){
       </label>
       <section id="qStarts">
         <h3>Bundramme og fødder · ${frames.length} rækker</h3>
-        <small>Byggehøjde for rammen alene.${frames.some(row=>row.feet)?' Et ændret rammevalg fjerner beregnede fodindstillinger.':''}</small>
+        ${creating?'<small id="qAutoStart"></small>':''}
+        <small>Byggehøjde for rammen alene.${!creating&&frames.some(row=>row.feet)?' Et ændret rammevalg fjerner beregnede fodindstillinger.':''}</small>
         <button id="qSuggestStarts">Foreslå bundrammer</button>
         <label>Hele siden<select id="qStartAll">
           <option value="">Vælg variant</option>${startOptions()}
@@ -946,33 +987,63 @@ function editQuick(dialog,side,index,copied=false){
         ${frames.map((row,i)=>`<div data-start-row><label>Række ${i+1}${row.start?' · '+quickCm(starts.get(row.start).nominalMm):''}<select data-start="${esc(row.id)}">
           <option value="">Ikke valgt</option>${startOptions(row.start,rows[i])}
         </select></label>
-        ${row.feet?`<small>Inderfod ${quickFootLabel(row.feet[0])} · Yderfod ${quickFootLabel(row.feet[1])}</small>`:''}</div>`).join('')}
+        ${row.feet?`<small>Inderfod ${quickFootLabel(row.feet[0])} · Yderfod ${quickFootLabel(row.feet[1])}</small>`:''}
+        ${issues[i]?`<small class="q-warning">${esc(issues[i])}</small>`:''}
+        ${manualRows.has(row.id)&&rows[i].status==='exact'?`<button data-auto-start="${esc(row.id)}">Brug automatisk valg igen</button>`:''}</div>`).join('')}
       </section>`;
+    if(creating){
+      const row=frames[0],automatic=frames.filter((r,i)=>!manualRows.has(r.id)&&!issues[i]).length;
+      const uniform=!n&&!manualRows.size&&frames.every(r=>sameStart(r,row));
+      const summary=uniform&&row.feet[0].heightMm===row.feet[1].heightMm?
+        'Automatisk · '+starts.get(row.start).label+' · '+(row.feet[0].type==='long'?'Lange':'Almindelige')+
+          ' fødder på '+quickCm(row.feet[0].heightMm):
+        'Præcise automatiske valg · '+automatic+' af '+frames.length+' · Manuelle valg · '+manualRows.size;
+      const terrain=flat&&flatGround.trim()?'Jord '+flatGround+' cm'+(flatOverrides.size?' med undtagelser':''):'Jord pr. række';
+      $('qAutoStart').textContent=summary+' · '+terrain+' · Trykudligner '+(pad.trim()?pad+' cm':'mangler')+
+        '. Skitseforslag · ingen montagegodkendelse.';
+    }
   }
-  function commitStarts(updates){
+  function assignStart(row,{start,feet,manual}){
+    row.start=start;
+    if(feet)row.feet=feet;
+    else delete row.feet;
+    if(manual)manualRows.add(row.id);
+    else manualRows.delete(row.id);
+  }
+  function commitStarts(updates,restoreMeasures){
     if(!updates.length)return;
-    const before=updates.map(({row})=>({row,start:row.start,feet:row.feet}));
+    const before=updates.map(({row})=>({row,start:row.start,feet:row.feet,manual:manualRows.has(row.id)}));
     const hadFrames=!!side.frames;
     side.frames=frames;
-    function assign(changes){
-      for(const {row,start,feet} of changes){
-        row.start=start;
-        if(feet)row.feet=feet;
-        else delete row.feet;
-      }
-    }
-    assign(updates);
+    for(const choice of updates)assignStart(choice.row,choice);
     history.push({bi,li,undo(){
-      assign(before);
+      for(const choice of before)assignStart(choice.row,choice);
       if(!hadFrames)delete side.frames;
+      restoreMeasures?.();
     }});
     draw();
   }
-  function changeStart(key,targets){
+  function manualStart(row,key){
+    if(!creating)return row.start===key?null:{row,start:key};
+    const result=fits.rows.find(r=>r.id===row.id);
+    const choice=exactStart(result.candidates.find(c=>c.variantKey===key));
+    if(row.start===key&&(!choice||sameStart(row,choice)))return null;
+    return {row,start:key,feet:choice?.feet,manual:true};
+  }
+  function changeStart(key,targets,restoreMeasures){
     if(key!==''&&!starts.has(key))return;
-    commitStarts(targets.filter(row=>row.start!==key).map(row=>({row,start:key})));
+    commitStarts(targets.map(row=>manualStart(row,key)).filter(Boolean),restoreMeasures);
   }
   function suggestStarts(){
+    // New drafts use the same undo step for the measurements and their choices.
+    const previous={ground,flatOverrides,pad,flat,flatGround,lockedVariant,fits};
+    if(creating){
+      ground=new Map(ground);
+      flatOverrides=new Map(flatOverrides);
+    }
+    const restoreMeasures=creating?()=>{
+      ({ground,flatOverrides,pad,flat,flatGround,lockedVariant,fits}=previous);
+    }:null;
     const prompt=document.createElement('dialog');
     prompt.id='qFoundationDialog';
     prompt.className='q-confirm';
@@ -1013,12 +1084,13 @@ function editQuick(dialog,side,index,copied=false){
     let updates=[],apply=false;
     const fields=[...prompt.querySelectorAll('[data-foundation-row]')];
     function refresh(){
-      const {issues,rows}=measureStarts(lockedVariant);
-      const manual=lockedVariant?measureStarts().rows:rows;
+      fits=measureStarts();
+      const {issues,rows}=lockedVariant?measureStarts(lockedVariant):fits;
       updates=[];
       const skipped=new Map();
       for(const [index,result] of rows.entries()){
-        const row=frames[index],fit=result.recommended;
+        const row=frames[index],manual=manualRows.has(row.id);
+        const fit=manual?currentFit(row,fits.rows[index]):result.recommended;
         const field=fields[index];
         let status=quickStartFitLabel(fit??result);
         if(result.status==='input-error'){
@@ -1026,25 +1098,29 @@ function editQuick(dialog,side,index,copied=false){
           status=invalid?'Ugyldigt mål':'Mangler mål';
         }
         let text=status;
-        if(fit){
+        if(fit?.inner){
           const feet=[fit.inner,fit.outer],start=fit.variantKey;
           text+=` · ${starts.get(start).label} · Inderfod ${quickFootLabel(feet[0])} · Yderfod ${quickFootLabel(feet[1])}`;
-          if(fit.status==='exact'){
-            if(start!==row.start||feet.some((f,i)=>row.feet?.[i]?.type!==f.type||row.feet[i].heightMm!==f.heightMm))
-              updates.push({row,start,feet});
-            else status='Allerede valgt';
-          }
+        }
+        if(manual){
+          const issue=startIssue(row,fits.rows[index]);
+          status='Manuelt valg';
+          text='Manuelt valg bevares · '+(issue||text);
+        }else if(fit?.status==='exact'){
+          const choice=exactStart(fit);
+          if(!sameStart(row,choice))updates.push({row,...choice});
+          else status='Allerede valgt';
         }
         if(status!=='Præcist'){
-          const reason=fit?.status==='deviation'?'Afvigelse':status;
+          const reason=!manual&&fit?.status==='deviation'?'Afvigelse':status;
           skipped.set(reason,(skipped.get(reason)||0)+1);
         }
         field.querySelector('[data-row-fit]').textContent=text;
         field.querySelector('[data-ground-reset]').hidden=!flat||!flatOverrides.has(row.id);
         const picker=field.querySelector('[data-row-start]');
         const value=picker.value;
-        picker.innerHTML='<option value="">Ikke valgt</option>'+startOptions(value,manual[index]);
-        field.querySelector('[data-row-start-use]').disabled=value===row.start;
+        picker.innerHTML='<option value="">Ikke valgt</option>'+startOptions(value,fits.rows[index]);
+        field.querySelector('[data-row-start-use]').disabled=!manualStart(row,value);
       }
       prompt.querySelector('#qFoundationUse').disabled=!updates.length;
       const reasons=[...skipped].map(([reason,n])=>n+' · '+reason.toLowerCase());
@@ -1075,8 +1151,8 @@ function editQuick(dialog,side,index,copied=false){
       }else if(e.target.id==='qFoundationVariant')lockedVariant=e.target.value;
       else if(e.target.hasAttribute('data-row-start')){
         const field=e.target.closest('[data-foundation-row]');
-        field.querySelector('[data-row-start-use]').disabled=
-          frames.find(row=>row.id===field.dataset.foundationRow).start===e.target.value;
+        const row=frames.find(r=>r.id===field.dataset.foundationRow);
+        field.querySelector('[data-row-start-use]').disabled=!manualStart(row,e.target.value);
         return;
       }
       refresh();
@@ -1102,7 +1178,7 @@ function editQuick(dialog,side,index,copied=false){
         const row=frames.find(r=>r.id===field.dataset.foundationRow);
         apply=true;
         prompt.close();
-        changeStart(field.querySelector('[data-row-start]').value,[row]);
+        changeStart(field.querySelector('[data-row-start]').value,[row],restoreMeasures);
       }
       if(btn.hasAttribute('data-sign')){
         const input=btn.previousElementSibling.querySelector('input');
@@ -1114,14 +1190,17 @@ function editQuick(dialog,side,index,copied=false){
       if(btn.id==='qFoundationUse'&&updates.length){
         apply=true;
         prompt.close();
-        commitStarts(updates);
+        commitStarts(updates,restoreMeasures);
       }
       if(btn.id==='qFoundationCancel')prompt.close();
     };
     prompt.onclose=()=>{
       prompt.remove();
       if(!dialog.isConnected||!dialog.open)return;
-      if(!apply)draw();
+      if(!apply){
+        restoreMeasures?.();
+        draw();
+      }
       $('qSuggestStarts')?.focus({preventScroll:true});
     };
     refresh();
@@ -1137,7 +1216,7 @@ function editQuick(dialog,side,index,copied=false){
     prompt.className='q-confirm';
     prompt.innerHTML=`<h3>Brug på alle ${frames.length} rammerækker?</h3>
       <strong>${esc(starts.get(key).label)}</strong>
-      ${frames.some(row=>row.start!==key&&row.feet)?'<small>Et ændret rammevalg fjerner beregnede fodindstillinger for rækken.</small>':''}
+      ${!creating&&frames.some(row=>row.start!==key&&row.feet)?'<small>Et ændret rammevalg fjerner beregnede fodindstillinger for rækken.</small>':''}
       <p>${count} ${count===1?'række ændres':'rækker ændres'} på ${esc($('qName').value.trim()||quickName(side))}.</p>
       <button id="qStartApply" class="primary">Anvend ændring</button>
       <button id="qStartCancel">Annullér</button>`;
@@ -1271,6 +1350,12 @@ function editQuick(dialog,side,index,copied=false){
     if(btn.id==='qFull')return quickOverview(dialog,[side],false,$('qName').value.trim(),multi?selected:null);
     if(btn.dataset.batch)return batch(btn.dataset.batch);
     report([]);
+    if(btn.dataset.autoStart){
+      const row=frames.find(r=>r.id===btn.dataset.autoStart);
+      const choice=exactStart(fits.rows.find(r=>r.id===row.id).recommended);
+      if(choice)commitStarts([{row,...choice}]);
+      return;
+    }
     if(btn.dataset.editGate)return chooseGate(side.gates.find(g=>g.id===btn.dataset.editGate));
     if(btn.dataset.removeGate)return removeGate(side.gates.find(g=>g.id===btn.dataset.removeGate));
     if(pickingStep&&board.contains(btn)){
