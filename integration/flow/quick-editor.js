@@ -56,7 +56,7 @@ function quickLevelChoices(dialog,side,creating,apply){
   prompt.id='qLevels';
   prompt.className='q-confirm';
   prompt.innerHTML=`
-    <h3>${creating?'Etager · '+(side.job==='roof'?'Tagudskiftning':'Omfugning'):'Redigér etagetyper'}</h3>
+    <div class="q-help-line"><h3>${creating?'Etager · '+(side.job==='roof'?'Tagudskiftning':'Omfugning'):'Redigér etagetyper'}</h3>${quickHelpButton('levels')}</div>
     ${creating?'':'<label>Formål<select id="qJob"><option value="roof">Tagudskiftning</option><option value="facade">Omfugning</option></select></label>'}
     <p>Vælg typen ved hver dækhøjde. Du kan rette den under Mere.</p>
     ${side.levels.map((l,i)=>`<label class="q-level-choice">${i+1} · ${quickMetres(l.height)}
@@ -130,12 +130,11 @@ function editQuick(dialog,side,index,{copied=false,creating=false}={}){
         <strong id="quickTitle">${quickMetres(total)}</strong>
         <details id="qPoint"><summary>Mere</summary>
           <div class="q-more">
+            ${quickHelpMenu()}
             <button id="qEditLevels">Redigér etagetyper</button>
             <form id="qDoorForm"><label>Fast dørmarkering · meter fra venstre<input id="qDoor" inputmode="decimal"></label>
             <button>Opdatér markering</button></form>
             <small>Tøm for at fjerne markeringen. Den flytter ikke dele. Vælg Dør i et arbejdsfelt for at ændre dækket.</small>
-            <small>Port · Markér flere bundfelter og vælg Lav portåbning.</small>
-            <small>Hold på et fag og træk, eller vælg Flyt hele faget. Brug + til små felter og − til at se det hele.</small>
           </div>
         </details>
       </div>
@@ -282,10 +281,11 @@ function editQuick(dialog,side,index,{copied=false,creating=false}={}){
       ${accessPanel(step)}
       ${special?doorChoice(l,parts):''}
       <div class="q-pair">
-        <select id="qScope" aria-label="Område for diagonal, stige eller konsol">
+        <div class="q-help-line"><select id="qScope" aria-label="Område for diagonal, stige eller konsol">
           <option value="bay">Hele faget</option><option value="cell">Kun feltet</option>
           <option value="level">Konsol · etage ${li+1}</option><option value="side">Konsol · hele siden</option>
         </select>
+        ${quickHelpButton('scope')}</div>
         ${special?'':doorChoice(l,parts)}
       </div>
       <div class="q-pair">
@@ -397,7 +397,7 @@ function editQuick(dialog,side,index,{copied=false,creating=false}={}){
     prompt.id='qAccessDialog';
     prompt.className='q-confirm';
     const list=rows=>rows.map(esc).join('<br>');
-    prompt.innerHTML=`<h3>${esc(title)}</h3><p>${esc(detail)}</p>
+    prompt.innerHTML=`<div class="q-help-line"><h3>${esc(title)}</h3>${quickHelpButton('ladder')}</div><p>${esc(detail)}</p>
       ${list(changes)}
       ${skipped.length?`<p class="q-warning"><b>Sprunget over</b><br>${list(skipped)}</p>`:''}
       <button id="qAccessApply" class="primary" ${changes.length?'':'disabled'}>Anvend ændring</button>
@@ -438,7 +438,7 @@ function editQuick(dialog,side,index,{copied=false,creating=false}={}){
   }
   function batchPanel(){
     panel.innerHTML=`
-      <div class="q-bar"><strong>Valgte felter</strong></div>
+      <div class="q-bar"><strong>Valgte felter</strong>${quickHelpButton('grid')}</div>
       <div class="q-pair">
         <button data-batch="brace">Tilføj diagonal</button>
         <button data-batch="ladder">Tilføj stigeopgang</button>
@@ -547,7 +547,7 @@ function editQuick(dialog,side,index,{copied=false,creating=false}={}){
     prompt.setAttribute('aria-labelledby','qGateTitle');
     const positions=quickGatePositions(side.bays,gate);
     const width=positions.reduce((sum,i)=>sum+side.bays[i-1].length,0);
-    prompt.innerHTML=`<h3 id="qGateTitle">${editing?'Redigér port':'Lav portåbning'}</h3>
+    prompt.innerHTML=`<div class="q-help-line"><h3 id="qGateTitle">${editing?'Redigér port':'Lav portåbning'}</h3>${quickHelpButton('gate')}</div>
       <p>Fag ${positions.join(', ')} · Bredde ${quickMetres(width)}</p>
       <label>Højde til dækket over porten
         <select id="qGateHeight" ${canResize?'':'disabled'}>
@@ -840,7 +840,7 @@ function editQuick(dialog,side,index,{copied=false,creating=false}={}){
     function show(title,body){
       choice.innerHTML=`<small>${cells.length===1?cells[0].place+' · '+quickMetres(cells[0].l.height):cells.length+' gyldige felter'}</small>
         ${skipped.length?'<div class="q-warning">Sprunget over<br>'+skipped.map(esc).join('<br>')+'</div>':''}
-        <h3 id="qDoorTitle">${title}</h3>${body}
+        <div class="q-help-line"><h3 id="qDoorTitle">${title}</h3>${quickHelpButton('door')}</div>${body}
         <button id="qDoorCancel">Annullér</button><small>En fast dørmarkering ændrer ingen dele. Ingen montagegodkendelse.</small>`;
       choice.scrollTop=0;
     }
@@ -970,9 +970,9 @@ function editQuick(dialog,side,index,{copied=false,creating=false}={}){
     }
     $('qManual').innerHTML=`
       <strong>Fag ${bi+1} · Etage ${li+1} · ${quickMetres(l.height)}</strong>
-      <label>Registrerede rørankre på etage ${li+1}
+      <div class="q-help-line"><label>Registrerede rørankre på etage ${li+1}
         <input id="qAnchors" type="number" inputmode="numeric" min="0" max="1000" value="${l.anchors?.qty||0}">
-      </label>
+      </label>${quickHelpButton('anchors')}</div>
       <section id="qStarts">
         <h3>Bundramme og fødder · ${frames.length} rækker</h3>
         ${creating?'<small id="qAutoStart"></small>':''}
@@ -1052,7 +1052,7 @@ function editQuick(dialog,side,index,{copied=false,creating=false}={}){
         <input type="text" inputmode="decimal" autocomplete="off" data-measure="${kind}" value="${esc(value||'')}"></label>
         ${sign?`<button data-sign aria-label="Skift fortegn for ${label.toLowerCase()}">+/−</button>`:''}</div>`;
     prompt.innerHTML=`
-      <h3 id="qFoundationTitle">Foreslå bundrammer</h3>
+      <div class="q-help-line"><h3 id="qFoundationTitle">Foreslå bundrammer</h3>${quickHelpButton('foundation')}</div>
       <p>Bundramme og fødder skal få første dæk til at ramme den valgte højde. Dækkene ovenover fortsætter med 2 m mellemrum.</p>
       <p>Første dæks overside · ${quickCm(levels[0].height)}. Jordniveau 0 cm er skitsens højdenul, som dækhøjderne måles fra.</p>
       <button id="qFlatGround" aria-pressed="${flat}">Fladt underlag</button>

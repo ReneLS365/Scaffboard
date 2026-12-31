@@ -33,6 +33,7 @@ function sideCount(){return data.input.shape==='l'?6:4;}
 function sidebar(){const d=data.input;if(side<0)return '';const isL=d.shape==='l',g=d.job!=='roof'?false:isL?d.sides[side].kind==='gable':side%2;return `<div class="card side-values"><h3>Side ${letter(side)} · ${g?'Gavl':'Langside'}</h3><p class="muted">Tomme sidefelter bruger de fælles mål. ${g&&!isL?'Tagfod ved enderne følger langsiderne A og C.':''}</p>${isL&&d.job==='roof'?select(`sides.${side}.kind`,'Sidetype',[['','Vælg sidetype'],['eave','Langside / tagfod'],['gable','Gavl'],['wall','Mur / fladt tag']],d.sides[side].kind||''):''}<div class="grid">${!g&&!isL?field(`sides.${side}.eave`,'Tagfod (m)',d.sides[side].eave??''):g?field(`sides.${side}.ridge`,'Kiphøjde (m)',d.sides[side].ridge??''):''}${isL?field(`sides.${side}.eave`,'Tagfod ved start (m)',d.sides[side].eave??'')+field(`sides.${side}.endEave`,'Tagfod ved slut (m)',d.sides[side].endEave??'')+(g?field(`sides.${side}.peakAt`,'Kip fra sidens start (m)',d.sides[side].peakAt??''):''):''}${field(`sides.${side}.overhang`,'Udhæng (m)',d.sides[side].overhang??'')}</div><button class="spaced" data-action="resetSide">Brug fælles mål på denne side</button></div>`;}
 function missing(){const err=errors();return err.length?`<div class="notice"><strong>Mangler eller skal rettes</strong><ul>${err.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:`<div class="notice good">Bygningsmålene er klar.</div>`;}
 /* BOSTA_PANEL */
+/* QUICK_HELP */
 /* QUICK_SKETCH */
 /* QUICK_SIDES */
 /* QUICK_OVERVIEW */

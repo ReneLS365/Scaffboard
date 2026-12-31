@@ -143,11 +143,14 @@ function openQuickSketch(dedicated=false){
       <button type="button" id="quickCancel">Annullér</button></div>
     <section id="qSides"></section>
     <form id="quickForm" autocomplete="off">
-      <section id="qPurpose">
-        <h3>Hvad skal stilladset bruges til?</h3>
-        <button type="button" data-job="roof">Tagudskiftning</button>
-        <button type="button" data-job="facade">Omfugning</button>
-      </section>
+      <div class="q-help-line q-help-purpose">
+        <section id="qPurpose">
+          <h3>Hvad skal stilladset bruges til?</h3>
+          <button type="button" data-job="roof">Tagudskiftning</button>
+          <button type="button" data-job="facade">Omfugning</button>
+        </section>
+        ${quickHelpButton('purpose')}
+      </div>
       <div id="qDimensions" hidden>
       <button type="button" id="qChangePurpose"></button>
       <p>Mål for én lige side · ${esc(profile.system)}</p>
