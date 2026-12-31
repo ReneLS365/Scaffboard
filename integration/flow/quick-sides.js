@@ -85,6 +85,7 @@ function quickSideMenu(dialog,form){
       ${undo?`<div class="q-deleted">Senest ændret · ${esc(quickName(undo))}
         <button id="qRevert">Fortryd ændring</button></div>`:''}
       ${form.hidden?`
+        ${dedicated?'<details class="q-help-menu"><summary>Mere</summary>'+quickHelpMenu(true)+'</details>':''}
         <div class="q-side-actions">
           ${sides.length?`<button id="qMaterials" class="primary">Materialeliste</button>`:''}
           <button id="qAdd" class="${sides.length?'':'primary'}">Tilføj side</button>

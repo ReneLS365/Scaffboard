@@ -36,6 +36,7 @@ async function listCases(quick=false,notice=''){
     <p>${quick?'Hurtig skitse':'Bygning, stillads og pakning'} · Gemt på denne enhed</p>
     <div class="row"><button id="createCase" class="primary">Ny sag</button>
     ${quick?'':'<button data-step="0">Tilbage til sagen</button>'}</div>
+    ${quick?'<details class="q-help-menu"><summary>Mere</summary>'+quickHelpMenu(true)+'</details>':''}
     <p class="error" id="caseListError" role="alert">${esc(notice)}</p>
     <div id="caseRows" aria-live="polite">Henter sager …</div>
     <div class="row"><button id="reloadCases">Opdatér oversigt</button>

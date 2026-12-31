@@ -468,3 +468,20 @@ body.flow-preview #scaffoldMessage{text-align:center;font-size:12px}
   #quickSketch .q-key,#quickSketch .q-selection:not(:has(#qCount:not([hidden]))){display:none}
   #qDock{flex-basis:32dvh}
 }
+
+#flowRoot .q-help-line{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+#flowRoot .q-help-line :is(h3,label,select){min-width:0}
+#flowRoot .q-help-line :is(label,select){flex:1}
+#flowRoot .q-help-purpose{align-items:flex-start}
+#flowRoot .q-help-purpose:has(#qPurpose[hidden]){display:none}
+#flowRoot button.q-help-icon{flex:0 0 44px;width:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-weight:750}
+#flowRoot .q-help-menu{margin:6px 0}
+#flowRoot .q-help-menu summary{min-height:44px;align-content:center;cursor:pointer}
+#flowRoot .q-help-menu button:not(.q-help-icon){margin:0 4px 6px 0}
+#flowRoot #quickHelp{box-sizing:border-box;width:min(560px,calc(100% - 20px));max-height:90dvh;padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid #bacbc3;border-radius:14px;color:#173c34}
+#flowRoot #quickHelp .q-help-head{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:0;padding:12px;background:white;border-bottom:1px solid #bacbc3}
+#flowRoot #quickHelpTitle{margin:0;font-size:1.13rem;line-height:1.25}
+#quickHelp .q-help-content{padding:10px 14px 14px;line-height:1.5}
+#quickHelp .q-help-path{font-weight:650}
+#flowRoot #quickHelp details{margin:0;padding:0;border-top:1px solid #bacbc3}
+#quickHelp details summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}
